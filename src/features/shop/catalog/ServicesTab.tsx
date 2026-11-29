@@ -66,24 +66,22 @@ const normalize = (value: string) =>
 export function CatalogItems({
   view,
   children,
-  alturaUniforme = false,
+  servicos = false,
 }: {
   view: CatalogViewMode;
   children: ReactNode;
-  alturaUniforme?: boolean;
+  servicos?: boolean;
 }) {
   return view === "grid" ? (
     <CardGrid
       min="17.5rem"
       gap="0.75rem"
-      className={cn("catalog-grid", alturaUniforme && "grade-servicos")}
+      className={cn("catalog-grid", servicos && "grade-servicos")}
     >
       {children}
     </CardGrid>
   ) : (
-    <div
-      className={cn("gap-2", alturaUniforme ? "grade-servicos grid grid-cols-1" : "flex flex-col")}
-    >
+    <div className={cn("gap-2", servicos ? "grade-servicos grid grid-cols-1" : "flex flex-col")}>
       {children}
     </div>
   );
@@ -669,7 +667,7 @@ export function ServicesTab({
           rowKey={(service) => service.id}
         />
       ) : (
-        <CatalogItems view={view} alturaUniforme>
+        <CatalogItems view={view} servicos>
           {visible.map((service) => {
             const own = ownCatalog ? shopTerms[service.id] : undefined;
             const differs =

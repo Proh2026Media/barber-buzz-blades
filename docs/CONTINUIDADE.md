@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**29/11/2026.** Cada miniatura de serviço acompanha o bloco de texto do próprio cartão. Serviços com descrição curta ocupam menos altura. No catálogo de gestão, as ações e o rodapé ficam fora da altura da foto.
+
 **28/11/2026.** As fotos dos serviços acompanham a altura interna dos cartões na vitrine, no perfil do profissional, no agendamento e nos cartões e na prévia da gestão. Topo, base e lateral da foto usam o mesmo recuo de 12 px. A largura se adapta à coluna e a imagem mantém suas proporções ao preencher o espaço.
 
 **28/11/2026.** A lista de serviços passa a dimensionar todas as linhas pela descrição mais longa na largura disponível. As fotos de 72 × 72 px ficam centralizadas nos cartões horizontais. A prévia do editor acompanha o espaço do painel e o catálogo se reajusta ao editar, filtrar ou redimensionar.
