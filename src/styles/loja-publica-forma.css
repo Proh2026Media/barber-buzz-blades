@@ -210,10 +210,25 @@
 .retrato-profissional {
   border-radius: var(--detail-radius);
 }
-/* Cada cartão termina onde termina o seu conteúdo, mesmo ao lado de serviços mais longos. */
+/* Todas as linhas da lista têm a altura do serviço que precisa de mais espaço. */
 .grade-servicos {
-  align-items: start;
-  align-content: start;
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+}
+/* A linha interna fica centralizada no cartão. Só o texto desse serviço dimensiona a foto. */
+.linha-servico {
+  display: grid;
+  grid-template-columns: var(--largura-foto-servico) minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-content: center;
+}
+.linha-servico > .foto-servico-catalogo {
+  inline-size: 100%;
+}
+.catalog-card.cartao-servico-gestao {
+  align-content: center;
+  justify-content: center;
 }
 .cartao-catalogo {
   --recuo-catalogo: 12px;

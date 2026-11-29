@@ -446,9 +446,9 @@ export function ServiceRow({
       {reserva && <ChevronRight className="size-4 shrink-0 self-center" aria-hidden />}
     </>
   );
-  const classe = "conteudo-servico flex min-w-0 items-center gap-3 sm:gap-4";
+  const classe = "conteudo-servico linha-servico min-w-0 items-center gap-3 sm:gap-4";
   return (
-    <li className="public-card cartao-catalogo min-w-0 rounded-[var(--panel-radius)] border border-border">
+    <li className="public-card cartao-catalogo grid min-w-0 rounded-[var(--panel-radius)] border border-border">
       {reserva ? (
         <Link
           to="/app"

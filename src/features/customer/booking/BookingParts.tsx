@@ -260,7 +260,11 @@ export function ServiceChoices<S extends ServicoVisivel>({
               disabled={disabled}
               aria-pressed={selected}
               onClick={() => onPick(index)}
-              className={cn(SELECT_CARD, selected ? SELECT_ON : SELECT_OFF, "items-center gap-3")}
+              className={cn(
+                SELECT_CARD,
+                selected ? SELECT_ON : SELECT_OFF,
+                "linha-servico items-center gap-3",
+              )}
             >
               <FotoServico
                 nome={service.name}
