@@ -1,3 +1,4 @@
+import { PrecoServico } from "@/components/ui/PrecoServico";
 import { DescricaoServico } from "@/components/ui/DescricaoServico";
 import {
   Camera,
@@ -437,9 +438,7 @@ export function ServiceForm({
         <DescricaoServico nome={name} descricao={description} />
         <span className="flex flex-wrap items-center gap-1.5">
           <Tag icon={Clock3}>{durationLabel(safeDuration)}</Tag>
-          <span className="text-sm font-bold tabular-nums">
-            {priceCents === null ? `${currency} —` : money(priceCents)}
-          </span>
+          <PrecoServico valor={priceCents === null ? `${currency} —` : money(priceCents)} />
         </span>
       </span>
     </div>

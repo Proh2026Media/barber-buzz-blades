@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**29/11/2026.** O valor do serviço usa a mesma pílula da duração, com ícone de cédula, na vitrine, no agendamento, no comprovante e no catálogo da gestão. O preço e o selo Sugerido ficam lado a lado na escolha e no resumo do serviço. A duração pode ocupar a linha anterior quando a coluna é estreita.
+
 **29/11/2026.** Cada miniatura de serviço acompanha o bloco de texto do próprio cartão. Serviços com descrição curta ocupam menos altura. No catálogo de gestão, as ações e o rodapé ficam fora da altura da foto.
 
 **28/11/2026.** As fotos dos serviços acompanham a altura interna dos cartões na vitrine, no perfil do profissional, no agendamento e nos cartões e na prévia da gestão. Topo, base e lateral da foto usam o mesmo recuo de 12 px. A largura se adapta à coluna e a imagem mantém suas proporções ao preencher o espaço.

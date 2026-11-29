@@ -1,3 +1,4 @@
+import { PrecoServico } from "@/components/ui/PrecoServico";
 import { Clock3, Repeat2, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { PersonAvatar, StatusBadge, Tag, type AppointmentStatus } from "@/components/visual";
@@ -225,9 +226,7 @@ export function AppointmentTicket({
             />
           </span>
           <span className="break-normal hyphens-auto">{data.serviceName}</span>
-          {price && !mini ? (
-            <span className="ms-auto shrink-0 text-sm font-bold tabular-nums">{price}</span>
-          ) : null}
+          {price && !mini ? <PrecoServico valor={price} className="ms-auto shrink-0" /> : null}
         </p>
         <p className="appointment-ticket-staff flex items-center gap-2 text-sm text-muted-foreground">
           {data.anyStaff ? (

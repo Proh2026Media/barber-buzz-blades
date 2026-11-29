@@ -1,3 +1,4 @@
+import { PrecoServico } from "@/components/ui/PrecoServico";
 import { WorkspaceHeaderAction, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import {
   CheckCircle2,
@@ -524,7 +525,7 @@ export function ServicesTab({
             own.duration_minutes !== service.duration_minutes);
         return (
           <span className="inline-flex flex-col items-end tabular-nums">
-            <span className="font-bold">{money(service.price_cents)}</span>
+            <PrecoServico valor={money(service.price_cents)} />
             {differs && own ? (
               <span className="text-xs text-muted-foreground">
                 {t("catalog.service.shopPriceShort", { price: money(own.price_cents) })}
@@ -696,9 +697,7 @@ export function ServicesTab({
                 facts={
                   <>
                     <Tag icon={Clock3}>{duration(service.duration_minutes)}</Tag>
-                    <span className="text-sm font-bold tabular-nums">
-                      {money(service.price_cents)}
-                    </span>
+                    <PrecoServico valor={money(service.price_cents)} />
                     {service.prep_minutes ? (
                       <Tag icon={Sparkles}>
                         {t("catalog.service.prepTag", { minutes: service.prep_minutes })}

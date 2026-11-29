@@ -179,6 +179,7 @@ function AgendaDaLoja({
     (o) => o.servico === servico?.id && o.profissional === profissional,
   );
   const tocouServico = Boolean(idServico || servicoDoHorario);
+  const sugerirServico = Boolean(!tocouServico && servico && regras.data?.servico === servico.id);
   const tocouEquipe = Boolean(escolhido);
   const datas = useMemo(() => {
     const dias: string[] = [];
@@ -379,6 +380,7 @@ function AgendaDaLoja({
                         service={servico}
                         terms={termos(servico.id)}
                         formatMoney={dinheiro}
+                        suggested={sugerirServico}
                       />
                     ) : (
                       <ServiceChoices
@@ -387,9 +389,7 @@ function AgendaDaLoja({
                         view="list"
                         termsFor={(s) => termos(s.id)}
                         formatMoney={dinheiro}
-                        suggested={Boolean(
-                          !tocouServico && servico && regras.data?.servico === servico.id,
-                        )}
+                        suggested={sugerirServico}
                         onPick={(i) => {
                           const id = servicos[i].id;
                           if (id !== servico?.id) definirHora(undefined);

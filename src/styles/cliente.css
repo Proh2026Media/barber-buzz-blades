@@ -528,3 +528,21 @@
     grid-row: 2;
   }
 }
+
+/* A duração pode mudar de linha. O preço e sua indicação formam um único par. */
+.booking-service-facts {
+  container: dados-servico / inline-size;
+}
+@container dados-servico (max-width: 12rem) {
+  .booking-preco-sugestao:has(> :nth-child(2)) {
+    gap: 4px;
+  }
+  .booking-preco-sugestao:has(> :nth-child(2)) > span {
+    padding-inline: 4px;
+  }
+}
+@container dados-servico (max-width: 10.5rem) {
+  .booking-preco-sugestao > :nth-child(2) > svg {
+    display: none;
+  }
+}

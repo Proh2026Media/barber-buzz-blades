@@ -1,3 +1,4 @@
+import { PrecoServico } from "@/components/ui/PrecoServico";
 import { DescricaoServico } from "@/components/ui/DescricaoServico";
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
@@ -439,7 +440,7 @@ export function ServiceRow({
           <Tag className="shop-badge" icon={Clock3}>
             {t("shopLanding.minutes", { n: service.duration_minutes })}
           </Tag>
-          <span className="text-sm font-bold tabular-nums">{price}</span>
+          <PrecoServico valor={price} className="shop-badge" />
         </span>
       </span>
       {reserva && <ChevronRight className="size-4 shrink-0 self-center" aria-hidden />}

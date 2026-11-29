@@ -1,3 +1,4 @@
+import { PrecoServico } from "@/components/ui/PrecoServico";
 import { DescricaoServico } from "@/components/ui/DescricaoServico";
 import {
   ArrowDown,
@@ -196,7 +197,9 @@ export type PriceTerms = { duration_minutes: number; price_cents: number };
 export function ServiceFacts({
   terms,
   formatMoney,
+  suggested,
 }: {
+  suggested?: boolean;
   terms: PriceTerms;
   formatMoney: (cents: number) => string;
 }) {
@@ -204,7 +207,12 @@ export function ServiceFacts({
   return (
     <span className="booking-service-facts flex flex-wrap items-center gap-1.5">
       <Tag icon={Clock3}>{t("booking.minutes", { minutes: terms.duration_minutes })}</Tag>
-      <span className="text-sm font-bold tabular-nums">{formatMoney(terms.price_cents)}</span>
+      <span className="booking-preco-sugestao inline-flex items-center gap-1.5 whitespace-nowrap">
+        <PrecoServico valor={formatMoney(terms.price_cents)} />
+        {suggested && (
+          <StatusBadge tone="highlight" icon={Sparkles} label={t("booking.suggested")} size="sm" />
+        )}
+      </span>
     </span>
   );
 }
@@ -232,7 +240,6 @@ export function ServiceChoices<S extends ServicoVisivel>({
   disabled?: boolean;
   onPick: (index: number) => void;
 }) {
-  const { t } = useI18n();
   return (
     <div className={view === "list" ? "booking-choice-list" : undefined}>
       <div
@@ -261,21 +268,19 @@ export function ServiceChoices<S extends ServicoVisivel>({
                 className="foto-servico-catalogo"
               />
               <span className="min-w-0 flex-1 space-y-1.5">
-                <span className="brand-content-title block text-sm font-bold hyphens-auto [overflow-wrap:anywhere]">
-                  {service.name}
+                <span className="flex items-start justify-between gap-2">
+                  <span className="brand-content-title min-w-0 text-sm font-bold hyphens-auto [overflow-wrap:anywhere]">
+                    {service.name}
+                  </span>
+                  <SelectCheck selected={selected} />
                 </span>
                 <DescricaoServico nome={service.name} descricao={service.description} />
-                <ServiceFacts terms={terms} formatMoney={formatMoney} />
-                {selected && suggested ? (
-                  <StatusBadge
-                    tone="highlight"
-                    icon={Sparkles}
-                    label={t("booking.suggested")}
-                    size="sm"
-                  />
-                ) : null}
+                <ServiceFacts
+                  terms={terms}
+                  formatMoney={formatMoney}
+                  suggested={selected && suggested}
+                />
               </span>
-              <SelectCheck selected={selected} />
             </button>
           );
         })}
@@ -297,17 +302,13 @@ export function ServiceSummary({
   /** Veio sugerido e foi aceito ao escolher o horário: mantém o selo "Sugerido". */
   suggested?: boolean;
 }) {
-  const { t } = useI18n();
   return (
     <div className="cartao-catalogo flex items-center gap-3 rounded-2xl border border-border bg-background/60">
       <FotoServico nome={service.name} icone={service.icon} className="foto-servico-catalogo" />
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block break-normal text-sm font-bold hyphens-auto">{service.name}</span>
         <DescricaoServico nome={service.name} descricao={service.description} />
-        <ServiceFacts terms={terms} formatMoney={formatMoney} />
-        {suggested ? (
-          <StatusBadge tone="highlight" icon={Sparkles} label={t("booking.suggested")} size="sm" />
-        ) : null}
+        <ServiceFacts terms={terms} formatMoney={formatMoney} suggested={suggested} />
       </span>
     </div>
   );
