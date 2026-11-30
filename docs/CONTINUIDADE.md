@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** A agenda pública carrega o painel do cliente somente após confirmar que há uma sessão. Nos testes da Externa e da Loja Teste B com a versão compilada, a primeira visita passou de 36 para 20 arquivos JavaScript. A agenda abriu e recarregou nas duas lojas. O painel do cliente carregou na sessão de teste autenticada. O hPanel de aurset.app registrou recusas HTTP 403 no documento e em arquivos públicos às 20h04 de Brasília. O acompanhamento da hospedagem é independente do ajuste de carregamento.
+
 **30/11/2026.** A abertura usa a logo informada pela identidade pública daquele domínio. Se a imagem falhar, a abertura e a aba podem apresentar o selo da própria loja. O ícone de instalação mantém o tamanho solicitado mesmo quando a imagem cadastrada no Storage fica indisponível. O selo entregue durante essa falha não fica em cache. Logos cadastradas no endereço antigo do Storage passam a usar o servidor público configurado, conservando a pasta da loja, o arquivo e a versão.
 
 **30/11/2026.** Ao voltar do login para a agenda pública, o cliente recupera o profissional, o serviço, o dia e a hora escolhidos naquela visita à loja. A agenda consulta de novo a disponibilidade. Se o horário tiver sido ocupado, a tela avisa e permite escolher outro no mesmo dia.

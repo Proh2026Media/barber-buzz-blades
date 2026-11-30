@@ -2,8 +2,7 @@ import { AgendamentoPublico } from "@/features/customer/AgendamentoPublico";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { Abertura } from "@/components/Abertura";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArenaApp } from "@/features/customer/ArenaApp";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { idLojaGerenciada, parseAccessNotice } from "@/lib/auth/destination";
 import {
@@ -13,6 +12,10 @@ import {
   resolveShopFromCurrentHost,
 } from "@/lib/shop/host";
 import { useI18n } from "@/lib/i18n";
+
+const ArenaApp = lazy(() =>
+  import("@/features/customer/ArenaApp").then(({ ArenaApp }) => ({ default: ArenaApp })),
+);
 
 /** Dia (AAAA-MM-DD) e hora (HH:MM) no fuso da barbearia, como a página pública mostra. */
 const DAY_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -94,7 +97,11 @@ function AppRoute() {
       />
     );
   }
-  return <AppAutenticado />;
+  return (
+    <Suspense fallback={<Abertura />}>
+      <AppAutenticado />
+    </Suspense>
+  );
 }
 
 function AppAutenticado() {
