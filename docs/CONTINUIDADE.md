@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** No perfil público, o retrato fica à esquerda e o nome do profissional à direita em uma única faixa. O nome da barbearia no topo usa a família, o peso e o estilo do cabeçalho configurados pela loja. Na ausência de retrato, a faixa usa a capa do profissional, a capa da loja ou as iniciais, nessa ordem.
+
 **30/11/2026.** No perfil público do profissional, o botão “Agendar com” fica visível no rodapé durante a rolagem, respeita a área segura do celular e abre a agenda daquele profissional.
 
 **29/11/2026.** A altura externa de todos os cartões de uma lista acompanha o serviço de maior conteúdo na largura atual. A foto e o texto de cada serviço continuam alinhados entre si. Alterar, filtrar ou redimensionar a lista recalcula as alturas.

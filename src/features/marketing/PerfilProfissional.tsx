@@ -48,8 +48,8 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   const { loja, profissional, servicos } = perfil;
   const { t, intlLocale } = useI18n();
   const [falhas, setFalhas] = useState<string[]>([]);
-  const capa = [profissional.capa, loja.capa].find((foto): foto is string =>
-    Boolean(foto && !falhas.includes(foto)),
+  const foto = [profissional.foto, profissional.capa, loja.capa].find((url): url is string =>
+    Boolean(url && !falhas.includes(url)),
   );
   const cores = brandVariables(
     loja.primaria,
@@ -83,7 +83,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         identidade={
           <Link
             to="/"
-            className="shop-hero-focus inline-flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--control-radius)] font-semibold"
+            className="shop-hero-focus inline-flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--control-radius)]"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden />
             <span
@@ -101,52 +101,43 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
                 />
               )}
             </span>
-            <span className="min-w-0 break-words">{loja.nome}</span>
+            <span className="brand-header-title min-w-0 leading-tight [overflow-wrap:anywhere]">
+              {loja.nome}
+            </span>
           </Link>
         }
       >
-        <div className="perfil-hero-conteudo mx-auto grid max-w-3xl items-center gap-4 px-4 pb-6 pt-4 lg:max-w-6xl">
-          {capa && (
-            <div className="perfil-capa">
+        <div className="mx-auto max-w-3xl px-4 pb-3 pt-2.5 lg:max-w-6xl">
+          <div className="perfil-faixa">
+            {foto ? (
               <img
-                src={capa}
+                key={foto}
+                src={foto}
                 alt=""
                 fetchPriority="high"
-                onError={() => setFalhas((anteriores) => [...anteriores, capa])}
+                onError={() => setFalhas((anteriores) => [...anteriores, foto])}
               />
-            </div>
-          )}
-          <div className="perfil-apresentacao min-w-0">
-            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            ) : (
               <PersonAvatar
                 profissional
-                className="perfil-retrato shrink-0"
-                size="xl"
+                className="justify-self-center"
+                size="lg"
                 name={profissional.nome}
-                src={profissional.foto}
                 seed={profissional.slug}
               />
-              <h1
-                id="nome-profissional"
-                className="shop-hero-title"
-                style={{
-                  fontFamily: "var(--brand-font)",
-                  fontWeight: "var(--brand-header-font-weight)" as CSSProperties["fontWeight"],
-                  fontStyle: "var(--brand-header-font-style)",
-                }}
-              >
-                {profissional.nome}
-              </h1>
-            </div>
-            {profissional.bio && (
-              <p className="mt-3 max-w-xl whitespace-pre-line break-words leading-relaxed">
-                {profissional.bio}
-              </p>
             )}
+            <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
+              {profissional.nome}
+            </h1>
           </div>
+          {profissional.bio && (
+            <p className="mt-1.5 max-w-prose whitespace-pre-line break-words leading-relaxed">
+              {profissional.bio}
+            </p>
+          )}
         </div>
       </CabecalhoVitrine>
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 lg:max-w-6xl lg:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-6 pt-4 lg:max-w-6xl lg:pb-10">
         {servicos.length > 0 && (
           <section aria-labelledby="servicos-profissional" className="space-y-3">
             <h2 id="servicos-profissional" className="shop-section-title">

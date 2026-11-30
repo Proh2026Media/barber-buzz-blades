@@ -27,7 +27,7 @@ export function CabecalhoVitrine({
       {topBar}
       <div
         className={cn(
-          "mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4",
+          "shop-hero-topo mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4",
           amplo && "lg:max-w-6xl",
         )}
       >
