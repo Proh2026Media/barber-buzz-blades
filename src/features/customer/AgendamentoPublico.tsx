@@ -6,7 +6,8 @@ import { Calendar, CalendarDays, LogIn, Scissors, User } from "lucide-react";
 import { sanitizeNext } from "@/lib/auth/destination";
 import { Abertura } from "@/components/Abertura";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { EmptyState } from "@/components/visual";
+import { EmptyState, Notice } from "@/components/visual";
+import { retomarAgendaPublica, type RetornoAgendaPublica } from "./booking/retorno-publico";
 import { WorkspaceFrame, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import { AppointmentTicket } from "./booking/ticket";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
@@ -130,17 +131,26 @@ function AgendaDaLoja({
     () => (direto ? catalogo.opcoes.filter((o) => o.profissional === direto) : catalogo.opcoes),
     [catalogo.opcoes, direto],
   );
-  const [idServico, escolherServico] = useState(service);
-  const [escolhido, escolherProfissional] = useState<{ slug: string; turno?: string } | null>(
-    barber && catalogo.opcoes.some((o) => o.profissional === barber)
-      ? { slug: barber, turno }
-      : null,
+  const endereco = window.location.pathname + window.location.search;
+  const [retorno] = useState(() =>
+    retomarAgendaPublica(window.history.state?.agendaPublica, marca.id, endereco, {
+      inicio: catalogo.inicio,
+      fim: catalogo.fim,
+      opcoes,
+    }),
   );
-  const diaInicial = day && day >= catalogo.inicio && day <= catalogo.fim ? day : catalogo.inicio;
+  const [idServico, escolherServico] = useState(retorno ? retorno.servico : service);
+  const [escolhido, escolherProfissional] = useState<RetornoAgendaPublica["profissional"]>(() => {
+    if (retorno) return retorno.profissional;
+    return barber && opcoes.some((o) => o.profissional === barber) ? { slug: barber, turno } : null;
+  });
+  const diaInicial =
+    retorno?.dia ?? (day && day >= catalogo.inicio && day <= catalogo.fim ? day : catalogo.inicio);
+  const horaInicial = retorno ? retorno.hora : diaInicial === day ? time : undefined;
   const [dia, definirDia] = useState(diaInicial);
-  const [hora, definirHora] = useState(diaInicial === day ? time : undefined);
-  const [servicoAberto, abrirServico] = useState(!time);
-  const [equipeAberta, abrirEquipe] = useState(!time);
+  const [hora, definirHora] = useState(horaInicial);
+  const [servicoAberto, abrirServico] = useState(!horaInicial);
+  const [equipeAberta, abrirEquipe] = useState(!horaInicial);
   const regras = useRegrasAgenda(marca.id, escolhido?.slug);
   const permite = regras.data?.manual === false;
   const vez = useVezAgenda(marca.id, idServico, dia, permite && !direto && !escolhido);
@@ -193,6 +203,7 @@ function AgendaDaLoja({
   const grade = useQuery({
     queryKey: ["horarios-publicos", host, servico?.id, profissional, dia],
     enabled: Boolean(servico && profissional && dia),
+    refetchOnMount: "always",
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .rpc("consultar_agenda_publica", {
@@ -210,7 +221,9 @@ function AgendaDaLoja({
     () => (grade.data ?? []).map((h) => shopDateTime(dia, h, fuso)),
     [grade.data, dia, fuso],
   );
-  const posicao = grade.isError ? -1 : (grade.data?.indexOf(hora ?? "") ?? -1);
+  const conferindoRetorno = Boolean(retorno?.hora && !grade.isFetchedAfterMount);
+  const gradeConferida = grade.isSuccess && !conferindoRetorno;
+  const posicao = gradeConferida ? grade.data.indexOf(hora ?? "") : -1;
   const horario = horarios[posicao];
   const equipeDefinida = Boolean(profissional && (tocouEquipe || horario));
   const servicoDefinido = Boolean(servico && (tocouServico || horario));
@@ -223,6 +236,22 @@ function AgendaDaLoja({
     if (horario && hora) destino.set("time", hora);
   }
   const acesso = { shop: loja, next: "/app?" + destino };
+  function guardarEscolhas() {
+    const selecao: RetornoAgendaPublica = {
+      lojaId: marca.id,
+      endereco,
+      dia,
+      profissional: horario && profissional ? { slug: profissional, turno: turnoAtual } : escolhido,
+      servico: horario ? servico?.id : idServico,
+      hora: horario ? hora : undefined,
+    };
+    try {
+      // Voltar recupera só as escolhas desta entrada do histórico e desta loja.
+      window.history.replaceState({ ...window.history.state, agendaPublica: selecao }, "");
+    } catch {
+      // O login continua normalmente se o navegador restringir o histórico.
+    }
+  }
   const estilo = brandVariables(
     marca.primary_color,
     marca.accent_color,
@@ -295,7 +324,7 @@ function AgendaDaLoja({
         </a>
         <div className="workspace-header-actions flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle className="max-[359px]:hidden" />
-          <Link className="action-button" to="/auth" search={acesso}>
+          <Link className="action-button" to="/auth" search={acesso} onClick={guardarEscolhas}>
             <LogIn className="size-4" aria-hidden />
             {t("auth.submit.signin")}
           </Link>
@@ -423,13 +452,18 @@ function AgendaDaLoja({
                       state={
                         !servico || !profissional
                           ? "needChoice"
-                          : grade.isError
+                          : grade.isError || grade.isPaused
                             ? "error"
-                            : grade.isPending
+                            : grade.isPending || conferindoRetorno
                               ? "loading"
                               : horarios.length
                                 ? "ready"
                                 : "empty"
+                      }
+                      notice={
+                        gradeConferida && hora && !horario ? (
+                          <Notice tone="warning" title={t("booking.slotGoneAny", { time: hora })} />
+                        ) : null
                       }
                       onRetry={() => void grade.refetch()}
                       slots={horarios}
@@ -516,7 +550,9 @@ function AgendaDaLoja({
                 ready={Boolean(horario && escolha)}
                 busy={false}
                 onConfirm={() => {
-                  if (horario) void navigate({ to: "/auth", search: acesso });
+                  if (!horario) return;
+                  guardarEscolhas();
+                  void navigate({ to: "/auth", search: acesso });
                 }}
               />
             </div>

@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** Ao voltar do login para a agenda pública, o cliente recupera o profissional, o serviço, o dia e a hora escolhidos naquela visita à loja. A agenda consulta de novo a disponibilidade. Se o horário tiver sido ocupado, a tela avisa e permite escolher outro no mesmo dia.
+
 **30/11/2026.** No perfil público, o retrato fica à esquerda e o nome do profissional à direita em uma única faixa. O nome da barbearia no topo usa a família, o peso e o estilo do cabeçalho configurados pela loja. Na ausência de retrato, a faixa usa a capa do profissional, a capa da loja ou as iniciais, nessa ordem.
 
 **30/11/2026.** No perfil público do profissional, o botão “Agendar com” fica visível no rodapé durante a rolagem, respeita a área segura do celular e abre a agenda daquele profissional.
