@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { Store } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -215,14 +216,21 @@ function PoliticaClube() {
 
         <section className="space-y-3 text-center">
           {logoUrl ? (
-            <span className="quadro-logo-loja size-16 rounded-2xl border border-border"
-              style={{ background: logoBackground || "#f7f5f0" }}>
-              <img src={logoUrl} alt="" />
+            <span
+              className="quadro-logo-loja size-16 rounded-2xl border border-border"
+              style={{ background: logoBackground || "#f7f5f0" }}
+            >
+              <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
             </span>
           ) : (
             <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-border bg-muted text-foreground">
               {shopName ? (
-                <SeloBarbearia tema={state.status === "ready" ? state : null} lojaId={state.status === "ready" ? state.shopId : null} nome={shopName} tamanho={64} />
+                <SeloBarbearia
+                  tema={state.status === "ready" ? state : null}
+                  lojaId={state.status === "ready" ? state.shopId : null}
+                  nome={shopName}
+                  tamanho={64}
+                />
               ) : (
                 <Crown className="size-8" aria-hidden="true" />
               )}

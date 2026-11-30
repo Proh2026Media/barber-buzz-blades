@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -12,7 +13,14 @@ type InviteSearch = { t?: string };
 
 type InviteInfo = {
   status?: "invalid" | "expired" | "has_password" | "ready";
-  shop?: { id?: string; name: string; slug: string; primary_color?: string | null; accent_color?: string | null; logo_url: string | null };
+  shop?: {
+    id?: string;
+    name: string;
+    slug: string;
+    primary_color?: string | null;
+    accent_color?: string | null;
+    logo_url: string | null;
+  };
   role?: string;
   email_hint?: string;
   token_hash?: string;
@@ -63,7 +71,9 @@ function InvitePage() {
     callInvite("info", token)
       .then(async (payload) => {
         if (payload.shop?.slug && !payload.shop.logo_url) {
-          const { data } = await supabase.rpc("get_public_shop_branding", {p_shop_ref: payload.shop.slug});
+          const { data } = await supabase.rpc("get_public_shop_branding", {
+            p_shop_ref: payload.shop.slug,
+          });
           const cadastro = data?.[0];
           if (cadastro) {
             payload.shop.id = cadastro.shop_id;
@@ -124,10 +134,15 @@ function InvitePage() {
             <div className="flex items-center gap-3">
               {info.shop?.logo_url ? (
                 <span className="quadro-logo-loja size-12">
-                  <img src={info.shop.logo_url} alt="" />
+                  <img src={enderecoPublicoDaLogo(info.shop.logo_url)} alt="" />
                 </span>
               ) : info.shop?.name ? (
-                <SeloBarbearia tema={info.shop} lojaId={info.shop.id} nome={info.shop.name} tamanho={48} />
+                <SeloBarbearia
+                  tema={info.shop}
+                  lojaId={info.shop.id}
+                  nome={info.shop.name}
+                  tamanho={48}
+                />
               ) : (
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--control-radius)] bg-gold/15 text-gold">
                   <Users className="size-6" aria-hidden />

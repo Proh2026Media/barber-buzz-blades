@@ -1,4 +1,5 @@
 import { dominioDaPlataforma } from "./platform-domain";
+import { urlDaLogo, type MarcaPublica } from "./marca-da-pagina";
 
 import {
   brandTheme,
@@ -38,47 +39,42 @@ export async function shopIdentity(url: URL): Promise<Response> {
     headers: { apikey: key, "Content-Type": "application/json" },
     body: JSON.stringify({ p_host: domain }),
     signal: AbortSignal.timeout(5000),
-  });
-  if (!res.ok) return new Response(null, { status: 503 });
+  }).catch(() => null);
+  if (!res?.ok)
+    return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   const shop = await res.json();
   if (!shop?.shop_id) return new Response(null, { status: 404 });
   const name = shop.display_name?.trim() || shop.shop_name;
-  const logo =
-    typeof shop.logo_url === "string" && shop.logo_url.startsWith("https://")
-      ? shop.logo_url
-      : null;
+  const logo = urlDaLogo(shop.logo_url, import.meta.env.VITE_SUPABASE_URL || api);
   const origemPermitida = new Set([
     new URL(api).origin,
     "https://supabase-barbearia.proh.media",
     "https://supabasebeauty.contheiner.digital",
   ]);
   if (icon) {
-    const origemLogo = logo ? new URL(logo) : null;
-    if (
-      origemLogo &&
-      origemPermitida.has(origemLogo.origin) &&
-      origemLogo.pathname.startsWith("/storage/v1/object/public/barbershop-logos/")
-    ) {
-      if (marca)
-        return new Response(null, {
-          status: 302,
-          headers: { Location: origemLogo.href, "Cache-Control": "private, max-age=60" },
-        });
-      const arquivo = await fetch(origemLogo, {
-        redirect: "error",
-        signal: AbortSignal.timeout(5000),
+    const logoNoStorage =
+      logo &&
+      origemPermitida.has(logo.origin) &&
+      logo.pathname.startsWith("/storage/v1/object/public/barbershop-logos/");
+    // Logos externas legadas continuam no endereço cadastrado. Só o Storage público é lido pelo servidor.
+    if (logo && (marca || !logoNoStorage))
+      return new Response(null, {
+        status: 302,
+        headers: { Location: logo.href, "Cache-Control": "private, max-age=60" },
       });
-      const tipo = arquivo.headers.get("content-type")?.split(";")[0];
-      if (
-        arquivo.ok &&
-        tipo &&
-        LOGO_MIME_TYPES.some((mime) => mime === tipo) &&
-        Number(arquivo.headers.get("content-length")) <= LOGO_MAX_BYTES
-      ) {
-        const bytes = await arquivo.arrayBuffer();
-        if (bytes.byteLength <= LOGO_MAX_BYTES) {
-          const { iconeDeLogo } = await import("./selo-png.server");
-          try {
+    if (logoNoStorage) {
+      try {
+        const arquivo = await fetch(logo, { redirect: "error", signal: AbortSignal.timeout(5000) });
+        const tipo = arquivo.headers.get("content-type")?.split(";")[0];
+        if (
+          arquivo.ok &&
+          tipo &&
+          LOGO_MIME_TYPES.some((mime) => mime === tipo) &&
+          Number(arquivo.headers.get("content-length")) <= LOGO_MAX_BYTES
+        ) {
+          const bytes = await arquivo.arrayBuffer();
+          if (bytes.byteLength > 0 && bytes.byteLength <= LOGO_MAX_BYTES) {
+            const { iconeDeLogo } = await import("./selo-png.server");
             const png = await iconeDeLogo(
               bytes,
               tipo,
@@ -89,13 +85,12 @@ export async function shopIdentity(url: URL): Promise<Response> {
             return new Response(png, {
               headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=300" },
             });
-          } catch {
-            // Um formato legado ou inválido conserva a exibição direta já usada para essas URLs.
           }
         }
+      } catch {
+        // Falha temporária de leitura ou conversão: o iPhone ainda precisa receber um PNG da própria loja.
       }
     }
-    if (logo) return new Response(null, { status: 302, headers: { Location: logo } });
     const { iconeDeIniciais } = await import("./selo-png.server");
     return new Response(
       await iconeDeIniciais(
@@ -109,7 +104,7 @@ export async function shopIdentity(url: URL): Promise<Response> {
       {
         headers: {
           "Content-Type": "image/png",
-          "Cache-Control": "private, max-age=300",
+          "Cache-Control": logo ? "no-store" : "private, max-age=300",
         },
       },
     );
@@ -139,6 +134,13 @@ export async function shopIdentity(url: URL): Promise<Response> {
       lang: "pt-BR",
       name,
       short_name: name,
+      aurset_marca: {
+        dominio: domain,
+        lojaId: shop.shop_id,
+        logo: logo?.href ?? null,
+        primaria: shop.primary_color ?? null,
+        destaque: shop.accent_color ?? null,
+      } satisfies MarcaPublica,
       theme_color: leque.meio,
       background_color: leque.meio,
       icons: [192, 512].flatMap((lado) =>

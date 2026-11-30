@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import { WhatsAppHealthIndicator } from "@/features/platform/WhatsAppHealthIndicator";
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
@@ -2050,7 +2051,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                   {shop &&
                     (settings?.logo_url ? (
                       <span className="quadro-logo-loja size-8">
-                        <img src={settings.logo_url} alt="" />
+                        <img src={enderecoPublicoDaLogo(settings.logo_url)} alt="" />
                       </span>
                     ) : (
                       <SeloBarbearia

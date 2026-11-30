@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CalendarDays, ListChecks } from "lucide-react";
@@ -91,7 +92,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
               style={{ backgroundColor: loja.fundoLogo ?? undefined }}
             >
               {loja.logo ? (
-                <img src={loja.logo} alt="" />
+                <img src={enderecoPublicoDaLogo(loja.logo)} alt="" />
               ) : (
                 <SeloBarbearia
                   nome={loja.nome}

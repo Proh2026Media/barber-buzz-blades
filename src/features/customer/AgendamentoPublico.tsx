@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
@@ -306,7 +307,7 @@ function AgendaDaLoja({
             }
           >
             {marca.logo_url ? (
-              <img src={marca.logo_url} alt="" />
+              <img src={enderecoPublicoDaLogo(marca.logo_url)} alt="" />
             ) : (
               <SeloBarbearia lojaId={marca.id} tema={marca} nome={marca.nome} tamanho={44} />
             )}

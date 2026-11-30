@@ -1,10 +1,34 @@
-import { useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
+import type { MarcaDaPagina } from "@/lib/shop/marca-da-pagina";
 import { useI18n } from "@/lib/i18n";
+
+const MarcaDeAbertura = createContext<MarcaDaPagina | null>(null);
+
+export function IdentidadeDeAbertura({
+  marca,
+  children,
+}: {
+  marca: MarcaDaPagina | null;
+  children: ReactNode;
+}) {
+  return <MarcaDeAbertura.Provider value={marca}>{children}</MarcaDeAbertura.Provider>;
+}
 
 /** A identidade é resolvida pelo domínio que serviu o documento, inclusive antes da hidratação. */
 export function Abertura({ erro, tentar }: { erro?: string; tentar?: () => void }) {
   const { t } = useI18n();
-  const [falhou, setFalhou] = useState(false);
+  const marca = useContext(MarcaDeAbertura);
+  const [logoComFalha, definirLogoComFalha] = useState<string | null>(null);
+  const [seloComFalha, definirSeloComFalha] = useState<string | null>(null);
+  const logo = marca?.logo;
+  const selo = marca?.selo;
+  const imagem = logo && logo !== logoComFalha ? logo : selo && selo !== seloComFalha ? selo : null;
+  function registrarFalha() {
+    if (!imagem) return;
+    if (imagem === logo) definirLogoComFalha(imagem);
+    else definirSeloComFalha(imagem);
+  }
   return (
     <div className="abertura-contexto">
       {erro ? (
@@ -18,21 +42,24 @@ export function Abertura({ erro, tentar }: { erro?: string; tentar?: () => void 
         </>
       ) : (
         <div role="status" className="abertura-marca">
-          {falhou ? (
-            <p>{t("app.loading")}</p>
+          {imagem ? (
+            <img
+              key={imagem}
+              ref={(elemento) => {
+                // A tentativa do HTML pode ter terminado antes de o React assumir a página.
+                if (elemento?.complete && elemento.naturalWidth === 0) registrarFalha();
+              }}
+              src={imagem}
+              width="64"
+              height="64"
+              alt=""
+              decoding="async"
+              onError={registrarFalha}
+            />
           ) : (
-            <>
-              <img
-                src="/identidade/marca"
-                width="64"
-                height="64"
-                alt=""
-                decoding="async"
-                onError={() => setFalhou(true)}
-              />
-              <span className="sr-only">{t("app.loading")}</span>
-            </>
+            <LoaderCircle aria-hidden className="size-8 motion-safe:animate-spin" />
           )}
+          <span className="sr-only">{t("app.loading")}</span>
         </div>
       )}
     </div>

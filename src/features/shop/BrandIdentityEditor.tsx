@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import type { RequestAppearanceChanges, ShopAppearanceSettings } from "@/lib/shop/branding";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
@@ -334,7 +335,8 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
     formato: changed(["corner_style", "floating_chrome"]),
     entrada: loginImageFile !== null || changed(["login_layout", "login_image_url"]),
   };
-  const previewLogo = logoPreviewUrl ?? draft.logo_url;
+  const previewLogo =
+    logoPreviewUrl ?? (draft.logo_url ? enderecoPublicoDaLogo(draft.logo_url) : null);
   // Mostra a logo em edição no favicon, mas ao fechar o editor devolve o
   // favicon salvo da loja (e não o ícone padrão), já que o efeito do painel
   // não roda de novo quando a logo salva continua a mesma.
@@ -363,7 +365,8 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
   const previewFontUrl = primaryFontFace(previewFontFaces)?.url ?? draft.custom_font_url;
   // No celular, mantém a amostra reduzida; em telas maiores usa o viewport escolhido.
   const loginScreen = (
-    <LoginScreenPreview lojaId={settings.barbershop_id}
+    <LoginScreenPreview
+      lojaId={settings.barbershop_id}
       framed={isMobile}
       layout={draft.login_layout}
       shopName={previewName}
@@ -664,7 +667,12 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                 {previewLogo ? (
                   <img src={previewLogo} alt="" />
                 ) : (
-                  <SeloBarbearia lojaId={settings.barbershop_id} tema={draft} nome={previewName} tamanho={44} />
+                  <SeloBarbearia
+                    lojaId={settings.barbershop_id}
+                    tema={draft}
+                    nome={previewName}
+                    tamanho={44}
+                  />
                 )}
               </span>
               <div className="min-w-0 flex-1">
@@ -738,7 +746,12 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               {previewLogo ? (
                 <img src={previewLogo} alt="" />
               ) : (
-                <SeloBarbearia lojaId={settings.barbershop_id} tema={draft} nome={previewName} tamanho={36} />
+                <SeloBarbearia
+                  lojaId={settings.barbershop_id}
+                  tema={draft}
+                  nome={previewName}
+                  tamanho={36}
+                />
               )}
             </span>
             <span className="min-w-0 flex-1">
@@ -829,7 +842,9 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               label: t(option.labelKey),
               description: t(option.hintKey),
               media: (
-                <LoginLayoutPreview tema={draft} lojaId={settings.barbershop_id}
+                <LoginLayoutPreview
+                  tema={draft}
+                  lojaId={settings.barbershop_id}
                   compact
                   layout={option.value}
                   imageUrl={previewLoginImage}
@@ -849,9 +864,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                 {loginScreen}
               </PhoneFitFrame>
             ) : (
-              <DevicePreview>
-                {loginScreen}
-              </DevicePreview>
+              <DevicePreview>{loginScreen}</DevicePreview>
             )}
             <button
               type="button"
@@ -955,7 +968,12 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                       className="size-full object-contain p-2"
                     />
                   ) : (
-                    <SeloBarbearia lojaId={settings.barbershop_id} tema={draft} nome={previewName} tamanho={112} />
+                    <SeloBarbearia
+                      lojaId={settings.barbershop_id}
+                      tema={draft}
+                      nome={previewName}
+                      tamanho={112}
+                    />
                   )}
                 </span>
                 <span className="flex items-center gap-1.5 text-sm font-semibold">
@@ -1366,7 +1384,11 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
           dirty={dirty}
           saving={busy}
           state={busy ? "saving" : saved ? "saved" : error && !validationError ? "error" : null}
-          stateText={saved ? t(requestChanges ? "plat.appearance.submitted" : "brand.save.saved") : (error ?? undefined)}
+          stateText={
+            saved
+              ? t(requestChanges ? "plat.appearance.submitted" : "brand.save.saved")
+              : (error ?? undefined)
+          }
           onSave={() => void persist()}
           onDiscard={discard}
           saveLabel={t(requestChanges ? "plat.appearance.submit" : "brand.save.submit")}

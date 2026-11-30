@@ -1,36 +1,55 @@
 import { useEffect } from "react";
 
-const ICONE_DO_DOMINIO = "/identidade/icone?tamanho=32";
-let revisao = 0;
-
-function upsertFaviconLink(rel: string, href: string, type?: string) {
-  const selector = `link[rel="${rel}"]`;
-  let el = document.head.querySelector(selector) as HTMLLinkElement | null;
-  if (!el) {
-    el = document.createElement("link");
-    el.rel = rel;
-    document.head.appendChild(el);
-  }
-  el.setAttribute("data-shop-favicon", "1");
-  el.href = href;
-  if (type) el.type = type;
-  else el.removeAttribute("type");
+export function enderecoDoIcone(dominio?: string, logo?: string | null) {
+  if (logo === "/favicon.svg") return logo;
+  const busca = new URLSearchParams({ tamanho: "32" });
+  if (dominio) busca.set("dominio", dominio);
+  const versao = logo?.match(/[?&]v=(\d+)/)?.[1];
+  if (versao) busca.set("v", versao);
+  return "/identidade/icone?" + busca;
 }
 
-/** A aba usa o mesmo enquadramento que o ícone instalado. Uma arte em edição
- * ainda é local, por isso sua miniatura é montada no navegador. */
+let pedidoAtual: { link: HTMLLinkElement; src: string } | null = null;
+
+function definirIcone(link: HTMLLinkElement, href: string, tipo?: string) {
+  if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+  if (tipo) {
+    if (link.type !== tipo) link.type = tipo;
+  } else if (link.hasAttribute("type")) link.removeAttribute("type");
+}
+
+/** A aba usa o enquadramento da instalação. Uma prévia em edição pertence somente a este documento. */
 export function applyShopFavicon(logoUrl: string | null | undefined) {
   if (typeof document === "undefined") return;
-  const agora = ++revisao;
-  const url = logoUrl?.trim() || "";
-  if (!url.startsWith("blob:") && !url.startsWith("data:image/")) {
-    const versao = url.match(/[?&]v=([0-9]+)/)?.[1];
-    upsertFaviconLink("icon", ICONE_DO_DOMINIO + (versao ? "&v=" + versao : ""));
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  const logo = logoUrl?.trim() ?? "";
+  const previa = logo.startsWith("blob:") || logo.startsWith("data:image/");
+  const padrao = link.dataset.iconeLoja ?? enderecoDoIcone(window.location.hostname);
+  const src = previa
+    ? logo
+    : /[?&]v=\d+/.test(logo)
+      ? enderecoDoIcone(window.location.hostname, logo)
+      : padrao;
+  if (pedidoAtual?.link === link && pedidoAtual.src === src) return;
+  const pedido = { link, src };
+  pedidoAtual = pedido;
+  const selo = link.dataset.seloLoja;
+  if (!previa && !selo) {
+    definirIcone(link, src);
     return;
   }
   const imagem = new Image();
   imagem.onload = () => {
-    if (revisao !== agora || !imagem.naturalWidth || !imagem.naturalHeight) return;
+    if (pedidoAtual !== pedido || !imagem.naturalWidth || !imagem.naturalHeight) return;
+    if (!previa) {
+      definirIcone(pedido.link, src);
+      return;
+    }
     const tela = document.createElement("canvas");
     tela.width = tela.height = 32;
     const ctx = tela.getContext("2d");
@@ -39,15 +58,26 @@ export function applyShopFavicon(logoUrl: string | null | undefined) {
     const largura = escala * imagem.naturalWidth,
       altura = escala * imagem.naturalHeight;
     ctx.drawImage(imagem, (32 - largura) / 2, (32 - altura) / 2, largura, altura);
-    upsertFaviconLink("icon", tela.toDataURL(), "image/png");
+    definirIcone(pedido.link, tela.toDataURL(), "image/png");
   };
-  imagem.src = url;
+  imagem.onerror = () => {
+    if (pedidoAtual !== pedido) return;
+    if (selo) definirIcone(pedido.link, selo, "image/svg+xml");
+    pedidoAtual = null;
+  };
+  imagem.src = src;
 }
 
-/** Aplica a marca salva da loja enquanto a tela estiver montada. */
 export function useShopFavicon(logoUrl: string | null | undefined) {
   useEffect(() => {
     applyShopFavicon(logoUrl);
-    return () => applyShopFavicon(null);
+    const aoReconectar = () => {
+      if (!pedidoAtual) applyShopFavicon(logoUrl);
+    };
+    window.addEventListener("online", aoReconectar);
+    return () => {
+      window.removeEventListener("online", aoReconectar);
+      applyShopFavicon(null);
+    };
   }, [logoUrl]);
 }

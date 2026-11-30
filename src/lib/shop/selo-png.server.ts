@@ -1,8 +1,6 @@
-import { coresDoSelo } from "./branding";
-import { tipoDeSelo } from "../marca/parceria";
+import { seloDeInstalacao } from "./marca-da-pagina";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import modulo from "@resvg/resvg-wasm/index_bg.wasm?url&inline";
-import { gerarSelo } from "../marca/selo.mjs";
 
 let pronto: Promise<void> | undefined;
 
@@ -14,18 +12,10 @@ export async function iconeDeIniciais(
   tamanho: number,
   mascaravel: boolean,
 ) {
-  const cores = coresDoSelo(lojaId, primaria, destaque);
-  const selo = gerarSelo({
-    nome,
-    tamanho,
-    formato: "quadrado",
-    tipo: tipoDeSelo(lojaId),
-    simples: tamanho < 56,
-    cores,
-  });
+  const { svg, fundo } = seloDeInstalacao(nome, lojaId, primaria, destaque, tamanho);
   return mascaravel
-    ? iconeDeLogo(Buffer.from(selo), "image/svg+xml", cores.fundo, tamanho, true)
-    : renderizar(selo);
+    ? iconeDeLogo(Buffer.from(svg), "image/svg+xml", fundo, tamanho, true)
+    : renderizar(svg);
 }
 
 export async function iconeDeLogo(

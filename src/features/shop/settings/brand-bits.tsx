@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { SeloBarbearia, type TemaDoSelo } from "@/components/SeloBarbearia";
 import { CalendarClock, Clock3, Scissors, Users } from "lucide-react";
 import { StatusBadge } from "@/components/visual";
@@ -71,7 +72,7 @@ export function LogoChip({
       style={{ backgroundColor: background || "#ffffff" }}
     >
       {logoUrl ? (
-        <img src={logoUrl} alt="" />
+        <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
       ) : (
         <SeloBarbearia tema={tema} lojaId={lojaId} nome={nome || ""} tamanho={24} />
       )}
@@ -149,7 +150,10 @@ export function PageSketch({
         />
         <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/5" />
         <span className="absolute inset-x-2 bottom-1.5 flex items-center gap-1.5">
-          <LogoChip tema={tema} lojaId={lojaId} nome={nome}
+          <LogoChip
+            tema={tema}
+            lojaId={lojaId}
+            nome={nome}
             logoUrl={logoUrl}
             background={logoBackground}
             className={md ? "size-7" : "size-4 rounded-sm"}

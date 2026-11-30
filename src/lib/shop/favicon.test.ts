@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyShopFavicon } from "./favicon.ts";
+import { applyShopFavicon, enderecoDoIcone } from "./favicon.ts";
 
 test("applyShopFavicon is a no-op without document (SSR-safe)", () => {
   assert.equal(typeof applyShopFavicon, "function");
@@ -12,7 +12,9 @@ test("applyShopFavicon is a no-op without document (SSR-safe)", () => {
 test("ícones da loja preservam pontas da arte, proporção e área segura no manifesto e no iPhone", async (t) => {
   const { createServer } = await import("vite");
   const { decode } = await import("fast-png");
+  const api = "https://supabase-barbearia.proh.media";
   const servidor = await createServer({
+    define: { "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(api) },
     configFile: false,
     server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
@@ -20,7 +22,6 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
   });
   t.after(() => servidor.close());
   const { shopIdentity } = await servidor.ssrLoadModule("/src/lib/shop/installation.ts");
-  const api = "https://supabase-barbearia.proh.media";
   const antiga = process.env.SUPABASE_URL;
   process.env.SUPABASE_URL = api;
   t.after(() => {
@@ -34,15 +35,51 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
     logo_url: api + "/storage/v1/object/public/barbershop-logos/loja-de-teste/logo",
     logo_background_color: "#000000",
   };
+  let respostaDoArquivo = 200;
+  let arquivoForaDoAr = false;
+  let lojaAtiva = true;
   let arte: BodyInit =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 40"><rect width="20" height="40" fill="white"/></svg>';
   let tipo = "image/svg+xml";
-  t.mock.method(globalThis, "fetch", async (url: URL) =>
-    url.pathname.includes("/rpc/")
-      ? Response.json(loja)
-      : new Response(arte, { headers: { "Content-Type": tipo } }),
-  );
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.pathname.includes("/rpc/")) return Response.json(lojaAtiva ? loja : null);
+    if (arquivoForaDoAr) throw new TypeError("Arquivo indisponível");
+    return new Response(arte, { status: respostaDoArquivo, headers: { "Content-Type": tipo } });
+  });
   const manifesto = await (await shopIdentity(endereco("/identidade/manifesto"))).json();
+  const { marcaDaPagina } = await servidor.ssrLoadModule("/src/lib/shop/marca-da-pagina.ts");
+  const dominio = endereco("/").hostname;
+  const marca = marcaDaPagina(dominio, manifesto.name, manifesto.aurset_marca);
+  assert.equal(marca.logo, loja.logo_url);
+  const { enderecoPublicoDaLogo } = await servidor.ssrLoadModule("/src/lib/shop/logo-publica.ts");
+  const antigo = "https://supabasebeauty.contheiner.digital";
+  const arquivo = "/storage/v1/object/public/barbershop-logos/loja-de-teste/logo";
+  const versao = "?v=15";
+  assert.equal(enderecoPublicoDaLogo(antigo + arquivo + versao, api), api + arquivo + versao);
+  for (const preservar of [
+    "https://outra.example" + arquivo,
+    antigo + "/storage/v1/object/sign/barbershop-logos/loja/logo",
+    antigo + arquivo.replace("barbershop-logos", "barbershop-fonts"),
+    antigo + arquivo.replace("barbershop-logos/loja-de-teste", "barbershop-logos/../privado"),
+    "blob:https://loja.example/previa",
+    "data:image/png;base64,AA==",
+  ])
+    assert.equal(enderecoPublicoDaLogo(preservar, api), preservar);
+  const logoAnterior = loja.logo_url;
+  loja.logo_url = antigo + arquivo + versao;
+  const legado = await (await shopIdentity(endereco("/identidade/manifesto"))).json();
+  assert.equal(legado.aurset_marca.logo, api + arquivo + versao);
+  loja.logo_url = logoAnterior;
+
+  assert.match(marca.selo, /^data:image\/svg\+xml/);
+  assert.equal(marcaDaPagina("outra.aurset.app", manifesto.name, manifesto.aurset_marca), null);
+  const semLogo = marcaDaPagina(dominio, manifesto.name, { ...manifesto.aurset_marca, logo: null });
+  assert.deepEqual(semLogo, { ...marca, logo: null });
+  assert.equal(
+    marcaDaPagina(dominio, manifesto.name, { ...manifesto.aurset_marca, logo: "endereco invalido" })
+      .logo,
+    null,
+  );
   assert.deepEqual(
     manifesto.icons.map((i: { sizes: string; purpose: string }) => [i.sizes, i.purpose]),
     [
@@ -90,4 +127,81 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
   tipo = "image/webp";
   arte = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvC8ACAAfQ//73v/+BiOh/AAA=", "base64");
   await conferir("/identidade/icone?tamanho=192&mascara=1", 192, true, 1);
+  const toque = endereco("/apple-touch-icon.png");
+  const imagemValida = await (await shopIdentity(toque)).arrayBuffer();
+  async function conferirReserva() {
+    const resposta = await shopIdentity(toque);
+    assert.equal(resposta.status, 200);
+    assert.equal(resposta.headers.get("Content-Type"), "image/png");
+    assert.equal(resposta.headers.get("Cache-Control"), "no-store");
+    const bytes = await resposta.arrayBuffer();
+    assert.notDeepEqual(new Uint8Array(bytes), new Uint8Array(imagemValida));
+    const png = decode(new Uint8Array(bytes));
+    assert.deepEqual([png.width, png.height], [180, 180]);
+    return bytes;
+  }
+  respostaDoArquivo = 403;
+  const seloDaLoja = await conferirReserva();
+  respostaDoArquivo = 200;
+  arquivoForaDoAr = true;
+  assert.deepEqual(await conferirReserva(), seloDaLoja);
+  arquivoForaDoAr = false;
+  assert.deepEqual(await (await shopIdentity(toque)).arrayBuffer(), imagemValida);
+
+  lojaAtiva = false;
+  assert.equal((await shopIdentity(toque)).status, 404);
+});
+
+test("a aba mantém o selo da loja se o PNG falhar e recupera a logo quando ela voltar", (t) => {
+  const dominio = "loja-ficticia.aurset.app";
+  const padrao = enderecoDoIcone(dominio);
+  const reserva = "data:image/svg+xml,%3Csvg%2F%3E";
+  const atributos = new Map<string, string>([["href", padrao]]);
+  const link = {
+    dataset: { iconeLoja: padrao, seloLoja: reserva },
+    type: "",
+    setAttribute: (nome: string, valor: string) => atributos.set(nome, valor),
+    getAttribute: (nome: string) => atributos.get(nome),
+    hasAttribute: (nome: string) => atributos.has(nome),
+    removeAttribute: (nome: string) => atributos.delete(nome),
+  };
+  const imagens: Imagem[] = [];
+  class Imagem {
+    naturalWidth = 32;
+    naturalHeight = 32;
+    src = "";
+    onload?: () => void;
+    onerror?: () => void;
+    constructor() {
+      imagens.push(this);
+    }
+  }
+  for (const [nome, valor] of Object.entries({
+    Image: Imagem,
+    document: { head: { querySelector: () => link } },
+    window: { location: { hostname: dominio } },
+  })) {
+    const anterior = Object.getOwnPropertyDescriptor(globalThis, nome);
+    Object.defineProperty(globalThis, nome, { configurable: true, value: valor });
+    t.after(() =>
+      anterior
+        ? Object.defineProperty(globalThis, nome, anterior)
+        : Reflect.deleteProperty(globalThis, nome),
+    );
+  }
+  applyShopFavicon(null);
+  applyShopFavicon(null);
+  assert.equal(imagens.length, 1);
+  assert.equal(imagens[0].src, padrao);
+  imagens[0].onerror?.();
+  assert.equal(atributos.get("href"), reserva);
+  applyShopFavicon(null);
+  imagens[1].onload?.();
+  assert.equal(atributos.get("href"), padrao);
+  const nova = "https://loja.example/logo?v=2";
+  applyShopFavicon(nova);
+  imagens[0].onerror?.();
+  imagens[2].onload?.();
+  assert.equal(atributos.get("href"), enderecoDoIcone(dominio, nova));
+  assert.match(atributos.get("href") ?? "", /dominio=loja-ficticia\.aurset\.app&v=2$/);
 });

@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { Abertura } from "@/components/Abertura";
 import { AcessoRapido } from "@/features/auth/AcessoRapido";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
@@ -780,7 +781,7 @@ function AuthPage() {
           shopId: row.shop_id,
           shopName: row.shop_name,
           displayName: row.display_name?.trim() || row.shop_name,
-          logoUrl: row.logo_url,
+          logoUrl: row.logo_url ? enderecoPublicoDaLogo(row.logo_url) : null,
           logoBackgroundColor: row.logo_background_color,
           fontFamily: row.font_family || DEFAULT_FONT_FAMILY,
           customFontUrl: row.custom_font_url,

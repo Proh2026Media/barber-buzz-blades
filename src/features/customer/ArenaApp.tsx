@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
 import { AtivarChave } from "@/features/auth/AcessoRapido";
@@ -3159,7 +3160,7 @@ function ArenaApp({
               }
             >
               <img
-                src={shopSettings.logo_url}
+                src={enderecoPublicoDaLogo(shopSettings.logo_url)}
                 alt={t("cust.logoAlt", {
                   name: shopSettings.display_name?.trim() || shopName || t("cust.shopFallback"),
                 })}

@@ -8,6 +8,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { NotFoundPage } from "../components/NotFoundPage";
+import { IdentidadeDeAbertura } from "../components/Abertura";
+import { marcaDaPagina, type MarcaDaPagina } from "../lib/shop/marca-da-pagina";
+import { enderecoDoIcone, useShopFavicon } from "../lib/shop/favicon";
 
 import { dominioDaPlataforma, redirecionarEnderecoAntigo } from "../lib/shop/platform-domain";
 import appCss from "../styles.css?url";
@@ -34,7 +37,11 @@ import { getRequestHost } from "@tanstack/react-start/server";
 
 async function identidadeInicial(dominio: string, consultar: (url: URL) => Promise<Response>) {
   const plataforma = [dominioDaPlataforma, "localhost", "127.0.0.1"].includes(dominio);
-  const inicial = { dominio, nome: plataforma ? APP_NAME : dominio, fundo: "", fonte: "" };
+  const marca: MarcaDaPagina = {
+    logo: plataforma ? "/favicon.svg" : "/identidade/marca?dominio=" + encodeURIComponent(dominio),
+    selo: null,
+  };
+  const inicial = { dominio, nome: plataforma ? APP_NAME : dominio, fundo: "", fonte: "", marca };
   if (plataforma) return inicial;
   try {
     const url = new URL("/identidade/manifesto", "https://" + dominio);
@@ -42,11 +49,13 @@ async function identidadeInicial(dominio: string, consultar: (url: URL) => Promi
     const resposta = await consultar(url);
     if (resposta.ok) {
       const manifesto = await resposta.json();
+      if (manifesto.aurset_marca && manifesto.aurset_marca.dominio !== dominio) return inicial;
       inicial.fonte =
         resposta.headers.get("Link")?.match(/^<(https:\/\/[^>]+)>; rel=preload; as=font;/)?.[1] ??
         "";
       if (typeof manifesto.name === "string" && manifesto.name.trim())
         inicial.nome = manifesto.name;
+      inicial.marca = marcaDaPagina(dominio, inicial.nome, manifesto.aurset_marca) ?? marca;
       if (/^#[0-9a-f]{6}$/i.test(manifesto.background_color))
         inicial.fundo = manifesto.background_color;
     }
@@ -125,6 +134,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const consultaDominio = loaderData?.dominio
       ? "?dominio=" + encodeURIComponent(loaderData.dominio)
       : "";
+    const icone = enderecoDoIcone(loaderData?.dominio, loaderData?.marca?.logo);
     const description = translate(localeFromTag(lang) ?? DEFAULT_LOCALE, APP_DESCRIPTION_KEY);
     return {
       meta: [
@@ -195,7 +205,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         // CSS por dispositivo (src/dispositivos.css → src/styles/*.css) depois do styles.css:
         // vence em igualdade de especificidade.
         { rel: "stylesheet", href: deviceCss },
-        { rel: "icon", href: "/identidade/icone?tamanho=32" },
+        {
+          rel: "icon",
+          href: icone,
+          "data-icone-loja": icone,
+          "data-selo-loja": loaderData?.marca?.selo ?? undefined,
+        },
       ],
     };
   },
@@ -221,6 +236,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const identidade = Route.useLoaderData();
+  useShopFavicon(identidade?.marca?.logo);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -230,7 +247,9 @@ function RootComponent() {
       <PwaInstallProvider>
         <PwaInstallBanner fallback />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <IdentidadeDeAbertura marca={identidade?.marca ?? null}>
+          <Outlet />
+        </IdentidadeDeAbertura>
       </PwaInstallProvider>
       <Toaster />
     </QueryClientProvider>

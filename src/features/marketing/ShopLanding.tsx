@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
 import { Abertura } from "@/components/Abertura";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
@@ -434,7 +435,10 @@ export function ShopLandingView({
               className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]"
               style={{ backgroundColor: shop.logo_background_color ?? undefined }}
             >
-              <img src={shop.logo_url} alt={t("shopLanding.logoAlt", { name })} />
+              <img
+                src={enderecoPublicoDaLogo(shop.logo_url)}
+                alt={t("shopLanding.logoAlt", { name })}
+              />
             </span>
           ) : (
             <span className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]">

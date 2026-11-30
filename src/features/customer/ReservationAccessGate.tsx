@@ -1,3 +1,4 @@
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { isPlatformApexHost } from "@/lib/shop/host";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { initialPairingCountry, normalizePairingPhone } from "@/features/whatsapp/pairing-phone";
@@ -282,7 +283,7 @@ export function ReservationAccessGate({
           style={shop?.logoBackground ? { backgroundColor: shop.logoBackground } : undefined}
         >
           {shop?.logo ? (
-            <img src={shop.logo} alt="" />
+            <img src={enderecoPublicoDaLogo(shop.logo)} alt="" />
           ) : (
             <SeloBarbearia tema={shop} lojaId={lookup.barbershop_id} nome={shopName} tamanho={48} />
           )}
