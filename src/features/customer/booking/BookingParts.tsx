@@ -263,7 +263,7 @@ export function ServiceChoices<S extends ServicoVisivel>({
               className={cn(
                 SELECT_CARD,
                 selected ? SELECT_ON : SELECT_OFF,
-                "linha-servico items-center gap-3",
+                "linha-servico items-center",
               )}
             >
               <FotoServico
@@ -271,7 +271,7 @@ export function ServiceChoices<S extends ServicoVisivel>({
                 icone={service.icon}
                 className="foto-servico-catalogo"
               />
-              <span className="min-w-0 flex-1 space-y-1.5">
+              <span className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 self-stretch">
                 <span className="flex items-start justify-between gap-2">
                   <span className="brand-content-title min-w-0 text-sm font-bold hyphens-auto [overflow-wrap:anywhere]">
                     {service.name}

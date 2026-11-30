@@ -433,7 +433,7 @@ export function ServiceRow({
   const conteudo = (
     <>
       <FotoServico nome={service.name} icone={service.icon} className="foto-servico-catalogo" />
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+      <span className="flex min-w-0 flex-1 flex-col items-start justify-center gap-1.5 self-stretch">
         <strong className="leading-snug [overflow-wrap:anywhere]">{service.name}</strong>
         <DescricaoServico nome={service.name} descricao={service.description} />
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -446,7 +446,7 @@ export function ServiceRow({
       {reserva && <ChevronRight className="size-4 shrink-0 self-center" aria-hidden />}
     </>
   );
-  const classe = "conteudo-servico linha-servico min-w-0 items-center gap-3 sm:gap-4";
+  const classe = "conteudo-servico linha-servico min-w-0 items-center";
   return (
     <li className="public-card cartao-catalogo grid min-w-0 rounded-[var(--panel-radius)] border border-border">
       {reserva ? (
