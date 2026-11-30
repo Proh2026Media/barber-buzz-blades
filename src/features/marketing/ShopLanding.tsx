@@ -547,9 +547,7 @@ export function ShopLandingView({
                   {t("shopLanding.offlineText")}
                 </Notice>
               )}
-              {/* Equipe: 2 colunas de 640 px em diante; no tablet em pé (coluna estreita ao lado do
-                  painel) volta a 1; de 1024 em diante, 2. */}
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid items-start gap-3 sm:grid-cols-2">
                 {staff.map((member) => {
                   const day = memberDay(member);
                   const bookable = member.offers_services;
@@ -557,11 +555,11 @@ export function ShopLandingView({
                     <li
                       key={member.booking_slug ?? member.name}
                       className={cn(
-                        "public-card relative flex flex-col gap-3 rounded-[var(--panel-radius)] border border-border p-4",
+                        "public-card cartao-profissional relative flex min-w-0 flex-col gap-3 rounded-[var(--panel-radius)] border border-border",
                         bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
                       )}
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="relative flex min-w-0 items-center gap-3">
                         <StaffPhoto
                           src={member.avatar_url}
                           className={cn("size-14 retrato-profissional", !bookable && "opacity-70")}
@@ -574,16 +572,16 @@ export function ShopLandingView({
                             </span>
                           }
                         />
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <h3 className="font-bold leading-snug">
+                        <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+                          <h3 className="min-w-0 max-w-full font-bold leading-tight [overflow-wrap:anywhere]">
                             {member.booking_slug && !preview ? (
                               <Link
                                 to="/$barberSlug"
                                 params={{ barberSlug: member.booking_slug }}
-                                className="relative z-10 inline-flex min-h-11 items-center gap-1 rounded-[var(--button-radius)] focus-visible:outline-2"
+                                className="link-perfil-profissional flex max-w-full items-center gap-1"
                               >
-                                {member.name}
-                                <ChevronRight className="size-4" aria-hidden />
+                                <span className="min-w-0">{member.name}</span>
+                                <ChevronRight className="size-4 shrink-0" aria-hidden />
                               </Link>
                             ) : (
                               member.name
@@ -592,11 +590,13 @@ export function ShopLandingView({
                           {(showToday || !bookable) && (
                             <MemberDayBadge state={showToday ? day : "noOnline"} />
                           )}
-                          {member.bio && (
-                            <p className="text-sm text-muted-foreground">{member.bio}</p>
-                          )}
                         </div>
                       </div>
+                      {member.bio && (
+                        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                          {member.bio}
+                        </p>
+                      )}
                       {showToday && day === "free" && (
                         <SlotPills
                           member={member}
@@ -612,12 +612,12 @@ export function ShopLandingView({
                           preview={preview}
                           signedIn={signedIn}
                           barber={member.booking_slug}
-                          className="shop-acao-profissional public-accent mt-auto inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold after:absolute after:inset-0 after:rounded-[var(--panel-radius)] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                          className="shop-acao-profissional public-accent inline-flex min-h-11 w-full items-center justify-center gap-1.5 text-center text-sm font-bold [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--panel-radius)] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                         >
                           {showToday && day !== "free"
                             ? t("shopLanding.otherDays")
                             : t("shopLanding.bookWith", { name: member.name.split(" ")[0] })}
-                          <ChevronRight className="size-4" aria-hidden />
+                          <ChevronRight className="size-4 shrink-0" aria-hidden />
                         </BookLink>
                       )}
                     </li>

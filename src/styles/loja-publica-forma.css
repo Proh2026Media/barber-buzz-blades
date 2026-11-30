@@ -1,9 +1,13 @@
 .shop-landing .shop-badge {
   border-radius: var(--tag-radius);
 }
-/* Uma ação dentro do cartão acompanha seu contorno, com o desconto da borda e do recuo de 1rem. */
+/* O contorno interno desconta o recuo do próprio cartão e a espessura da borda. */
 .shop-landing .public-card {
-  --canto-acao-interna: max(var(--detail-radius), calc(var(--panel-radius) - 1rem - 1px));
+  --recuo-cartao-publico: 1rem;
+  --canto-acao-interna: max(
+    var(--detail-radius),
+    calc(var(--panel-radius) - var(--recuo-cartao-publico) - 1px)
+  );
 }
 .shop-landing .public-card :is(.shop-inner-card, .shop-cta) {
   border-radius: var(--canto-acao-interna);
@@ -11,8 +15,30 @@
 .shop-landing .shop-hero-focus > .shop-badge {
   border-radius: inherit;
 }
+.shop-landing .cartao-profissional {
+  --recuo-cartao-publico: 0.75rem;
+  padding: var(--recuo-cartao-publico);
+}
+.cartao-profissional .retrato-profissional,
+.cartao-profissional .link-perfil-profissional::after {
+  border-radius: var(--canto-acao-interna);
+}
+/* A foto, o nome e o estado formam uma única área de toque para o perfil. */
+.cartao-profissional .link-perfil-profissional::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.cartao-profissional .link-perfil-profissional:focus-visible {
+  outline: none;
+}
+.cartao-profissional .link-perfil-profissional:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .shop-landing .shop-acao-profissional {
-  border-radius: var(--button-radius);
+  border-radius: var(--canto-acao-interna);
   padding-inline: 0.75rem;
   background: var(--muted);
 }

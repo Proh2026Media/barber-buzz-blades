@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** Na equipe da vitrine, a disponibilidade fica logo abaixo do nome, ao lado do retrato. A biografia e o botão de agenda usam a largura do cartão. Cada profissional ocupa a altura do seu conteúdo, inclusive quando outro tem horários disponíveis para mostrar.
+
 **30/11/2026.** As miniaturas dos serviços têm 12 px de recuo lateral, superior e inferior e 12 px até o texto na vitrine, no perfil do profissional e na agenda. Cada lista acompanha a altura do serviço com mais conteúdo. A gestão usa a mesma distância entre imagem e texto e reserva uma linha própria para os controles dos cartões em grade.
 
 **30/11/2026.** A agenda pública carrega o painel do cliente somente após confirmar que há uma sessão. Nos testes da Externa e da Loja Teste B com a versão compilada, a primeira visita passou de 36 para 20 arquivos JavaScript. A agenda abriu e recarregou nas duas lojas. O painel do cliente carregou na sessão de teste autenticada. O hPanel de aurset.app registrou recusas HTTP 403 no documento e em arquivos públicos às 20h04 de Brasília. O acompanhamento da hospedagem é independente do ajuste de carregamento.
