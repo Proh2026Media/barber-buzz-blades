@@ -143,18 +143,10 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
                 {profissional.bio}
               </p>
             )}
-            <Link
-              to="/app"
-              search={{ ...reserva, tab: "agendar", join: undefined, reserva: undefined }}
-              className="shop-cta mt-4 w-full sm:w-auto sm:min-w-56"
-            >
-              <CalendarDays aria-hidden />
-              {t("shopLanding.bookWith", { name: profissional.nome })}
-            </Link>
           </div>
         </div>
       </CabecalhoVitrine>
-      <main className="mx-auto max-w-3xl px-4 py-6 lg:max-w-6xl lg:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 lg:max-w-6xl lg:py-10">
         {servicos.length > 0 && (
           <section aria-labelledby="servicos-profissional" className="space-y-3">
             <h2 id="servicos-profissional" className="shop-section-title">
@@ -180,6 +172,18 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
           </section>
         )}
       </main>
+      <footer className="perfil-rodape">
+        <Link
+          to="/app"
+          search={{ ...reserva, tab: "agendar", join: undefined, reserva: undefined }}
+          className="shop-cta"
+        >
+          <CalendarDays aria-hidden />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {t("shopLanding.bookWith", { name: profissional.nome })}
+          </span>
+        </Link>
+      </footer>
     </div>
   );
 }

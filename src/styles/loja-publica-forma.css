@@ -306,6 +306,31 @@
     grid-row: 1;
   }
 }
-.perfil-publico > main {
-  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+.perfil-publico {
+  display: flex;
+  flex-direction: column;
+}
+/* O rodapé participa do fluxo e reserva a altura real do botão, inclusive com nomes longos. */
+.perfil-rodape {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  margin-block-start: auto;
+  padding: 0.5rem max(1rem, env(safe-area-inset-right)) max(0.625rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.perfil-rodape > .shop-cta {
+  inline-size: min(100%, 24rem);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+}
+@media (min-width: 768px) {
+  .perfil-rodape > .shop-cta {
+    inline-size: fit-content;
+    min-inline-size: min(15rem, 100%);
+    max-inline-size: 100%;
+  }
 }

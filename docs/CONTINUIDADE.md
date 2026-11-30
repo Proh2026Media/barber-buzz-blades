@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** No perfil público do profissional, o botão “Agendar com” fica visível no rodapé durante a rolagem, respeita a área segura do celular e abre a agenda daquele profissional.
+
 **29/11/2026.** A altura externa de todos os cartões de uma lista acompanha o serviço de maior conteúdo na largura atual. A foto e o texto de cada serviço continuam alinhados entre si. Alterar, filtrar ou redimensionar a lista recalcula as alturas.
 
 **29/11/2026.** O valor do serviço usa a mesma pílula da duração, com ícone de cédula, na vitrine, no agendamento, no comprovante e no catálogo da gestão. O preço e o selo Sugerido ficam lado a lado na escolha e no resumo do serviço. A duração pode ocupar a linha anterior quando a coluna é estreita.
