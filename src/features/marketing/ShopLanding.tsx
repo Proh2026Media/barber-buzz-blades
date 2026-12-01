@@ -1,5 +1,6 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useServicosDaEquipe } from "./useServicosDaEquipe";
+import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe";
+import { DEVICE_MIN } from "@/lib/device";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
 import { Abertura } from "@/components/Abertura";
@@ -313,20 +314,28 @@ export function ShopLandingView({
   const showHours = landing.enabled && landing.show_hours && data.hours.length > 0;
   const gradeEquipe = useRef<HTMLUListElement>(null);
   const gradeServicos = useRef<HTMLUListElement>(null);
-  const [fichaCompacta, setFichaCompacta] = useState(false);
-  const servicosDaEquipe = useServicosDaEquipe(data, hostDaLoja, intlLocale, fichaCompacta);
+  const [layoutEquipe, setLayoutEquipe] = useState<LayoutDaEquipe>("celular");
+  const fichaCompacta = layoutEquipe === "pc";
+  const fichaDetalhada = layoutEquipe === "tablet";
+  const servicosDaEquipe = useServicosDaEquipe(data, hostDaLoja, intlLocale, layoutEquipe);
   useLayoutEffect(() => {
     // Na prévia do editor, a largura da moldura pode ser diferente da janela principal.
-    const consulta =
-      gradeEquipe.current?.ownerDocument.defaultView?.matchMedia("(min-width: 1024px)");
-    if (!wide || !showStaff || !consulta) {
-      setFichaCompacta(false);
+    const janela = gradeEquipe.current?.ownerDocument.defaultView;
+    if (!wide || !showStaff || !janela) {
+      setLayoutEquipe("celular");
       return;
     }
-    const atualizar = () => setFichaCompacta(consulta.matches);
+    const tablet = janela.matchMedia(`(min-width: ${DEVICE_MIN.tablet}px)`);
+    const pc = janela.matchMedia("(min-width: 1024px)");
+    const atualizar = () =>
+      setLayoutEquipe(pc.matches ? "pc" : tablet.matches ? "tablet" : "celular");
     atualizar();
-    consulta.addEventListener("change", atualizar);
-    return () => consulta.removeEventListener("change", atualizar);
+    tablet.addEventListener("change", atualizar);
+    pc.addEventListener("change", atualizar);
+    return () => {
+      tablet.removeEventListener("change", atualizar);
+      pc.removeEventListener("change", atualizar);
+    };
   }, [wide, showStaff]);
   const primeiroServico = data.services[0]?.name;
   useLayoutEffect(() => {
@@ -614,7 +623,7 @@ export function ShopLandingView({
                 data-com-descricao={
                   showServices || staff.some((member) => member.bio.trim()) || undefined
                 }
-                className="grade-equipe-profissionais grid gap-3 sm:grid-cols-2"
+                className="grade-equipe-profissionais grid grid-cols-2 gap-3"
               >
                 {staff.map((member, indice) => {
                   const day = memberDay(member);
@@ -629,7 +638,11 @@ export function ShopLandingView({
                       ? servicosDaEquipe.get(member.booking_slug)
                       : undefined;
                   const bio = member.bio.trim();
-                  const descricao = fichaCompacta ? bio || servicos : bio;
+                  const descricao = fichaCompacta
+                    ? bio || servicos
+                    : fichaDetalhada && bio !== servicos
+                      ? bio
+                      : undefined;
                   const horarios = showToday && day === "free" && (
                     <SlotPills
                       member={member}
@@ -694,7 +707,7 @@ export function ShopLandingView({
                       </h3>
                       <div className="dados-ficha-profissional">
                         <div className="texto-ficha-profissional">
-                          {horarios && fichaCompacta ? (
+                          {horarios && !fichaDetalhada ? (
                             <Popover>
                               <PopoverTrigger asChild>
                                 <button
@@ -727,7 +740,7 @@ export function ShopLandingView({
                               <MemberDayBadge state={showToday ? day : "noOnline"} />
                             )
                           )}
-                          {!fichaCompacta && servicos && (
+                          {fichaDetalhada && servicos && (
                             <div className="servicos-ficha-profissional space-y-1">
                               <h4 className="flex items-center gap-1.5 text-sm font-semibold">
                                 <ListChecks className="size-4 shrink-0" aria-hidden />
@@ -736,7 +749,7 @@ export function ShopLandingView({
                               <p className="descricao-ficha-profissional">{servicos}</p>
                             </div>
                           )}
-                          {descricao && (fichaCompacta || descricao !== servicos) && (
+                          {descricao && (
                             <DescricaoDaFicha
                               texto={descricao}
                               nome={member.name}
@@ -745,7 +758,7 @@ export function ShopLandingView({
                               cantos={shop.corner_style}
                             />
                           )}
-                          {!fichaCompacta && horarios}
+                          {fichaDetalhada && horarios}
                         </div>
                         {bookable && (
                           <div className="agenda-ficha-profissional">

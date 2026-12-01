@@ -6,19 +6,23 @@ import { platformSubdomainUrl, type ShopHostResolution } from "@/lib/shop/host";
 import type { PerfilPublico } from "./PerfilProfissional";
 import { resumirServicosDaEquipe, type LandingData } from "./shop-landing";
 
+export type LayoutDaEquipe = "celular" | "tablet" | "pc";
+
 export function useServicosDaEquipe(
   { shop, landing, staff }: LandingData,
   host: string | undefined,
   idioma: string,
-  compacta: boolean,
+  layout: LayoutDaEquipe,
 ) {
   const demo = useDemo();
+  const compacta = layout === "pc";
   const profissionais = staff.flatMap((membro) =>
     membro.booking_slug && membro.offers_services && (!compacta || !membro.bio.trim())
       ? [membro.booking_slug]
       : [],
   );
   const mostrar =
+    layout !== "celular" &&
     !demo &&
     landing.enabled &&
     landing.show_staff &&
