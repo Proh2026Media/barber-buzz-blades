@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 30/11/2026.** Retrato lateral aprovado para os cartões de profissionais da vitrine, com a disponibilidade abaixo do nome e a agenda ao lado da foto.
+
 **29/11/2026.** A foto e o texto de cada serviço começam e terminam juntos. O maior serviço define a altura de todos os cartões de cada lista. O conteúdo de cada um fica centralizado, com recuo interno de 12 px.
 
 **27/11/2026.** Primeira pintura da loja e da tipografia e recuo dos cartões de serviço ajustados na vitrine, no perfil e no agendamento.

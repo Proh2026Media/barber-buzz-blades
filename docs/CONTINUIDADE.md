@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** A seção “Nossa equipe” usa o retrato lateral aprovado em celular, tablet e computador. A foto ocupa a altura do nome, da disponibilidade e do botão de agenda. O perfil abre pelo retrato ou pelo nome. A biografia e os horários livres aproveitam a largura do cartão na linha de baixo. O teste no navegador cobriu larguras de 320 a 1440 px, os três modos de canto, retratos ausentes, teclado e o acesso à agenda do profissional escolhido.
+
 **30/11/2026.** Na equipe da vitrine, a disponibilidade fica logo abaixo do nome, ao lado do retrato. A biografia e o botão de agenda usam a largura do cartão. Cada profissional ocupa a altura do seu conteúdo, inclusive quando outro tem horários disponíveis para mostrar.
 
 **30/11/2026.** As miniaturas dos serviços têm 12 px de recuo lateral, superior e inferior e 12 px até o texto na vitrine, no perfil do profissional e na agenda. Cada lista acompanha a altura do serviço com mais conteúdo. A gestão usa a mesma distância entre imagem e texto e reserva uma linha própria para os controles dos cartões em grade.

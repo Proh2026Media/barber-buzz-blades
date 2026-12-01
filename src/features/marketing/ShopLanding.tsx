@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  CalendarDays,
   CalendarPlus,
   ChevronDown,
   ChevronRight,
@@ -551,44 +552,70 @@ export function ShopLandingView({
                 {staff.map((member) => {
                   const day = memberDay(member);
                   const bookable = member.offers_services;
+                  const proximosDias = showToday && day !== "free";
+                  const textoAgenda = proximosDias
+                    ? t("shopLanding.otherDays")
+                    : t("shopLanding.bookWith", { name: member.name.split(" ")[0] });
                   return (
                     <li
                       key={member.booking_slug ?? member.name}
                       className={cn(
-                        "public-card cartao-profissional relative flex min-w-0 flex-col gap-3 rounded-[var(--panel-radius)] border border-border",
+                        "public-card cartao-profissional flex min-w-0 flex-col gap-2 rounded-[var(--panel-radius)] border border-border",
                         bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
                       )}
                     >
-                      <div className="relative flex min-w-0 items-center gap-3">
-                        <StaffPhoto
-                          src={member.avatar_url}
-                          className={cn("size-14 retrato-profissional", !bookable && "opacity-70")}
-                          fallback={
-                            <span
-                              className="flex size-14 shrink-0 items-center justify-center retrato-profissional bg-muted text-lg font-bold"
-                              aria-hidden
-                            >
-                              {member.name.slice(0, 1).toUpperCase()}
-                            </span>
-                          }
-                        />
-                        <div className="grid min-w-0 flex-1 justify-items-start gap-1">
-                          <h3 className="min-w-0 max-w-full font-bold leading-tight [overflow-wrap:anywhere]">
-                            {member.booking_slug && !preview ? (
-                              <Link
-                                to="/$barberSlug"
-                                params={{ barberSlug: member.booking_slug }}
-                                className="link-perfil-profissional flex max-w-full items-center gap-1"
-                              >
-                                <span className="min-w-0">{member.name}</span>
-                                <ChevronRight className="size-4 shrink-0" aria-hidden />
-                              </Link>
-                            ) : (
-                              member.name
+                      <div className="perfil-cartao-equipe">
+                        <div
+                          className={cn(
+                            "retrato-profissional relative grid place-items-center self-stretch overflow-hidden bg-muted text-2xl font-semibold",
+                            bookable ? "min-h-26" : "min-h-16 opacity-70",
+                          )}
+                        >
+                          <StaffPhoto
+                            src={member.avatar_url}
+                            className="absolute inset-0 size-full"
+                            fallback={
+                              <span aria-hidden>{member.name.slice(0, 1).toUpperCase()}</span>
+                            }
+                          />
+                        </div>
+                        <div className="grid min-w-0 content-center gap-2">
+                          <div className="grid min-w-0 justify-items-start gap-1 [overflow-wrap:anywhere]">
+                            <h3 className="min-w-0 max-w-full text-lg font-bold leading-tight">
+                              {member.booking_slug && !preview ? (
+                                <Link
+                                  to="/$barberSlug"
+                                  params={{ barberSlug: member.booking_slug }}
+                                  aria-label={t("team.profile.aria", { name: member.name })}
+                                  className="link-perfil-profissional flex max-w-full items-center gap-1"
+                                >
+                                  <span className="min-w-0">{member.name}</span>
+                                  <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+                                </Link>
+                              ) : (
+                                member.name
+                              )}
+                            </h3>
+                            {(showToday || !bookable) && (
+                              <MemberDayBadge state={showToday ? day : "noOnline"} />
                             )}
-                          </h3>
-                          {(showToday || !bookable) && (
-                            <MemberDayBadge state={showToday ? day : "noOnline"} />
+                          </div>
+                          {bookable && (
+                            <BookLink
+                              slug={shop.slug}
+                              preview={preview}
+                              signedIn={signedIn}
+                              barber={member.booking_slug}
+                              ariaLabel={
+                                proximosDias ? `${textoAgenda} · ${member.name}` : undefined
+                              }
+                              className="shop-acao-profissional public-accent relative z-10 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 py-2 text-center text-[0.8125rem] leading-tight font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <CalendarDays className="size-4 shrink-0" aria-hidden />
+                              <span className="min-w-0 [overflow-wrap:anywhere]">
+                                {textoAgenda}
+                              </span>
+                            </BookLink>
                           )}
                         </div>
                       </div>
@@ -605,20 +632,6 @@ export function ShopLandingView({
                           signedIn={signedIn}
                           day={today.date || undefined}
                         />
-                      )}
-                      {bookable && (
-                        <BookLink
-                          slug={shop.slug}
-                          preview={preview}
-                          signedIn={signedIn}
-                          barber={member.booking_slug}
-                          className="shop-acao-profissional public-accent inline-flex min-h-11 w-full items-center justify-center gap-1.5 text-center text-sm font-bold [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--panel-radius)] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                        >
-                          {showToday && day !== "free"
-                            ? t("shopLanding.otherDays")
-                            : t("shopLanding.bookWith", { name: member.name.split(" ")[0] })}
-                          <ChevronRight className="size-4 shrink-0" aria-hidden />
-                        </BookLink>
                       )}
                     </li>
                   );

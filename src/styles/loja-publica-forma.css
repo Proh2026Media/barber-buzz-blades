@@ -19,6 +19,16 @@
   --recuo-cartao-publico: 0.75rem;
   padding: var(--recuo-cartao-publico);
 }
+.perfil-cartao-equipe {
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(4.125rem, 26%, 5.8125rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--recuo-cartao-publico);
+}
+.perfil-cartao-equipe .retrato-profissional img {
+  object-position: center 27%;
+}
 .cartao-profissional .retrato-profissional,
 .cartao-profissional .link-perfil-profissional::after {
   border-radius: var(--canto-acao-interna);
@@ -39,7 +49,7 @@
 }
 .shop-landing .shop-acao-profissional {
   border-radius: var(--canto-acao-interna);
-  padding-inline: 0.75rem;
+  padding-inline: 0.625rem;
   background: var(--muted);
 }
 .shop-landing .mb-live-dot {
