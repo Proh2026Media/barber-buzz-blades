@@ -4996,7 +4996,6 @@ export const enUS: Record<MessageKey, string> = {
   "shopLanding.signIn": "Sign in to my account",
   "shopLanding.checkLink": "Check the link with the business.",
   "shopLanding.about": "About",
-  "shopLanding.bookWith": "Book with {name}",
   "shopLanding.servicesTitle": "Services",
   "shopLanding.minutes": "{n} min",
   "shopLanding.hoursTitle": "Opening hours",

@@ -629,9 +629,9 @@ export function ShopLandingView({
                   const day = memberDay(member);
                   const bookable = member.offers_services;
                   const proximosDias = showToday && day !== "free";
-                  const textoAgenda = proximosDias
-                    ? t("shopLanding.otherDays")
-                    : t("shopLanding.bookWith", { name: member.name.split(" ")[0] });
+                  const textoAgenda = t(
+                    proximosDias ? "shopLanding.otherDays" : "shopLanding.bookCta",
+                  );
                   const temPerfil = Boolean(member.booking_slug && !preview);
                   const servicos =
                     member.booking_slug && bookable
@@ -767,9 +767,7 @@ export function ShopLandingView({
                               preview={preview}
                               signedIn={signedIn}
                               barber={member.booking_slug}
-                              ariaLabel={
-                                proximosDias ? `${textoAgenda} · ${member.name}` : undefined
-                              }
+                              ariaLabel={`${textoAgenda} · ${member.name}`}
                               className="shop-acao-profissional public-accent"
                             >
                               <CalendarDays className="size-4 shrink-0" aria-hidden />

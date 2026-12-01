@@ -1,6 +1,6 @@
 # Transição para a próxima IA — Barba & Cabelo
 
-**01/12/2026.** No celular, a vitrine mostra dois profissionais por linha, com retrato, nome, disponibilidade e botão de agendamento. Tocar em “Livre hoje” abre os horários daquela pessoa. Os serviços continuam no catálogo da loja e no perfil individual. No tablet a ficha inclui a lista de serviços, e no computador a equipe continua alinhada às três primeiras linhas do catálogo.
+**01/12/2026.** No celular, a vitrine mostra dois profissionais por linha, com retrato, nome e disponibilidade. O botão “Agendar horário” abre a agenda do profissional escolhido, tanto no cartão quanto no perfil individual. Quando o cartão informa que não há vagas hoje, a ação é “Ver próximos dias”. Tocar em “Livre hoje” abre os horários daquela pessoa. Os serviços continuam no catálogo da loja e no perfil individual. No tablet a ficha inclui a lista de serviços, e no computador a equipe continua alinhada às três primeiras linhas do catálogo.
 
 **01/12/2026.** Na vitrine, a roda do mouse e o gesto sobre a descrição de um profissional rolam a página. No computador, a descrição da equipe ocupa até três linhas e “Ver detalhes” abre o texto completo em uma janela quando ele ultrapassa o espaço. Em fichas compactas cabem duas linhas. Ao fechar a leitura, o foco retorna ao botão. A descrição completa continua disponível no perfil individual. Os cartões no computador continuam alinhados a três linhas do catálogo, com o botão de agendamento visível.
 

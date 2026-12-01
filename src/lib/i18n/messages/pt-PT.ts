@@ -5023,7 +5023,6 @@ export const ptPT: Record<MessageKey, string> = {
   "shopLanding.signIn": "Entrar na minha conta",
   "shopLanding.checkLink": "Confirme o link com o estabelecimento.",
   "shopLanding.about": "Sobre",
-  "shopLanding.bookWith": "Marcar com {name}",
   "shopLanding.servicesTitle": "Serviços",
   "shopLanding.minutes": "{n} min",
   "shopLanding.hoursTitle": "Horário de funcionamento",

@@ -5016,7 +5016,6 @@ export const ptBR = {
   "shopLanding.signIn": "Entrar na minha conta",
   "shopLanding.checkLink": "Confira o link com o estabelecimento.",
   "shopLanding.about": "Sobre",
-  "shopLanding.bookWith": "Agendar com {name}",
   "shopLanding.servicesTitle": "Serviços",
   "shopLanding.minutes": "{n} min",
   "shopLanding.hoursTitle": "Horário de funcionamento",

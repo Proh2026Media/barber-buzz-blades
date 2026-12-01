@@ -5044,7 +5044,6 @@ export const es: Record<MessageKey, string> = {
   "shopLanding.signIn": "Entrar a mi cuenta",
   "shopLanding.checkLink": "Confirma el enlace con el establecimiento.",
   "shopLanding.about": "Acerca de",
-  "shopLanding.bookWith": "Reservar con {name}",
   "shopLanding.servicesTitle": "Servicios",
   "shopLanding.minutes": "{n} min",
   "shopLanding.hoursTitle": "Horario de atención",

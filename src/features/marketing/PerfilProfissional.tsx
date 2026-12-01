@@ -171,9 +171,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
           className="shop-cta"
         >
           <CalendarDays aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">
-            {t("shopLanding.bookWith", { name: profissional.nome })}
-          </span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t("shopLanding.bookCta")}</span>
         </Link>
       </footer>
     </div>
