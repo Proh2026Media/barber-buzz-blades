@@ -1,9 +1,27 @@
 import { PrecoServico } from "@/components/ui/PrecoServico";
 import { DescricaoServico } from "@/components/ui/DescricaoServico";
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+} from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { brandCornerClass } from "@/lib/shop/branding";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { Link } from "@tanstack/react-router";
 import {
+  BookOpen,
   CalendarCheck,
   CalendarOff,
   CalendarPlus,
@@ -141,6 +159,77 @@ export function MemberDayBadge({
       size={size}
       className={cn("shop-badge", className)}
     />
+  );
+}
+
+/** Na ficha compacta, só oferece a leitura completa quando o texto realmente ultrapassa o resumo. */
+export function DescricaoDaFicha({
+  texto,
+  nome,
+  compacta,
+  cores,
+  cantos,
+}: {
+  texto: string;
+  nome: string;
+  compacta: boolean;
+  cores: Record<string, string>;
+  cantos?: string | null;
+}) {
+  const { t } = useI18n();
+  const paragrafo = useRef<HTMLParagraphElement>(null);
+  const [excede, setExcede] = useState(false);
+  useLayoutEffect(() => {
+    const elemento = paragrafo.current;
+    if (!compacta || !elemento) return;
+    const medir = () => setExcede(elemento.scrollHeight > elemento.clientHeight + 1);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    elemento.ownerDocument.fonts.addEventListener("loadingdone", medir);
+    return () => {
+      observador.disconnect();
+      elemento.ownerDocument.fonts.removeEventListener("loadingdone", medir);
+    };
+  }, [compacta, texto]);
+
+  return (
+    <>
+      <p ref={paragrafo} className="descricao-ficha-profissional">
+        {texto}
+      </p>
+      {compacta && excede && (
+        <Dialog>
+          <DialogTrigger asChild>
+            <button
+              type="button"
+              className="detalhes-ficha-profissional"
+              title={t("home.details")}
+              aria-label={`${t("home.details")} · ${nome}`}
+            >
+              <BookOpen className="size-4 shrink-0" aria-hidden />
+              <span>{t("home.details")}</span>
+            </button>
+          </DialogTrigger>
+          <DialogContent
+            size="sm"
+            className={cn(
+              "shop-landing public-page rounded-[var(--panel-radius)]",
+              brandCornerClass(cantos),
+            )}
+            style={cores as CSSProperties}
+            data-tema-loja={cores["--brand-esquema"]}
+          >
+            <DialogHeader>
+              <DialogTitle className="pr-8 [overflow-wrap:anywhere]">{nome}</DialogTitle>
+              <DialogDescription className="whitespace-pre-line text-start [overflow-wrap:anywhere]">
+                {texto}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
 

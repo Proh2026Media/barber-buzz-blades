@@ -1,4 +1,3 @@
-import { useViewportAtLeast } from "@/lib/device";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useServicosDaEquipe } from "./useServicosDaEquipe";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
@@ -47,6 +46,7 @@ import { FontesDaPagina } from "@/features/shop/FontesDaPagina";
 import { useAvailabilitySignal } from "@/lib/shop/availability-signal";
 import {
   BookLink,
+  DescricaoDaFicha,
   MemberDayBadge,
   QuickActions,
   ServiceRow,
@@ -76,12 +76,13 @@ const accentIconClass =
   "text-[var(--brand-accent-readable)] dark:text-[var(--brand-accent-readable-dark,var(--brand-accent-readable))]";
 
 /** Usa as bordas do próprio retrato para completar o quadro sem cortar a imagem. */
-function prepararBordasDoRetrato({ currentTarget, target }: SyntheticEvent<HTMLSpanElement>) {
-  if (!(target instanceof HTMLImageElement) || !target.naturalHeight) return;
-  currentTarget.style.setProperty("--imagem-retrato", `url(${JSON.stringify(target.currentSrc)})`);
+function prepararBordasDoRetrato({ currentTarget }: SyntheticEvent<HTMLSpanElement>) {
+  const imagem = currentTarget.querySelector("img");
+  if (!imagem?.naturalHeight) return;
+  currentTarget.style.setProperty("--imagem-retrato", `url(${JSON.stringify(imagem.currentSrc)})`);
   currentTarget.style.setProperty(
     "--proporcao-retrato",
-    String(target.naturalWidth / target.naturalHeight),
+    String(imagem.naturalWidth / imagem.naturalHeight),
   );
 }
 
@@ -313,8 +314,20 @@ export function ShopLandingView({
   const showHours = landing.enabled && landing.show_hours && data.hours.length > 0;
   const gradeEquipe = useRef<HTMLUListElement>(null);
   const gradeServicos = useRef<HTMLUListElement>(null);
-  const telaLarga = useViewportAtLeast(1024);
-  const fichaCompacta = wide && telaLarga;
+  const [fichaCompacta, setFichaCompacta] = useState(false);
+  useLayoutEffect(() => {
+    // Na prévia do editor, a largura da moldura pode ser diferente da janela principal.
+    const consulta =
+      gradeEquipe.current?.ownerDocument.defaultView?.matchMedia("(min-width: 1024px)");
+    if (!wide || !showStaff || !consulta) {
+      setFichaCompacta(false);
+      return;
+    }
+    const atualizar = () => setFichaCompacta(consulta.matches);
+    atualizar();
+    consulta.addEventListener("change", atualizar);
+    return () => consulta.removeEventListener("change", atualizar);
+  }, [wide, showStaff]);
   const primeiroServico = data.services[0]?.name;
   useLayoutEffect(() => {
     const equipe = gradeEquipe.current;
@@ -332,9 +345,10 @@ export function ShopLandingView({
     const observador = new ResizeObserver(medir);
     observador.observe(linha);
     observador.observe(servicos);
-    window.addEventListener("resize", medir);
+    const janela = servicos.ownerDocument.defaultView;
+    janela?.addEventListener("resize", medir);
     return () => {
-      window.removeEventListener("resize", medir);
+      janela?.removeEventListener("resize", medir);
       observador.disconnect();
       equipe.style.removeProperty("--altura-tres-servicos");
     };
@@ -641,7 +655,9 @@ export function ShopLandingView({
                         />
                       </span>
                       <span className="nome-ficha-profissional">
-                        <span className="min-w-0">{member.name}</span>
+                        <span className="min-w-0" title={member.name}>
+                          {member.name}
+                        </span>
                         {temPerfil && (
                           <ChevronRight
                             className="size-5 shrink-0 text-muted-foreground"
@@ -655,7 +671,7 @@ export function ShopLandingView({
                     <li
                       key={member.booking_slug ?? member.name}
                       className={cn(
-                        "public-card cartao-profissional flex min-w-0 flex-col overflow-hidden rounded-[var(--panel-radius)] border border-border",
+                        "public-card cartao-profissional flex min-w-0 flex-col overflow-clip rounded-[var(--panel-radius)] border border-border",
                         bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
                       )}
                     >
@@ -708,7 +724,15 @@ export function ShopLandingView({
                               <MemberDayBadge state={showToday ? day : "noOnline"} />
                             )
                           )}
-                          {descricao && <p className="descricao-ficha-profissional">{descricao}</p>}
+                          {descricao && (
+                            <DescricaoDaFicha
+                              texto={descricao}
+                              nome={member.name}
+                              compacta={fichaCompacta}
+                              cores={style}
+                              cantos={shop.corner_style}
+                            />
+                          )}
                           {!fichaCompacta && horarios}
                         </div>
                         {bookable && (
@@ -724,7 +748,7 @@ export function ShopLandingView({
                               className="shop-acao-profissional public-accent"
                             >
                               <CalendarDays className="size-4 shrink-0" aria-hidden />
-                              <span>{textoAgenda}</span>
+                              <span title={textoAgenda}>{textoAgenda}</span>
                             </BookLink>
                           </div>
                         )}
