@@ -112,16 +112,35 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .grade-equipe-profissionais .cartao-profissional {
-    --altura-ficha-equipe: min(20rem, var(--altura-tres-servicos, 17.5rem));
+    --altura-ficha-equipe: var(--altura-tres-servicos, 17.5rem);
     --recuo-cartao-publico: 0.75rem;
-    max-block-size: var(--altura-ficha-equipe);
+    block-size: var(--altura-ficha-equipe);
+  }
+  .grade-equipe-profissionais[data-com-descricao] {
+    --espaco-dados-ficha: 12rem;
   }
   .grade-equipe-profissionais .foto-ficha-profissional {
+    container-type: size;
     aspect-ratio: auto;
-    block-size: clamp(3.5rem, calc(var(--altura-ficha-equipe) - 11.25rem), 8.25rem);
+    block-size: min(
+      100cqi,
+      max(3.5rem, calc(var(--altura-ficha-equipe) - var(--espaco-dados-ficha, 9.75rem)))
+    );
   }
-  .grade-equipe-profissionais .foto-ficha-profissional:has(img) {
-    background: var(--au-grafite);
+  /* Somente a margem externa de 6% se estende até a moldura. O centro mantém a proporção. */
+  .grade-equipe-profissionais .foto-ficha-profissional:has(img)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --proporcao: var(--proporcao-retrato, 1);
+    --largura-foto: min(100cqw, calc(100cqh * var(--proporcao)));
+    --altura-foto: min(100cqh, calc(100cqw / var(--proporcao)));
+    border: 0 solid transparent;
+    border-image-source: var(--imagem-retrato, none);
+    border-image-slice: 6%;
+    border-image-width: calc((100cqh - var(--altura-foto)) / 2 + 0.06 * var(--altura-foto))
+      calc((100cqw - var(--largura-foto)) / 2 + 0.06 * var(--largura-foto));
   }
   .grade-equipe-profissionais .foto-ficha-profissional img {
     aspect-ratio: auto;

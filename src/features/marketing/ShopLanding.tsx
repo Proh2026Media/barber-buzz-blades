@@ -8,11 +8,13 @@ import { SeloBarbearia } from "@/components/SeloBarbearia";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -72,6 +74,16 @@ const REFRESH_MS = 60_000;
 /** Cor de destaque ajustada para leitura nos dois temas (ícones de seção fora dos cartões). */
 const accentIconClass =
   "text-[var(--brand-accent-readable)] dark:text-[var(--brand-accent-readable-dark,var(--brand-accent-readable))]";
+
+/** Usa as bordas do próprio retrato para completar o quadro sem cortar a imagem. */
+function prepararBordasDoRetrato({ currentTarget, target }: SyntheticEvent<HTMLSpanElement>) {
+  if (!(target instanceof HTMLImageElement) || !target.naturalHeight) return;
+  currentTarget.style.setProperty("--imagem-retrato", `url(${JSON.stringify(target.currentSrc)})`);
+  currentTarget.style.setProperty(
+    "--proporcao-retrato",
+    String(target.naturalWidth / target.naturalHeight),
+  );
+}
 
 /** Situação da última atualização dos horários (selo "Ao vivo" ou "Sem conexão"). */
 export type LandingFreshness = {
@@ -303,23 +315,30 @@ export function ShopLandingView({
   const gradeServicos = useRef<HTMLUListElement>(null);
   const telaLarga = useViewportAtLeast(1024);
   const fichaCompacta = wide && telaLarga;
-  useEffect(() => {
+  const primeiroServico = data.services[0]?.name;
+  useLayoutEffect(() => {
     const equipe = gradeEquipe.current;
     const servicos = gradeServicos.current;
-    if (!fichaCompacta || !showStaff || !showServices || !equipe || !servicos) return;
-    // Todas as linhas do catálogo têm a altura do maior serviço, inclusive após a troca de fonte.
+    const linha = servicos?.firstElementChild;
+    if (!fichaCompacta || !showStaff || !showServices || !equipe || !servicos || !linha) return;
+    // O catálogo iguala as linhas à mais alta. Três linhas incluem dois intervalos.
     const medir = () => {
-      const altura = servicos.firstElementChild?.getBoundingClientRect().height;
-      if (altura) equipe.style.setProperty("--altura-tres-servicos", `${Math.floor(3 * altura)}px`);
+      const altura = linha.getBoundingClientRect().height;
+      if (!altura) return;
+      const intervalo = parseFloat(getComputedStyle(servicos).rowGap) || 0;
+      equipe.style.setProperty("--altura-tres-servicos", `${3 * altura + 2 * intervalo}px`);
     };
     medir();
     const observador = new ResizeObserver(medir);
+    observador.observe(linha);
     observador.observe(servicos);
+    window.addEventListener("resize", medir);
     return () => {
+      window.removeEventListener("resize", medir);
       observador.disconnect();
       equipe.style.removeProperty("--altura-tres-servicos");
     };
-  }, [fichaCompacta, showStaff, showServices, data.services.length]);
+  }, [fichaCompacta, showStaff, showServices, primeiroServico]);
   const contact = {
     map: mapsUrl(landing.address),
     instagram: instagramUrl(landing.instagram),
@@ -578,6 +597,9 @@ export function ShopLandingView({
               )}
               <ul
                 ref={gradeEquipe}
+                data-com-descricao={
+                  showServices || staff.some((member) => member.bio.trim()) || undefined
+                }
                 className="grade-equipe-profissionais grid gap-3 sm:grid-cols-2"
               >
                 {staff.map((member, indice) => {
@@ -602,7 +624,11 @@ export function ShopLandingView({
                   );
                   const identidade = (
                     <>
-                      <span className="foto-ficha-profissional">
+                      <span
+                        key={member.avatar_url}
+                        className="foto-ficha-profissional"
+                        onLoadCapture={prepararBordasDoRetrato}
+                      >
                         <StaffPhoto
                           src={member.avatar_url}
                           loading={indice < 2 ? "eager" : "lazy"}

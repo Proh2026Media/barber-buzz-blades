@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 01/12/2026.** Na vitrine para computador, as fotos da equipe preenchem a largura do cartão e a base de cada profissional alinha com a terceira linha de serviços. Conferido na Externa e na Loja Teste B.
+
 **Feito em 30/11/2026.** A ficha fotográfica substitui o retrato lateral na vitrine. No computador, dois profissionais aparecem lado a lado e cada cartão ocupa até três alturas de serviço. A foto e o nome abrem o perfil, e a agenda continua vinculada ao profissional.
 
 **Feito em 30/11/2026.** Retrato lateral aprovado para os cartões de profissionais da vitrine, com a disponibilidade abaixo do nome e a agenda ao lado da foto.
