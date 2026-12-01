@@ -118,7 +118,7 @@
   }
   .grade-equipe-profissionais .foto-ficha-profissional {
     aspect-ratio: auto;
-    block-size: min(8.25rem, calc(var(--altura-ficha-equipe) * 0.42));
+    block-size: clamp(3.5rem, calc(var(--altura-ficha-equipe) - 11.25rem), 8.25rem);
   }
   .grade-equipe-profissionais .foto-ficha-profissional:has(img) {
     background: var(--au-grafite);
