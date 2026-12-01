@@ -10,15 +10,20 @@ export function useServicosDaEquipe(
   { shop, landing, staff }: LandingData,
   host: string | undefined,
   idioma: string,
+  compacta: boolean,
 ) {
   const demo = useDemo();
-  const semBio = staff.flatMap((membro) =>
-    membro.booking_slug && membro.offers_services && !membro.bio.trim()
+  const profissionais = staff.flatMap((membro) =>
+    membro.booking_slug && membro.offers_services && (!compacta || !membro.bio.trim())
       ? [membro.booking_slug]
       : [],
   );
   const mostrar =
-    !demo && landing.enabled && landing.show_staff && landing.show_services && semBio.length > 0;
+    !demo &&
+    landing.enabled &&
+    landing.show_staff &&
+    landing.show_services &&
+    profissionais.length > 0;
   // No editor ou no endereço /b/loja, o navegador pode estar em outro domínio.
   const endereco = useQuery({
     queryKey: ["dominio-da-equipe-publica", shop.id, shop.slug],
@@ -41,9 +46,11 @@ export function useServicosDaEquipe(
     shop.slug,
     Boolean(mostrar && dominio && landing.show_today),
   );
-  // Sem os horários de hoje a agenda pública fica fechada, mas o perfil ainda pode publicar serviços.
+  // O perfil público também informa os serviços se a agenda estiver fechada ou indisponível.
+  const usarPerfis =
+    !landing.show_today || (!porLoja.data && (porLoja.isSuccess || porLoja.failureCount > 0));
   const perfis = useQueries({
-    queries: (mostrar && dominio && !landing.show_today ? semBio : []).map((slug) => ({
+    queries: (mostrar && dominio && usarPerfis ? profissionais : []).map((slug) => ({
       queryKey: ["servicos-do-perfil-publico", shop.id, dominio, slug],
       staleTime: 60_000,
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
@@ -64,11 +71,8 @@ export function useServicosDaEquipe(
     })),
   });
   if (!mostrar || !dominio) return new Map<string, string>();
-  const catalogo = landing.show_today
-    ? porLoja.data
-    : {
-        marca: { id: shop.id },
-        opcoes: perfis.flatMap((perfil) => perfil.data ?? []),
-      };
-  return resumirServicosDaEquipe(shop.id, catalogo, idioma);
+  const catalogo = usarPerfis
+    ? { marca: { id: shop.id }, opcoes: perfis.flatMap((perfil) => perfil.data ?? []) }
+    : porLoja.data;
+  return resumirServicosDaEquipe(shop.id, catalogo, idioma, compacta ? 6 : Infinity);
 }

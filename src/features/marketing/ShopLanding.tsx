@@ -244,7 +244,6 @@ export function ShopLandingView({
 }) {
   const { t, intlLocale } = useI18n();
   const { shop, landing, today } = data;
-  const servicosDaEquipe = useServicosDaEquipe(data, hostDaLoja, intlLocale);
   const politica = useRegrasAgenda(preview ? null : shop.id);
   const name = shop.display_name || shop.name;
   const headline = landing.headline || shop.tagline || t("shopLanding.defaultHeadline");
@@ -315,6 +314,7 @@ export function ShopLandingView({
   const gradeEquipe = useRef<HTMLUListElement>(null);
   const gradeServicos = useRef<HTMLUListElement>(null);
   const [fichaCompacta, setFichaCompacta] = useState(false);
+  const servicosDaEquipe = useServicosDaEquipe(data, hostDaLoja, intlLocale, fichaCompacta);
   useLayoutEffect(() => {
     // Na prévia do editor, a largura da moldura pode ser diferente da janela principal.
     const consulta =
@@ -624,9 +624,12 @@ export function ShopLandingView({
                     ? t("shopLanding.otherDays")
                     : t("shopLanding.bookWith", { name: member.name.split(" ")[0] });
                   const temPerfil = Boolean(member.booking_slug && !preview);
-                  const descricao =
-                    member.bio.trim() ||
-                    (member.booking_slug && servicosDaEquipe.get(member.booking_slug));
+                  const servicos =
+                    member.booking_slug && bookable
+                      ? servicosDaEquipe.get(member.booking_slug)
+                      : undefined;
+                  const bio = member.bio.trim();
+                  const descricao = fichaCompacta ? bio || servicos : bio;
                   const horarios = showToday && day === "free" && (
                     <SlotPills
                       member={member}
@@ -724,7 +727,16 @@ export function ShopLandingView({
                               <MemberDayBadge state={showToday ? day : "noOnline"} />
                             )
                           )}
-                          {descricao && (
+                          {!fichaCompacta && servicos && (
+                            <div className="servicos-ficha-profissional space-y-1">
+                              <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+                                <ListChecks className="size-4 shrink-0" aria-hidden />
+                                {t("shopLanding.servicesTitle")}
+                              </h4>
+                              <p className="descricao-ficha-profissional">{servicos}</p>
+                            </div>
+                          )}
+                          {descricao && (fichaCompacta || descricao !== servicos) && (
                             <DescricaoDaFicha
                               texto={descricao}
                               nome={member.name}

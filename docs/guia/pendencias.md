@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 01/12/2026.** Os serviços do profissional têm uma seção própria entre a disponibilidade e o agendamento no celular, inclusive em fichas com biografia.
+
 **Feito em 01/12/2026.** Removida a rolagem interna das fichas da equipe. Descrições longas têm leitura completa acessível pelo teclado no computador e ficam abertas na página no celular.
 
 **Feito em 01/12/2026.** Na vitrine para computador, as fotos da equipe preenchem a largura do cartão e a base de cada profissional alinha com a terceira linha de serviços. Conferido na Externa e na Loja Teste B.

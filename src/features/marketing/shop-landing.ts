@@ -191,6 +191,7 @@ export function resumirServicosDaEquipe(
     | null
     | undefined,
   idioma: string,
+  limite = 6,
 ): Map<string, string> {
   const resumos = new Map<string, string>();
   if (catalogo?.marca.id !== loja) return resumos;
@@ -204,7 +205,7 @@ export function resumirServicosDaEquipe(
   }
   const formato = new Intl.ListFormat(idioma, { type: "conjunction" });
   for (const [profissional, lista] of nomes) {
-    resumos.set(profissional, formato.format([...lista].slice(0, 6)));
+    resumos.set(profissional, formato.format([...lista].slice(0, limite)));
   }
   return resumos;
 }

@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**01/12/2026.** Na vitrine de celular, a ficha da equipe mostra a seção Serviços logo após a disponibilidade, inclusive quando há biografia cadastrada. A lista traz todos os serviços públicos do profissional naquela barbearia. Se a consulta da agenda falhar, a ficha consulta o perfil público da mesma pessoa e loja. No computador vale o resumo da ficha compacta e o alinhamento com o catálogo.
+
 **01/12/2026.** Na vitrine, a roda do mouse e o gesto sobre a descrição de um profissional rolam a página. No computador, a descrição da equipe ocupa até três linhas e “Ver detalhes” abre o texto completo em uma janela quando ele ultrapassa o espaço. Em fichas compactas cabem duas linhas. Ao fechar a leitura, o foco retorna ao botão. No celular, a descrição aparece por inteiro. Os cartões no computador continuam alinhados a três linhas do catálogo, com o botão de agendamento visível.
 
 **01/12/2026.** Na vitrine a partir de 1024 px, os profissionais ocupam duas colunas. Cada cartão acompanha exatamente três linhas do catálogo e os dois intervalos entre elas, inclusive após mudança de fonte ou largura. Em 1440 px, a Externa mediu 393 px por profissional, com serviços de 123 px e intervalos de 12 px. A foto usa toda a largura. O centro conserva a proporção e a margem externa da própria imagem completa o quadro. A ficha reserva espaço para a descrição antes que os serviços do profissional terminem de carregar. Fotos quadradas, verticais e horizontais foram conferidas no navegador.

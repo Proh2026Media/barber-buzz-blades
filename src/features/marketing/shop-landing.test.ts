@@ -229,3 +229,20 @@ test("a ficha só resume os serviços do profissional na loja consultada", () =>
   assert.equal(resumirServicosDaEquipe("outra", catalogo, "pt-BR").size, 0);
   assert.equal(resumirServicosDaEquipe("externa", null, "pt-BR").size, 0);
 });
+
+test("a ficha aberta inclui todos os serviços do profissional e a compacta resume seis", () => {
+  const nomes = ["Barba", "Corte", "Lavagem", "Escova", "Pezinho", "Sobrancelha", "Hidratação"];
+  const catalogo = {
+    marca: { id: "loja" },
+    opcoes: nomes.map((nome) => ({ profissional: "bia", nome })),
+  };
+  const formato = new Intl.ListFormat("pt-BR");
+  assert.equal(
+    resumirServicosDaEquipe("loja", catalogo, "pt-BR", Infinity).get("bia"),
+    formato.format(nomes),
+  );
+  assert.equal(
+    resumirServicosDaEquipe("loja", catalogo, "pt-BR").get("bia"),
+    formato.format(nomes.slice(0, 6)),
+  );
+});
