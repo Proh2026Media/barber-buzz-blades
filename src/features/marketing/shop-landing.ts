@@ -183,6 +183,32 @@ export function parseLandingData(raw: Json | null | undefined): LandingData | nu
   };
 }
 
+/** Só descreve vínculos publicados da própria loja. O catálogo já vem ordenado por nome. */
+export function resumirServicosDaEquipe(
+  loja: string,
+  catalogo:
+    | { marca: { id: string }; opcoes: { profissional: string; nome: string }[] }
+    | null
+    | undefined,
+  idioma: string,
+): Map<string, string> {
+  const resumos = new Map<string, string>();
+  if (catalogo?.marca.id !== loja) return resumos;
+  const nomes = new Map<string, Set<string>>();
+  for (const { profissional, nome } of catalogo.opcoes) {
+    const servico = nome.trim();
+    if (!profissional || !servico) continue;
+    const lista = nomes.get(profissional) ?? new Set<string>();
+    lista.add(servico);
+    nomes.set(profissional, lista);
+  }
+  const formato = new Intl.ListFormat(idioma, { type: "conjunction" });
+  for (const [profissional, lista] of nomes) {
+    resumos.set(profissional, formato.format([...lista].slice(0, 6)));
+  }
+  return resumos;
+}
+
 export type LandingProblem = "instagram" | "whatsapp" | "length";
 
 /** Mesmas regras do banco (landing_config_valid), para avisar antes de salvar. */

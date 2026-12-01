@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**30/11/2026.** Na seção “Nossa equipe”, cada cartão tem foto e nome que abrem o perfil, disponibilidade, descrição e botão de agenda. A biografia cadastrada tem prioridade. Na falta dela, a ficha resume até seis serviços públicos da pessoa naquela loja. No celular o retrato ocupa a largura do cartão. A partir de 1024 px os profissionais ficam em duas colunas, com retrato inteiro e altura limitada a três cartões reais do catálogo. Tocar no indicador de horários livres no computador abre os horários para escolha. Na Externa, entre 1024 e 1920 px, os cartões mediram de 314 a 317 px para serviços de 123 px. A atualização usa apenas as consultas públicas existentes.
+
 **30/11/2026.** A seção “Nossa equipe” usa o retrato lateral aprovado em celular, tablet e computador. A foto ocupa a altura do nome, da disponibilidade e do botão de agenda. O perfil abre pelo retrato ou pelo nome. A biografia e os horários livres aproveitam a largura do cartão na linha de baixo. O teste no navegador cobriu larguras de 320 a 1440 px, os três modos de canto, retratos ausentes, teclado e o acesso à agenda do profissional escolhido.
 
 **30/11/2026.** Na equipe da vitrine, a disponibilidade fica logo abaixo do nome, ao lado do retrato. A biografia e o botão de agenda usam a largura do cartão. Cada profissional ocupa a altura do seu conteúdo, inclusive quando outro tem horários disponíveis para mostrar.

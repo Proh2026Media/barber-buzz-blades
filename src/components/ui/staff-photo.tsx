@@ -8,11 +8,13 @@ import { cn } from "@/lib/utils";
 export function StaffPhoto({
   src,
   alt = "",
+  loading = "lazy",
   className,
   fallback,
 }: {
   src?: string | null;
   alt?: string;
+  loading?: "eager" | "lazy";
   className?: string;
   fallback: ReactNode;
 }) {
@@ -22,7 +24,7 @@ export function StaffPhoto({
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={loading}
       decoding="async"
       onError={() => setBroken(src)}
       className={cn("block aspect-square shrink-0", className, "object-cover object-[center_20%]")}

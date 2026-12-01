@@ -1,3 +1,6 @@
+import { useViewportAtLeast } from "@/lib/device";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useServicosDaEquipe } from "./useServicosDaEquipe";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
 import { Abertura } from "@/components/Abertura";
@@ -200,6 +203,7 @@ export function ShopLanding({
   return (
     <ShopLandingView
       data={data}
+      hostDaLoja={host}
       topBar={topBar}
       freshness={{ updatedAt, failed, onRefresh: () => void load() }}
     />
@@ -209,6 +213,7 @@ export function ShopLanding({
 /** Parte visual, usada também na prévia do editor (sem links ativos). */
 export function ShopLandingView({
   data,
+  hostDaLoja,
   preview = false,
   viewportPreview = false,
   previewFontFaces,
@@ -216,6 +221,7 @@ export function ShopLandingView({
   topBar,
 }: {
   data: LandingData;
+  hostDaLoja?: string;
   preview?: boolean;
   /** A moldura do editor tem viewport próprio para as media queries. */
   viewportPreview?: boolean;
@@ -225,6 +231,7 @@ export function ShopLandingView({
 }) {
   const { t, intlLocale } = useI18n();
   const { shop, landing, today } = data;
+  const servicosDaEquipe = useServicosDaEquipe(data, hostDaLoja, intlLocale);
   const politica = useRegrasAgenda(preview ? null : shop.id);
   const name = shop.display_name || shop.name;
   const headline = landing.headline || shop.tagline || t("shopLanding.defaultHeadline");
@@ -292,6 +299,27 @@ export function ShopLandingView({
   const showToday = showStaff && landing.show_today;
   const showServices = landing.enabled && landing.show_services && data.services.length > 0;
   const showHours = landing.enabled && landing.show_hours && data.hours.length > 0;
+  const gradeEquipe = useRef<HTMLUListElement>(null);
+  const gradeServicos = useRef<HTMLUListElement>(null);
+  const telaLarga = useViewportAtLeast(1024);
+  const fichaCompacta = wide && telaLarga;
+  useEffect(() => {
+    const equipe = gradeEquipe.current;
+    const servicos = gradeServicos.current;
+    if (!fichaCompacta || !showStaff || !showServices || !equipe || !servicos) return;
+    // Todas as linhas do catálogo têm a altura do maior serviço, inclusive após a troca de fonte.
+    const medir = () => {
+      const altura = servicos.firstElementChild?.getBoundingClientRect().height;
+      if (altura) equipe.style.setProperty("--altura-tres-servicos", `${Math.floor(3 * altura)}px`);
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(servicos);
+    return () => {
+      observador.disconnect();
+      equipe.style.removeProperty("--altura-tres-servicos");
+    };
+  }, [fichaCompacta, showStaff, showServices, data.services.length]);
   const contact = {
     map: mapsUrl(landing.address),
     instagram: instagramUrl(landing.instagram),
@@ -548,59 +576,117 @@ export function ShopLandingView({
                   {t("shopLanding.offlineText")}
                 </Notice>
               )}
-              <ul className="grid items-start gap-3 sm:grid-cols-2">
-                {staff.map((member) => {
+              <ul
+                ref={gradeEquipe}
+                className="grade-equipe-profissionais grid gap-3 sm:grid-cols-2"
+              >
+                {staff.map((member, indice) => {
                   const day = memberDay(member);
                   const bookable = member.offers_services;
                   const proximosDias = showToday && day !== "free";
                   const textoAgenda = proximosDias
                     ? t("shopLanding.otherDays")
                     : t("shopLanding.bookWith", { name: member.name.split(" ")[0] });
+                  const temPerfil = Boolean(member.booking_slug && !preview);
+                  const descricao =
+                    member.bio.trim() ||
+                    (member.booking_slug && servicosDaEquipe.get(member.booking_slug));
+                  const horarios = showToday && day === "free" && (
+                    <SlotPills
+                      member={member}
+                      slug={shop.slug}
+                      preview={preview}
+                      signedIn={signedIn}
+                      day={today.date || undefined}
+                    />
+                  );
+                  const identidade = (
+                    <>
+                      <span className="foto-ficha-profissional">
+                        <StaffPhoto
+                          src={member.avatar_url}
+                          loading={indice < 2 ? "eager" : "lazy"}
+                          className="absolute inset-0 size-full"
+                          fallback={
+                            <span aria-hidden>
+                              {member.name.trim().slice(0, 1).toLocaleUpperCase(intlLocale)}
+                            </span>
+                          }
+                        />
+                      </span>
+                      <span className="nome-ficha-profissional">
+                        <span className="min-w-0">{member.name}</span>
+                        {temPerfil && (
+                          <ChevronRight
+                            className="size-5 shrink-0 text-muted-foreground"
+                            aria-hidden
+                          />
+                        )}
+                      </span>
+                    </>
+                  );
                   return (
                     <li
                       key={member.booking_slug ?? member.name}
                       className={cn(
-                        "public-card cartao-profissional flex min-w-0 flex-col gap-2 rounded-[var(--panel-radius)] border border-border",
+                        "public-card cartao-profissional flex min-w-0 flex-col overflow-hidden rounded-[var(--panel-radius)] border border-border",
                         bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
                       )}
                     >
-                      <div className="perfil-cartao-equipe">
-                        <div
-                          className={cn(
-                            "retrato-profissional relative grid place-items-center self-stretch overflow-hidden bg-muted text-2xl font-semibold",
-                            bookable ? "min-h-26" : "min-h-16 opacity-70",
-                          )}
-                        >
-                          <StaffPhoto
-                            src={member.avatar_url}
-                            className="absolute inset-0 size-full"
-                            fallback={
-                              <span aria-hidden>{member.name.slice(0, 1).toUpperCase()}</span>
-                            }
-                          />
-                        </div>
-                        <div className="grid min-w-0 content-center gap-2">
-                          <div className="grid min-w-0 justify-items-start gap-1 [overflow-wrap:anywhere]">
-                            <h3 className="min-w-0 max-w-full text-lg font-bold leading-tight">
-                              {member.booking_slug && !preview ? (
-                                <Link
-                                  to="/$barberSlug"
-                                  params={{ barberSlug: member.booking_slug }}
-                                  aria-label={t("team.profile.aria", { name: member.name })}
-                                  className="link-perfil-profissional flex max-w-full items-center gap-1"
+                      <h3>
+                        {member.booking_slug && !preview ? (
+                          <Link
+                            to="/$barberSlug"
+                            params={{ barberSlug: member.booking_slug }}
+                            aria-label={t("team.profile.aria", { name: member.name })}
+                            className="perfil-ficha-profissional"
+                          >
+                            {identidade}
+                          </Link>
+                        ) : (
+                          <span className="perfil-ficha-profissional">{identidade}</span>
+                        )}
+                      </h3>
+                      <div className="dados-ficha-profissional">
+                        <div className="texto-ficha-profissional">
+                          {horarios && fichaCompacta ? (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={t("shopLanding.slotsOf", { name: member.name })}
+                                  className="relative inline-flex min-h-11 max-w-full items-center rounded-[var(--tag-radius)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
                                 >
-                                  <span className="min-w-0">{member.name}</span>
-                                  <ChevronRight className="size-3.5 shrink-0" aria-hidden />
-                                </Link>
-                              ) : (
-                                member.name
-                              )}
-                            </h3>
-                            {(showToday || !bookable) && (
+                                  <MemberDayBadge state="free" className="pr-6" />
+                                  <ChevronDown
+                                    className="pointer-events-none absolute right-2 size-3"
+                                    aria-hidden
+                                  />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent
+                                align="start"
+                                aria-label={t("shopLanding.slotsOf", { name: member.name })}
+                                className={cn(
+                                  "shop-landing public-page max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-[var(--panel-radius)]",
+                                  brandCornerClass(shop.corner_style),
+                                )}
+                                data-tema-loja={style["--brand-esquema"]}
+                                style={style as CSSProperties}
+                              >
+                                {horarios}
+                              </PopoverContent>
+                            </Popover>
+                          ) : (
+                            (showToday || !bookable) && (
                               <MemberDayBadge state={showToday ? day : "noOnline"} />
-                            )}
-                          </div>
-                          {bookable && (
+                            )
+                          )}
+                          {descricao && <p className="descricao-ficha-profissional">{descricao}</p>}
+                          {!fichaCompacta && horarios}
+                        </div>
+                        {bookable && (
+                          <div className="agenda-ficha-profissional">
                             <BookLink
                               slug={shop.slug}
                               preview={preview}
@@ -609,30 +695,14 @@ export function ShopLandingView({
                               ariaLabel={
                                 proximosDias ? `${textoAgenda} · ${member.name}` : undefined
                               }
-                              className="shop-acao-profissional public-accent relative z-10 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 py-2 text-center text-[0.8125rem] leading-tight font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="shop-acao-profissional public-accent"
                             >
                               <CalendarDays className="size-4 shrink-0" aria-hidden />
-                              <span className="min-w-0 [overflow-wrap:anywhere]">
-                                {textoAgenda}
-                              </span>
+                              <span>{textoAgenda}</span>
                             </BookLink>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
-                      {member.bio && (
-                        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                          {member.bio}
-                        </p>
-                      )}
-                      {showToday && day === "free" && (
-                        <SlotPills
-                          member={member}
-                          slug={shop.slug}
-                          preview={preview}
-                          signedIn={signedIn}
-                          day={today.date || undefined}
-                        />
-                      )}
                     </li>
                   );
                 })}
@@ -647,6 +717,7 @@ export function ShopLandingView({
                 {t("shopLanding.servicesTitle")}
               </h2>
               <ul
+                ref={gradeServicos}
                 className={cn(
                   "grade-servicos grid gap-2",
                   wide &&

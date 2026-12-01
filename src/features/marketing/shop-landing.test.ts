@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DEFAULT_LANDING,
+  resumirServicosDaEquipe,
   cleanLandingConfig,
   endedToday,
   groupHours,
@@ -205,4 +206,26 @@ test("a descrição da barbearia precede o modelo e serviços desconhecidos mant
   );
   assert.equal(descricaoDoServico("Pacote pessoal", null, traduzir), "");
   assert.equal(descricaoDoServico("Pacote pessoal", "Duas sessões.", traduzir), "Duas sessões.");
+});
+
+test("a ficha só resume os serviços do profissional na loja consultada", () => {
+  const catalogo = {
+    marca: { id: "externa" },
+    opcoes: [
+      { profissional: "bia", nome: "Barba" },
+      { profissional: "caio", nome: "Barba" },
+      { profissional: "caio", nome: " Corte " },
+      { profissional: "caio", nome: "Corte" },
+      { profissional: "bia", nome: " " },
+    ],
+  };
+  assert.deepEqual(
+    [...resumirServicosDaEquipe("externa", catalogo, "pt-BR")],
+    [
+      ["bia", "Barba"],
+      ["caio", "Barba e Corte"],
+    ],
+  );
+  assert.equal(resumirServicosDaEquipe("outra", catalogo, "pt-BR").size, 0);
+  assert.equal(resumirServicosDaEquipe("externa", null, "pt-BR").size, 0);
 });
