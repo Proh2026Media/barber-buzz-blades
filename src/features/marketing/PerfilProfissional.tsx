@@ -149,6 +149,28 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
             voltar={t("shopLanding.backToShowcase")}
           />
         }
+        apresentacao={
+          <div className="perfil-faixa">
+            <PersonAvatar
+              profissional
+              className="perfil-retrato"
+              size="lg"
+              name={profissional.nome}
+              src={profissional.foto !== capa ? profissional.foto : null}
+              seed={profissional.slug}
+            />
+            <div className="min-w-0 space-y-1">
+              <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
+                {profissional.nome}
+              </h1>
+              {profissional.bio && (
+                <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">
+                  {profissional.bio}
+                </p>
+              )}
+            </div>
+          </div>
+        }
         painel={
           <section
             aria-labelledby="perfil-agenda"
@@ -180,26 +202,6 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
           </section>
         }
       >
-        <div className="perfil-faixa">
-          <PersonAvatar
-            profissional
-            className="perfil-retrato"
-            size="lg"
-            name={profissional.nome}
-            src={profissional.foto !== capa ? profissional.foto : null}
-            seed={profissional.slug}
-          />
-          <div className="min-w-0 space-y-1">
-            <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
-              {profissional.nome}
-            </h1>
-            {profissional.bio && (
-              <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">
-                {profissional.bio}
-              </p>
-            )}
-          </div>
-        </div>
         {data && <VitrineContatos data={data} hora={hora} />}
       </CabecalhoVitrine>
 

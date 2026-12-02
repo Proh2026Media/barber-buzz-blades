@@ -461,6 +461,7 @@ export function ShopLandingView({
             tema={shop}
           />
         }
+        apresentacao={<p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>}
         painel={
           <TodayCard
             slug={shop.slug}
@@ -479,7 +480,6 @@ export function ShopLandingView({
           />
         }
       >
-        <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>
         <VitrineContatos data={data} hora={nowHHMM} preview={preview} />
       </CabecalhoVitrine>
 

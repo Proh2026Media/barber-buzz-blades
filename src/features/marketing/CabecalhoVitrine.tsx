@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 export function CabecalhoVitrine({
   identidade,
+  apresentacao,
   children,
   painel,
   foto,
@@ -16,6 +17,7 @@ export function CabecalhoVitrine({
   amplo = true,
 }: {
   identidade: ReactNode;
+  apresentacao: ReactNode;
   children: ReactNode;
   painel: ReactNode;
   foto?: string | null;
@@ -30,33 +32,28 @@ export function CabecalhoVitrine({
       {topBar}
       <div
         className={cn(
-          "shop-hero-topo mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4",
-          amplo && "lg:max-w-6xl",
-        )}
-      >
-        {identidade}
-        {mostrarControles && (
-          <div className="flex shrink-0 items-center gap-2">
-            <LanguageSwitcher showCode buttonClassName="app-icon-button hero-icon-button" />
-            <ThemeToggle buttonClassName="app-icon-button hero-icon-button" />
-          </div>
-        )}
-      </div>
-      <div
-        className={cn(
-          "shop-hero-body mx-auto grid max-w-3xl items-start gap-4 px-4 pb-5 pt-3",
+          "shop-hero-body mx-auto grid max-w-3xl items-start gap-3 px-4 pb-5 pt-4",
           foto && "shop-hero-body-com-capa",
-          amplo &&
-            "tablet:grid-cols-[minmax(0,1fr)_minmax(15rem,34%)] tablet:gap-6 tablet:pb-6 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(17rem,31%)]",
+          amplo && "tablet:gap-x-6 tablet:pb-6 lg:max-w-6xl",
         )}
       >
-        <div className="min-w-0 space-y-3">{children}</div>
-        {painel}
+        <div className="shop-hero-topo flex min-w-0 items-center justify-between gap-3">
+          {identidade}
+          {mostrarControles && (
+            <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitcher showCode buttonClassName="app-icon-button hero-icon-button" />
+              <ThemeToggle buttonClassName="app-icon-button hero-icon-button" />
+            </div>
+          )}
+        </div>
+        <div className="shop-hero-apresentacao min-w-0">{apresentacao}</div>
         {foto && (
-          <span className="shop-hero-quarter shop-hero-capa" aria-hidden>
-            <img src={foto} alt="" />
-          </span>
+          <figure className="shop-hero-capa" aria-hidden>
+            <img src={foto} alt="" decoding="async" />
+          </figure>
         )}
+        <div className="shop-hero-contatos min-w-0">{children}</div>
+        <div className="shop-hero-agenda min-w-0">{painel}</div>
       </div>
     </header>
   );

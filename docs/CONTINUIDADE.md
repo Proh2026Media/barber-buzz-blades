@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**02/12/2026.** O modelo Foto lateral usa capa quadrada à direita no tablet e no computador. No celular, o cabeçalho mostra o slogan ou a apresentação do profissional entre a marca e a foto larga. Os contatos e o agendamento ficam abaixo da foto no celular.
+
 **02/12/2026.** A capa do cabeçalho acompanha a grade da vitrine e do perfil nas telas largas. O botão Como chegar expande o endereço na própria página e copia no toque onde o navegador permite. No painel, um ícone repete a cópia e Abrir no mapa mostra a localização.
 
 **02/12/2026.** O quadro de funcionamento da vitrine e do perfil profissional usa pílulas informativas com dias e horário juntos. Dias com expediente idêntico ficam na mesma pílula, inclusive quando intercalados. As pílulas fechadas aparecem por último e a que inclui hoje fica destacada. Um fechamento excepcional aparece separado do expediente habitual.

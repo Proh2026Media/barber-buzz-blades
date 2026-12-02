@@ -259,7 +259,7 @@
     }
   }
 }
-/* Em telas menores, a capa divide o canto com os controles e deixa a marca legível. */
+/* Forma de fundo usada nos cabeçalhos sem foto. */
 .shop-hero-quarter {
   position: absolute;
   z-index: -1;
@@ -271,25 +271,77 @@
   background: var(--loja-forma);
   border-end-start-radius: 100%;
 }
-.shop-hero-quarter > img {
+.shop-hero-body {
+  grid-template-areas:
+    "marca"
+    "apresentacao"
+    "contatos"
+    "agenda";
+}
+.shop-hero-body-com-capa {
+  grid-template-areas:
+    "marca"
+    "apresentacao"
+    "capa"
+    "contatos"
+    "agenda";
+}
+.shop-hero-topo {
+  grid-area: marca;
+}
+.shop-hero-apresentacao {
+  grid-area: apresentacao;
+}
+.shop-hero-contatos {
+  grid-area: contatos;
+}
+.shop-hero-agenda {
+  grid-area: agenda;
+}
+.shop-hero-capa {
+  grid-area: capa;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--loja-forma);
+}
+.shop-hero-capa > img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-@media (min-width: 1024px) {
-  .shop-hero-amplo .shop-hero-body-com-capa {
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 28%) minmax(10rem, 21%);
+@media (min-width: 768px) {
+  .shop-hero-amplo .shop-hero-body {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 34%);
+    grid-template-areas:
+      "marca marca"
+      "apresentacao agenda"
+      "contatos agenda";
   }
-  .shop-hero-amplo .shop-hero-body-com-capa:not(:has(> .shop-today-card:not([hidden]))) {
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 21%);
+  .shop-hero-amplo .shop-hero-body-com-capa {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 38%);
+    grid-template-areas:
+      "marca marca"
+      "apresentacao capa"
+      "contatos capa"
+      "agenda capa";
+    grid-template-rows: auto auto auto 1fr;
   }
   .shop-hero-amplo .shop-hero-capa {
-    position: static;
-    z-index: auto;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border: 1px solid var(--border);
-    border-radius: var(--panel-radius);
+    aspect-ratio: 1;
+  }
+}
+@media (min-width: 1024px) {
+  .shop-hero-amplo .shop-hero-body-com-capa {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 36%);
+    grid-template-areas:
+      "marca capa"
+      "apresentacao capa"
+      "contatos capa"
+      "agenda capa";
   }
   .shop-hero-amplo > .shop-hero-ring {
     display: none;
@@ -328,15 +380,12 @@
   text-wrap: wrap;
 }
 @media (max-width: 767px) {
-  /* Reserva a direita para a foto e os controles sem passar texto por cima da capa. */
+  /* Contém a forma decorativa nas vitrines sem foto. */
   .shop-hero:has(.marca-vitrine) .shop-hero-quarter {
     width: min(32%, 10rem);
   }
   .marca-vitrine {
     max-inline-size: 66%;
-  }
-  .shop-hero-chamada {
-    max-inline-size: 68%;
   }
 }
 @media (max-width: 379px) {
