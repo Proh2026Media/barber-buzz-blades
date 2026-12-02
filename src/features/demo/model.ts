@@ -355,6 +355,7 @@ export function createDemoState(date = new Date(), preset?: DemoShopPreset): Dem
       font_scope: "header",
       header_font_weight: 700,
       header_font_style: "normal",
+      brand_name_case: "original",
       corner_style: "soft",
       floating_chrome: false,
       primary_color: "#292925",

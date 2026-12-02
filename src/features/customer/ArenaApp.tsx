@@ -1,3 +1,4 @@
+import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
@@ -427,6 +428,7 @@ function ArenaApp({
       | "font_scope"
       | "header_font_weight"
       | "header_font_style"
+      | "brand_name_case"
       | "corner_style"
       | "floating_chrome"
       | "primary_color"
@@ -447,6 +449,7 @@ function ArenaApp({
     font_scope: "header",
     header_font_weight: 700,
     header_font_style: "normal",
+    brand_name_case: "original",
     corner_style: "soft",
     floating_chrome: false,
     primary_color: "#292925",
@@ -1122,7 +1125,7 @@ function ArenaApp({
           supabase
             .from("barbershop_settings")
             .select(
-              "display_name, logo_url, logo_background_color, font_family, custom_font_url, custom_font_name, custom_font_faces, font_scope, header_font_weight, header_font_style, corner_style, floating_chrome, primary_color, accent_color, tagline, booking_instructions, booking_horizon_days, survey_program_enabled, sports_enabled, staff_assignment_mode",
+              "display_name, logo_url, logo_background_color, font_family, custom_font_url, custom_font_name, custom_font_faces, font_scope, header_font_weight, header_font_style, brand_name_case, corner_style, floating_chrome, primary_color, accent_color, tagline, booking_instructions, booking_horizon_days, survey_program_enabled, sports_enabled, staff_assignment_mode",
             )
             .eq("barbershop_id", catalogShopId)
             .single(),
@@ -1161,6 +1164,7 @@ function ArenaApp({
             shopSettingsData = legacySettings.data
               ? {
                   ...legacySettings.data,
+                  brand_name_case: "original",
                   floating_chrome: false,
                   staff_assignment_mode: "client_pick",
                 }
@@ -2883,6 +2887,10 @@ function ArenaApp({
     isPhone,
     shopSettings.corner_style,
   ]);
+  const nomeDoCabecalho = nomeDaMarca(
+    shopSettings.display_name?.trim() || shopName || t("cust.shopFallback"),
+    shopSettings.brand_name_case,
+  );
   const brandStyle = brandVariables(
     shopSettings.primary_color,
     shopSettings.accent_color,
@@ -3173,14 +3181,14 @@ function ArenaApp({
               <SeloBarbearia
                 lojaId={shopId}
                 tema={shopSettings}
-                nome={shopSettings.display_name?.trim() || shopName || ""}
+                nome={nomeDoCabecalho}
                 tamanho={44}
               />
             </span>
           )}
           <div className="@container flex min-w-0 flex-1 flex-col justify-center">
             <h1 className="nome-da-barbearia brand-header-title text-sm font-bold leading-tight tracking-tight">
-              {shopSettings.display_name?.trim() || shopName || t("cust.shopFallback")}
+              {nomeDoCabecalho}
             </h1>
             {/* Onde estou "como quem": quem tem outro ambiente vê o selo "Cliente" no lugar do
                 slogan; conta só de cliente continua igual. */}
@@ -4084,7 +4092,7 @@ function ArenaApp({
                 onBack={() => setTab("dashboard")}
               />
               <CustomerNotices
-                shopName={shopSettings.display_name || shopName}
+                shopName={nomeDoCabecalho}
                 session={notifications}
                 waiting={waiting}
                 staffName={staffNameById}

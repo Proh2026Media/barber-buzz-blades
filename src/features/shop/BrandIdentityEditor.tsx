@@ -1,3 +1,4 @@
+import { FORMATOS_NOME, nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import type { RequestAppearanceChanges, ShopAppearanceSettings } from "@/lib/shop/branding";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
@@ -319,7 +320,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
   const stepChanged: Record<BrandStep, boolean> = {
     logo:
       logoFile !== null ||
-      changed(["logo_url", "display_name", "tagline", "logo_background_color"]),
+      changed(["logo_url", "display_name", "brand_name_case", "tagline", "logo_background_color"]),
     cores: changed(["primary_color", "accent_color"]),
     fonte:
       pendingFontFaces !== null ||
@@ -328,6 +329,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
         "font_scope",
         "header_font_weight",
         "header_font_style",
+        "brand_name_case",
         "custom_font_url",
         "custom_font_name",
         "custom_font_faces",
@@ -353,7 +355,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
     [],
   );
   const previewLoginImage = loginImagePreviewUrl ?? draft.login_image_url ?? DEFAULT_LOGIN_IMAGE;
-  const previewName = draft.display_name.trim() || shopName;
+  const previewName = nomeDaMarca(draft.display_name.trim() || shopName, draft.brand_name_case);
   const previewFontFaces = pendingFontFaces
     ? pendingFontFaces.map((face) => ({
         url: face.preview_url,
@@ -404,6 +406,29 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
     draft.header_font_style,
     draft.corner_style,
   ) as React.CSSProperties;
+
+  const escolhaDeGrafia = (
+    <div style={previewStyle} className="space-y-3">
+      <ChoiceChips
+        label={t("brand.name.case.label")}
+        value={draft.brand_name_case}
+        onChange={(valor) => update({ brand_name_case: valor })}
+        options={FORMATOS_NOME.map((value) => ({ value, label: t(`brand.name.case.${value}`) }))}
+      />
+      <output
+        aria-label={t("brand.name.label")}
+        aria-live="polite"
+        className="nome-da-barbearia block text-xl leading-tight"
+        style={{
+          fontFamily: "var(--brand-font)",
+          fontWeight: draft.header_font_weight,
+          fontStyle: draft.header_font_style,
+        }}
+      >
+        {previewName}
+      </output>
+    </div>
+  );
 
   function update(patch: Partial<BrandDraft>) {
     setSaved(false);
@@ -1023,6 +1048,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                   />
                 )}
               </Field>
+              {escolhaDeGrafia}
               <Field
                 id={taglineId}
                 required
@@ -1134,6 +1160,8 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               ),
             }))}
           />
+
+          {escolhaDeGrafia}
 
           <CompactChoiceTiles
             legend={t("brand.font.whereLabel")}

@@ -1,3 +1,4 @@
+import { formatoNomeSalvo, type FormatoNome } from "./nome-de-marca.ts";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/types";
 import { t, type MessageKey } from "../i18n/index.ts";
@@ -482,7 +483,9 @@ function lequeVariables(theme: ShopTheme | null, leque: ShopThemeLeque) {
 
 /** Texto sobre um fundo colorido: o tom profundo da família se ler bem, senão preto ou branco. */
 function readableOn(background: string, preferred: string) {
-  return contrastRatio(preferred, background) >= 4.5 ? preferred : contrastingForeground(background);
+  return contrastRatio(preferred, background) >= 4.5
+    ? preferred
+    : contrastingForeground(background);
 }
 
 export function brandVariables(
@@ -572,6 +575,7 @@ export type BrandDraft = {
   font_scope: BrandFontScope;
   header_font_weight: number;
   header_font_style: BrandFontStyle;
+  brand_name_case: FormatoNome;
   corner_style: BrandCornerStyle;
   floating_chrome: boolean;
   primary_color: string;
@@ -579,9 +583,13 @@ export type BrandDraft = {
 };
 
 export type ShopAppearanceSettings = Pick<
-  Tables<"barbershop_settings">, keyof BrandDraft | "barbershop_id" | "updated_at" | "landing"
+  Tables<"barbershop_settings">,
+  keyof BrandDraft | "barbershop_id" | "updated_at" | "landing"
 >;
-export type RequestAppearanceChanges = (shopId: string, patch: Record<string, unknown>) => Promise<void>;
+export type RequestAppearanceChanges = (
+  shopId: string,
+  patch: Record<string, unknown>,
+) => Promise<void>;
 
 type BrandSource = Pick<
   Tables<"barbershop_settings">,
@@ -602,6 +610,7 @@ type BrandSource = Pick<
       Tables<"barbershop_settings">,
       | "header_font_weight"
       | "header_font_style"
+      | "brand_name_case"
       | "corner_style"
       | "floating_chrome"
       | "login_image_url"
@@ -625,6 +634,7 @@ export function brandDraftFromSettings(settings: BrandSource): BrandDraft {
     font_scope: normalizeBrandFontScope(settings.font_scope),
     header_font_weight: normalizeHeaderFontWeight(settings.header_font_weight),
     header_font_style: normalizeHeaderFontStyle(settings.header_font_style),
+    brand_name_case: formatoNomeSalvo(settings.brand_name_case),
     corner_style: normalizeCornerStyle(settings.corner_style),
     floating_chrome: settings.floating_chrome === true,
     primary_color: colors.primary,
@@ -649,6 +659,7 @@ export function isBrandDraftDirty(draft: BrandDraft, settings: BrandSource) {
     normalizeBrandFontScope(draft.font_scope) !== base.font_scope ||
     normalizeHeaderFontWeight(draft.header_font_weight) !== base.header_font_weight ||
     normalizeHeaderFontStyle(draft.header_font_style) !== base.header_font_style ||
+    formatoNomeSalvo(draft.brand_name_case) !== base.brand_name_case ||
     normalizeCornerStyle(draft.corner_style) !== base.corner_style ||
     draft.floating_chrome !== base.floating_chrome ||
     draft.primary_color.toUpperCase() !== base.primary_color ||
@@ -719,6 +730,7 @@ export function brandDraftToSettings(draft: BrandDraft) {
     font_scope: normalizeBrandFontScope(draft.font_scope),
     header_font_weight: normalizeHeaderFontWeight(draft.header_font_weight),
     header_font_style: normalizeHeaderFontStyle(draft.header_font_style),
+    brand_name_case: formatoNomeSalvo(draft.brand_name_case),
     corner_style: normalizeCornerStyle(draft.corner_style),
     floating_chrome: draft.floating_chrome,
     primary_color: draft.primary_color.toUpperCase(),

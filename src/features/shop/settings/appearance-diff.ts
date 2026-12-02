@@ -16,6 +16,7 @@ const labels = {
   font_scope: "brand.font.whereLabel",
   header_font_weight: "brand.font.weightTitle",
   header_font_style: "plat.appearance.fontStyle",
+  brand_name_case: "brand.name.case.label",
   corner_style: "brand.corners.title",
   floating_chrome: "brand.chrome.title",
   primary_color: "brand.colors.primary",
@@ -47,6 +48,12 @@ const options: Partial<Record<keyof typeof labels, Record<string, MessageKey>>> 
     round: "brand.corner.round",
   },
   font_scope: { header: "brand.fontScope.header", titles: "brand.fontScope.titles" },
+  brand_name_case: {
+    original: "brand.name.case.original",
+    upper: "brand.name.case.upper",
+    initial: "brand.name.case.initial",
+    lower: "brand.name.case.lower",
+  },
   header_font_style: { normal: "brand.weight.400", italic: "brand.font.italic" },
 };
 

@@ -1,3 +1,4 @@
+import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import { WhatsAppHealthIndicator } from "@/features/platform/WhatsAppHealthIndicator";
@@ -2063,7 +2064,10 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                       />
                     ))}
                   <ShopSwitcher
-                    name={settings?.display_name || shop?.name || t("shop.header.shopFallback")}
+                    name={nomeDaMarca(
+                      settings?.display_name || shop?.name || t("shop.header.shopFallback"),
+                      settings?.brand_name_case,
+                    )}
                     shops={shopChoices}
                     currentId={actor?.id ?? ""}
                     onSwitch={switchShop}

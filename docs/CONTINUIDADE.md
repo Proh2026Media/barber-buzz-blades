@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**01/12/2026.** A personalização da marca permite escolher a escrita do nome nas etapas de nome e fonte. A escolha tem prévia, preserva o texto cadastrado e vale para a loja. O cabeçalho centraliza as letras com a logo usando a métrica da fonte.
+
 **01/12/2026.** A vitrine apresenta o nome de cada barbearia ao lado da logo ou do selo. A mesma disposição acomoda nomes longos no acesso, no agendamento e nos cabeçalhos do cliente e da equipe, em celular, tablet e computador.
 
 **01/12/2026.** O ícone instalado de uma barbearia abre sua vitrine no mesmo endereço do navegador. As instalações anteriores que guardaram `/app` usam a vitrine na abertura pelo ícone. A agenda, as notificações e a retomada do login com Google conservam seus destinos. Uma falha de importação na abertura da vitrine aciona a recuperação dos arquivos públicos da tela.

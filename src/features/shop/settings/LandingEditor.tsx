@@ -1,3 +1,4 @@
+import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import type { RequestAppearanceChanges, ShopAppearanceSettings } from "@/lib/shop/branding";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
@@ -170,7 +171,10 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
           name: demo.shop.name,
           slug: demo.shop.slug,
           timezone: demo.shop.timezone,
-          display_name: settings.display_name,
+          display_name: nomeDaMarca(
+            settings.display_name?.trim() || demo.shop.name,
+            settings.brand_name_case,
+          ),
           tagline: settings.tagline,
           logo_url: settings.logo_url,
           logo_background_color: settings.logo_background_color,

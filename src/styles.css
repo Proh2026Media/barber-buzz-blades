@@ -2671,6 +2671,11 @@ body:has(:is(.arena-workspace, .brand-page)[class*="brand-corners-"])
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Centraliza a tinta da fonte escolhida com o símbolo nos nomes de uma ou mais linhas. */
+.nome-da-barbearia,
+.acesso-marca-nome {
+  text-box: trim-both cap alphabetic;
+}
 .brand-header-logo-wrap {
   inline-size: 2.75rem;
   block-size: 2.75rem;

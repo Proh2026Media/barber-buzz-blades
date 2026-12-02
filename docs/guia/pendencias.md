@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**01/12/2026.** A personalização da marca permite escolher a escrita do nome nas etapas de nome e fonte. A escolha tem prévia, preserva o texto cadastrado e vale para a loja. O cabeçalho centraliza as letras com a logo usando a métrica da fonte.
+
 **Feito em 01/12/2026.** Nome e logo da loja lado a lado na vitrine. Nomes longos usam o espaço à direita da logo nos diferentes tamanhos de tela.
 
 **Feito em 01/12/2026.** A abertura pelo ícone da loja e pelo navegador mostra a mesma vitrine, inclusive com sessão ativa. A regra cobre ícones novos e o endereço salvo por instalações anteriores. Uma falha de importação na abertura da vitrine aciona a recuperação dos arquivos públicos da tela.

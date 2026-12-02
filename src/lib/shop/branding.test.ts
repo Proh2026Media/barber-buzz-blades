@@ -1,3 +1,4 @@
+import { formatoNomeSalvo, nomeDaMarca } from "./nome-de-marca.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -106,10 +107,13 @@ test("fontes variáveis oferecem os pesos do próprio estilo, inclusive com o it
     { file_name: "Marca-Regular-VF.woff2", weight: 400, style: "normal" },
   ]);
   assert.equal(options.length, 18);
-  assert.deepEqual(options.filter((face) => face.weight === 500), [
-    { weight: 500, style: "normal" },
-    { weight: 500, style: "italic" },
-  ]);
+  assert.deepEqual(
+    options.filter((face) => face.weight === 500),
+    [
+      { weight: 500, style: "normal" },
+      { weight: 500, style: "italic" },
+    ],
+  );
 });
 
 test("font files are recognized as weights and styles of a family", () => {
@@ -310,6 +314,28 @@ test("brand draft starts from saved settings and only reports real changes", () 
   );
 });
 
+test("a grafia do nome acompanha o rascunho e preserva o texto para edição", () => {
+  const base = { ...savedSettings, display_name: "42 — São & JOSÉ" };
+  const draft = brandDraftFromSettings(base);
+  assert.equal(draft.brand_name_case, "original");
+  for (const [formato, esperado] of [
+    ["original", "42 — São & JOSÉ"],
+    ["upper", "42 — SÃO & JOSÉ"],
+    ["initial", "42 — São & josé"],
+    ["lower", "42 — são & josé"],
+  ] as const) {
+    const editado = { ...draft, brand_name_case: formato };
+    assert.equal(nomeDaMarca(editado.display_name, formato), esperado);
+    assert.equal(isBrandDraftDirty(editado, base), formato !== "original");
+    const salvo = brandDraftToSettings(editado);
+    assert.equal(salvo.display_name, base.display_name);
+    assert.equal(salvo.brand_name_case, formato);
+    assert.equal(brandDraftFromSettings({ ...base, ...salvo }).brand_name_case, formato);
+  }
+  assert.equal(formatoNomeSalvo("desconhecido"), "original");
+  assert.equal(nomeDaMarca("«ÉTICA»", "initial"), "«Ética»");
+});
+
 test("brand draft validation and normalization guard what gets saved", () => {
   const draft = brandDraftFromSettings(savedSettings);
   assert.equal(validateBrandDraft(draft), null);
@@ -331,6 +357,7 @@ test("brand draft validation and normalization guard what gets saved", () => {
       font_scope: "header",
       header_font_weight: 700,
       header_font_style: "normal",
+      brand_name_case: "original",
       corner_style: "soft",
       floating_chrome: false,
       primary_color: "#ABCDEF",

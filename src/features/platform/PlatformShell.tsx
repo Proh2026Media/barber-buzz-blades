@@ -1,3 +1,4 @@
+import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { AursetLogo } from "@/components/visual/AursetLogo";
 import { WhatsAppHealthIndicator } from "./WhatsAppHealthIndicator";
 import { WhatsAppCentral } from "./WhatsAppCentral";
@@ -31,12 +32,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import {
-  AttentionList,
-  CountBadge,
-  Notice,
-  type AttentionItem,
-} from "@/components/visual";
+import { AttentionList, CountBadge, Notice, type AttentionItem } from "@/components/visual";
 import { ShopAppearanceDialog, type ShopAppearanceTarget } from "./ShopAppearanceDialog";
 import { BrandFontFace } from "@/features/shop/BrandFontFace";
 import { BrandRootVariables } from "@/features/shop/BrandRootVariables";
@@ -244,7 +240,13 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
           Object.fromEntries(
             (modulesResult.data ?? []).map((row) => [
               row.barbershop_id,
-              { nome: row.display_name, url: row.logo_url, background: row.logo_background_color, primary_color: row.primary_color, accent_color: row.accent_color },
+              {
+                nome: row.display_name,
+                url: row.logo_url,
+                background: row.logo_background_color,
+                primary_color: row.primary_color,
+                accent_color: row.accent_color,
+              },
             ]),
           ),
         );
@@ -454,7 +456,11 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
         <div className="min-w-0">
           <p className="text-xs font-bold text-gold">{t("plat.header.eyebrow")}</p>
           <h1 className="break-words text-lg font-extrabold leading-tight tracking-tight max-[379px]:text-base">
-            {demoMode || demoChrome ? t("plat.header.titleDemo") : <AursetLogo title={t("plat.header.title")} className="h-8 max-w-full" />}
+            {demoMode || demoChrome ? (
+              t("plat.header.titleDemo")
+            ) : (
+              <AursetLogo title={t("plat.header.title")} className="h-8 max-w-full" />
+            )}
           </h1>
         </div>
 
@@ -823,7 +829,8 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
           onClose={() => setAppearance(null)}
           demoSettings={demoState?.settings}
           onSaved={(next) => {
-            if (demoDispatch && demoState) demoDispatch({ type: "settings.save", settings: { ...demoState.settings, ...next } });
+            if (demoDispatch && demoState)
+              demoDispatch({ type: "settings.save", settings: { ...demoState.settings, ...next } });
             else void loadShops("refresh").catch(() => setLoadError(t("plat.shell.loadError")));
           }}
         />
@@ -835,11 +842,13 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
           preview={{
             lojaId: loginTourSettings.barbershop_id,
             layout: normalizeLoginLayout(loginTourSettings.login_layout),
-            shopName:
+            shopName: nomeDaMarca(
               loginTourSettings.display_name?.trim() ||
-              demoShop?.name ||
-              demoState?.shop.name ||
-              t("plat.brand.shopNameFallback"),
+                demoShop?.name ||
+                demoState?.shop.name ||
+                t("plat.brand.shopNameFallback"),
+              loginTourSettings.brand_name_case,
+            ),
             logoUrl: loginTourSettings.logo_url,
             logoBackgroundColor: loginTourSettings.logo_background_color,
             loginImageUrl: loginTourSettings.login_image_url,

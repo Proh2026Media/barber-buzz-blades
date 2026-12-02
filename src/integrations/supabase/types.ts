@@ -74,6 +74,7 @@ export type Database = {
           font_scope: string;
           header_font_weight: number;
           header_font_style: string;
+          brand_name_case: string;
           corner_style: string;
           floating_chrome: boolean;
           primary_color: string;
@@ -109,6 +110,7 @@ export type Database = {
           font_scope?: string;
           header_font_weight?: number;
           header_font_style?: string;
+          brand_name_case?: string;
           corner_style?: string;
           floating_chrome?: boolean;
           primary_color?: string;
@@ -144,6 +146,7 @@ export type Database = {
           font_scope?: string;
           header_font_weight?: number;
           header_font_style?: string;
+          brand_name_case?: string;
           corner_style?: string;
           floating_chrome?: boolean;
           primary_color?: string;

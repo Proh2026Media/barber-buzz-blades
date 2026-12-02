@@ -1,3 +1,4 @@
+import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { Palette, PencilLine, Type } from "lucide-react";
 import type { ReactNode } from "react";
 import { CardGrid, SectionHeader, Tag } from "@/components/visual";
@@ -39,7 +40,7 @@ export function BrandSummaryCard({
     ? (settings.custom_font_name ?? t("brand.font.customFallback"))
     : BRAND_FONT_OPTIONS.find((option) => option.value === normalizeBrandFont(settings.font_family))
         ?.label;
-  const name = settings.display_name?.trim() || shopName;
+  const name = nomeDaMarca(settings.display_name?.trim() || shopName, settings.brand_name_case);
   return (
     <section className="app-action-card flex flex-col gap-4 p-4 sm:p-5">
       <SectionHeader icon={Palette} title={t("shop.settings.brand")} />
@@ -48,7 +49,10 @@ export function BrandSummaryCard({
         aria-hidden
         className="flex items-center gap-3 rounded-2xl border border-black/10 bg-[#f7f5f0] p-3 text-[#242421] shadow-sm"
       >
-        <LogoChip tema={settings} lojaId={settings.barbershop_id} nome={name}
+        <LogoChip
+          tema={settings}
+          lojaId={settings.barbershop_id}
+          nome={name}
           logoUrl={settings.logo_url}
           background={settings.logo_background_color}
           className="size-11 rounded-xl"
