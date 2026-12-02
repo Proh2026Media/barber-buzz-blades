@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**02/12/2026.** As imagens dos serviços usam miniaturas quadradas e recuo uniforme nas vitrines e na agenda pública. O endereço pessoal reutiliza o cabeçalho do estabelecimento e apresenta o catálogo do profissional, com a agenda fixa para ele na mesma página. Os contatos ficam junto à situação de funcionamento. A situação abre a semana e o endereço abre um campo com ação de copiar.
+
 **02/12/2026.** Na vitrine, o cartão de um serviço agendável abre a própria agenda com o serviço selecionado e lista os profissionais que o atendem. Os profissionais aparecem em linhas com retrato lateral. No perfil pessoal, o retrato e o nome ficam na mesma faixa, e a conferência indica o profissional sem repetir a imagem.
 
 **02/12/2026.** O fluxo de agendamento usa o espaço da equipe e do catálogo na própria vitrine. A ação Voltar à vitrine recupera os cartões, devolve o foco ao controle de origem quando disponível e conserva as escolhas para retomar.

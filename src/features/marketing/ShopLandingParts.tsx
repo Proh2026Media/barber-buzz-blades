@@ -690,14 +690,14 @@ export function QuickActions({
   whatsapp,
   instagram,
   instagramHandle,
-  className,
+  inicio,
 }: {
   preview: boolean;
   map: string | null;
   whatsapp: string | null;
   instagram: string | null;
   instagramHandle: string;
-  className?: string;
+  inicio: ReactNode;
 }) {
   const { t } = useI18n();
   const items = [
@@ -715,14 +715,11 @@ export function QuickActions({
       title: instagramHandle.startsWith("@") ? instagramHandle : `@${instagramHandle}`,
     },
   ].filter(Boolean) as { href: string; icon: LucideIcon; label: string; title?: string }[];
-  if (!items.length) return null;
   const itemClass =
     "hero-quick-action shop-hero-focus inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] px-4 py-2 text-sm font-semibold leading-tight";
   return (
-    <ul
-      aria-label={t("shopLanding.contactLabel")}
-      className={cn("flex flex-wrap gap-2", className)}
-    >
+    <ul aria-label={t("shopLanding.contactLabel")} className="flex flex-wrap items-center gap-2">
+      <li className="min-w-0 max-w-full">{inicio}</li>
       {items.map(({ href, icon: Icon, label, title }) => (
         <li key={label}>
           {preview ? (

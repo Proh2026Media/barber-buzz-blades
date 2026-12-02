@@ -1,7 +1,7 @@
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Calendar, LogIn, RotateCcw } from "lucide-react";
@@ -69,14 +69,12 @@ function acessoAoAgendamento(contexto: Contexto) {
 export function AgendamentoNaPagina({
   host,
   lojaId,
-  catalogoAlternativo,
   revisaoEscolha,
   voltarAVitrine,
   ...contexto
 }: Contexto & {
   host: string;
   lojaId: string;
-  catalogoAlternativo?: ReactNode;
   voltarAVitrine?: () => void;
   revisaoEscolha?: number;
 }) {
@@ -120,33 +118,30 @@ export function AgendamentoNaPagina({
           }}
         />
       ) : catalogo.data === null ? (
-        <>
-          <div className="booking-section">
-            {session ? (
+        <div className="booking-section">
+          {session ? (
+            <Link
+              className="action-button action-confirm w-fit"
+              to="/app"
+              search={buscaAgenda(contexto)}
+            >
+              <Calendar className="size-4" aria-hidden />
+              {t("booking.title")}
+            </Link>
+          ) : (
+            <>
+              <p>{t("booking.signInToSeeTimes")}</p>
               <Link
                 className="action-button action-confirm w-fit"
-                to="/app"
-                search={buscaAgenda(contexto)}
+                to="/auth"
+                search={acessoAoAgendamento(contexto)}
               >
-                <Calendar className="size-4" aria-hidden />
-                {t("booking.title")}
+                <LogIn className="size-4" aria-hidden />
+                {t("auth.submit.signin")}
               </Link>
-            ) : (
-              <>
-                <p>{t("booking.signInToSeeTimes")}</p>
-                <Link
-                  className="action-button action-confirm w-fit"
-                  to="/auth"
-                  search={acessoAoAgendamento(contexto)}
-                >
-                  <LogIn className="size-4" aria-hidden />
-                  {t("auth.submit.signin")}
-                </Link>
-              </>
-            )}
-          </div>
-          {catalogoAlternativo}
-        </>
+            </>
+          )}
+        </div>
       ) : catalogo.data ? (
         <AgendaDaLoja
           {...contexto}
@@ -329,7 +324,7 @@ function AgendaDaLoja({
       const id = opcoes.some((opcao) => opcao.servico === service) ? service : undefined;
       if (id !== idServico) {
         escolherServico(id);
-        escolherProfissional(null);
+        if (!direto) escolherProfissional(null);
         definirHora(undefined);
       }
     } else if (barber && compativeis.length && day && time && datas.includes(day)) {

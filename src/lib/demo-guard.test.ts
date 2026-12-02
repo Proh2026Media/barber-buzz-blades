@@ -103,6 +103,10 @@ const OUTSIDE_DEMO = new Map<string, string>([
   ["features/customer/NamePrompt.tsx", "rota /app"],
   ["features/customer/ReservationAccessGate.tsx", "rota /app"],
   ["features/loyalty/LoyaltyAdminPage.tsx", "rota /shop/pontos"],
+  [
+    "features/marketing/PerfilProfissional.tsx",
+    "página pública de profissional no domínio da loja",
+  ],
   ["features/marketing/ShopLanding.tsx", "página pública"],
   ["features/platform/AccountManagersPanel.tsx", "plataforma: escondido em demoMode"],
   ["features/platform/PlatformWhatsAppCard.tsx", "plataforma: escondido em demoMode"],

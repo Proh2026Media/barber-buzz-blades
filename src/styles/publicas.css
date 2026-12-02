@@ -109,15 +109,6 @@
   .shop-landing.brand-page .shop-public-body > main > section > ul {
     grid-template-columns: minmax(0, 1fr);
   }
-  .shop-landing.brand-page .shop-public-body > aside {
-    grid-column: 1 / -1;
-    position: static;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border);
-  }
-  .shop-landing.brand-page .shop-public-body > aside > .public-card {
-    display: none;
-  }
   .shop-landing.brand-page .public-sticky-bar {
     display: block;
     inset: auto 1.5rem 1.5rem auto;
@@ -140,18 +131,10 @@
 
 @media (min-width: 1024px) {
   .shop-landing.brand-page .shop-public-body > main > section[aria-labelledby="landing-about"] {
-    grid-row: 3;
     grid-column: 1 / -1;
   }
   .shop-landing.brand-page .shop-public-body > main > footer {
-    grid-row: 4;
     grid-column: 1 / -1;
-  }
-  .shop-landing.brand-page .shop-public-body > aside {
-    grid-row: 2;
-  }
-  .shop-landing.brand-page .shop-public-body > aside:empty {
-    display: none;
   }
 }
 

@@ -1,14 +1,12 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe";
 import { DEVICE_MIN } from "@/lib/device";
-import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useCatalogoAgendaPublica } from "@/features/customer/booking/catalogo-publico";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
 import { focarAgendaNaPagina, focarNaAgenda } from "@/features/customer/booking/foco";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { Abertura } from "@/components/Abertura";
-import { SeloBarbearia } from "@/components/SeloBarbearia";
 import {
   useCallback,
   useEffect,
@@ -26,20 +24,19 @@ import {
   CalendarPlus,
   ChevronDown,
   ChevronRight,
-  Clock3,
   Info,
   Link2Off,
   LogIn,
-  MapPin,
-  Moon,
   RefreshCw,
   ListChecks,
   Users,
   WifiOff,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { CabecalhoVitrine } from "./CabecalhoVitrine";
-import { EmptyState, Notice, StatusBadge, type Tone } from "@/components/visual";
+import { CabecalhoVitrine, MarcaDaVitrine } from "./CabecalhoVitrine";
+import { VitrineContatos } from "./VitrineContatos";
+import { useHoraNaLoja } from "./useHoraNaLoja";
+import { EmptyState, Notice, StatusBadge } from "@/components/visual";
 import { StaffPhoto } from "@/components/ui/staff-photo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -53,27 +50,19 @@ import {
   BookLink,
   DescricaoDaFicha,
   MemberDayBadge,
-  QuickActions,
   ServiceRow,
   SlotPills,
   TodayCard,
-  WeekHours,
   type EscolhaNaVitrine,
   type MemberDay,
 } from "./ShopLandingParts";
 import {
   endedToday,
-  formatClock,
-  groupHours,
-  splitClosedToday,
-  instagramUrl,
-  mapsUrl,
   nextOpeningAfterToday,
   openStateAt,
   parseLandingData,
   sortStaffByAvailability,
   servicosAgendaveisDaVitrine,
-  whatsappUrl,
   type LandingData,
 } from "./shop-landing";
 
@@ -101,19 +90,6 @@ export type LandingFreshness = {
   failed: boolean;
   onRefresh: () => void;
 };
-
-function nowInZone(timeZone: string) {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date());
-  } catch {
-    return new Date().toTimeString().slice(0, 5);
-  }
-}
 
 /** Página pública da loja: busca os dados e atualiza os horários de hoje a cada minuto. */
 export function ShopLanding({
@@ -256,11 +232,7 @@ export function ShopLandingView({
   const headline = landing.headline || shop.tagline || t("shopLanding.defaultHeadline");
   // A moldura responsiva usa o mesmo leiaute público, mantendo as ações desativadas.
   const wide = !preview || viewportPreview;
-  const [nowHHMM, setNowHHMM] = useState(() => nowInZone(shop.timezone));
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowHHMM(nowInZone(shop.timezone)), 30_000);
-    return () => window.clearInterval(timer);
-  }, [shop.timezone]);
+  const nowHHMM = useHoraNaLoja(shop.timezone);
   const open = openStateAt(today, nowHHMM);
   const ended = endedToday(today, nowHHMM);
   const nextOpen = open.kind === "closed" ? nextOpeningAfterToday(data.hours, today.weekday) : null;
@@ -345,14 +317,6 @@ export function ShopLandingView({
     const format = new Intl.DateTimeFormat(intlLocale, { weekday: "long", timeZone: "UTC" });
     return (weekday: number) => format.format(new Date(base.getTime() + weekday * 86_400_000));
   }, [intlLocale]);
-  const dayShort = useMemo(() => {
-    const base = new Date(Date.UTC(2024, 0, 7));
-    const format = new Intl.DateTimeFormat(intlLocale, { weekday: "short", timeZone: "UTC" });
-    return (weekday: number) => {
-      const label = format.format(new Date(base.getTime() + weekday * 86_400_000));
-      return label.charAt(0).toLocaleUpperCase(intlLocale) + label.slice(1);
-    };
-  }, [intlLocale]);
   const money = (cents: number) =>
     (cents / 100).toLocaleString(intlLocale, {
       style: "currency",
@@ -372,7 +336,6 @@ export function ShopLandingView({
     () => servicosAgendaveisDaVitrine(shop.id, data.services, catalogoPublico.data),
     [shop.id, data.services, catalogoPublico.data],
   );
-  const showHours = landing.enabled && landing.show_hours && data.hours.length > 0;
   const gradeEquipe = useRef<HTMLUListElement>(null);
   const gradeServicos = useRef<HTMLUListElement>(null);
   const [layoutEquipe, setLayoutEquipe] = useState<LayoutDaEquipe>("celular");
@@ -423,12 +386,6 @@ export function ShopLandingView({
       equipe.style.removeProperty("--altura-tres-servicos");
     };
   }, [fichaCompacta, showStaff, showServices, primeiroServico]);
-  const contact = {
-    map: mapsUrl(landing.address),
-    instagram: instagramUrl(landing.instagram),
-    whatsapp: whatsappUrl(landing.whatsapp),
-  };
-  const address = landing.enabled ? landing.address.trim() : "";
   const showAbout = landing.enabled && !!landing.about.trim();
 
   // Equipe: quem tem vaga hoje primeiro; o horário mais cedo vira o "Próximo horário livre".
@@ -445,41 +402,12 @@ export function ShopLandingView({
     ? t("shopLanding.nextDay", { day: dayLong(nextOpen.weekday) })
     : null;
 
-  const statusLabel =
-    open.kind === "open"
-      ? t("shopLanding.openUntil", { time: formatClock(open.until, intlLocale) })
-      : open.kind === "later"
-        ? t("shopLanding.opensAt", { time: formatClock(open.opens, intlLocale) })
-        : nextOpen
-          ? nextOpen.inDays === 1
-            ? t("shopLanding.closedOpensTomorrow", {
-                time: formatClock(nextOpen.opens, intlLocale),
-              })
-            : t("shopLanding.closedOpensDay", {
-                day: dayLong(nextOpen.weekday),
-                time: formatClock(nextOpen.opens, intlLocale),
-              })
-          : t("shopLanding.closedToday");
-  const statusTone: Tone =
-    open.kind === "open" ? "success" : open.kind === "later" ? "info" : "neutral";
-  const statusIcon = open.kind === "later" ? Clock3 : open.kind === "closed" ? Moon : undefined;
   const updatedLabel = freshness?.updatedAt
     ? new Date(freshness.updatedAt).toLocaleTimeString(intlLocale, {
         hour: "2-digit",
         minute: "2-digit",
       })
     : null;
-
-  /** O selo aberto/fechado do topo leva ao horário da semana (o visível nesta largura). */
-  const scrollToHours = () => {
-    const target = Array.from(document.querySelectorAll<HTMLElement>("[data-landing-hours]")).find(
-      (element) => element.offsetParent !== null,
-    );
-    if (!target) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    target.focus({ preventScroll: true });
-  };
 
   const style: Record<string, string> = brandVariables(
     shop.primary_color,
@@ -490,37 +418,6 @@ export function ShopLandingView({
     shop.header_font_style,
     shop.corner_style,
   );
-  const statusBadge = (
-    <StatusBadge
-      className="shop-badge"
-      tone={statusTone}
-      icon={statusIcon}
-      live={open.kind === "open"}
-      size="lg"
-      label={statusLabel}
-    />
-  );
-  const hoursSection = (aside: boolean) =>
-    showHours && (
-      <section
-        aria-labelledby={aside ? "landing-hours-aside" : "landing-hours"}
-        data-landing-hours
-        tabIndex={-1}
-        className={cn("scroll-mt-6 space-y-3 outline-none", wide && !aside && "lg:hidden")}
-      >
-        <h2 id={aside ? "landing-hours-aside" : "landing-hours"} className="shop-section-title">
-          <Clock3 className={`size-5 ${accentIconClass}`} aria-hidden />
-          {t("shopLanding.hoursTitle")}
-        </h2>
-        <WeekHours
-          groups={splitClosedToday(groupHours(data.hours), today.weekday, today.is_open)}
-          todayWeekday={today.weekday}
-          openNow={open.kind === "open"}
-          dayShort={dayShort}
-        />
-      </section>
-    );
-
   return (
     <div
       className={cn(
@@ -556,60 +453,15 @@ export function ShopLandingView({
         amplo={wide}
         mostrarControles={!preview}
         identidade={
-          <div className="marca-da-barbearia marca-vitrine">
-            <span
-              className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]"
-              style={{ backgroundColor: shop.logo_background_color ?? undefined }}
-            >
-              {shop.logo_url ? (
-                <img src={enderecoPublicoDaLogo(shop.logo_url)} alt="" />
-              ) : (
-                <SeloBarbearia lojaId={shop.id} tema={shop} nome={name} tamanho={48} />
-              )}
-            </span>
-            <h1 className="nome-da-barbearia shop-hero-title">{name}</h1>
-          </div>
+          <MarcaDaVitrine
+            lojaId={shop.id}
+            nome={name}
+            logo={shop.logo_url}
+            fundo={shop.logo_background_color}
+            tema={shop}
+          />
         }
-      >
-        <div
-          className={cn(
-            "shop-hero-body mx-auto max-w-3xl px-4 pb-6 pt-5",
-            // A partir de 768 px (tablet) a capa fica em duas colunas: texto | cartão "Hoje".
-            wide &&
-              "tablet:grid tablet:grid-cols-[minmax(0,1fr)_22rem] tablet:items-start tablet:gap-8 tablet:pb-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10",
-          )}
-        >
-          <div className="min-w-0 space-y-4">
-            <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>
-            {showHours ? (
-              <button
-                type="button"
-                onClick={scrollToHours}
-                aria-label={`${statusLabel}. ${t("shopLanding.seeWeek")}`}
-                className="shop-hero-focus inline-flex min-h-11 max-w-full items-center gap-1 rounded-[var(--button-radius)] text-left"
-              >
-                {statusBadge}
-                <ChevronDown className="size-4 shrink-0" aria-hidden />
-              </button>
-            ) : (
-              <p>{statusBadge}</p>
-            )}
-            {landing.enabled && (
-              <QuickActions
-                preview={preview}
-                map={contact.map}
-                whatsapp={contact.whatsapp}
-                instagram={contact.instagram}
-                instagramHandle={landing.instagram.trim()}
-              />
-            )}
-            {address && (
-              <p className="flex max-w-md items-start gap-1.5 text-sm leading-snug">
-                <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{address}</span>
-              </p>
-            )}
-          </div>
+        painel={
           <TodayCard
             slug={shop.slug}
             preview={preview}
@@ -626,17 +478,17 @@ export function ShopLandingView({
             agendaAberta={agendaAberta}
             className={cn("mt-6", wide && "tablet:mt-0")}
           />
-        </div>
+        }
+      >
+        <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>
+        <VitrineContatos data={data} hora={nowHHMM} preview={preview} />
       </CabecalhoVitrine>
 
       <div
         className={cn(
           "shop-public-body mx-auto max-w-3xl px-4 py-8",
-          // Corpo em duas colunas a partir de 1024 px: conteúdo | horários e agendar (fixos ao
-          // rolar). No tablet em pé (768–1023) fica em coluna única, com equipe e serviços em
-          // duas colunas: a lateral de 22rem ficava só com o horário e 1.500 px vazios.
           wide &&
-            "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-10 lg:pb-12",
+            "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:items-start lg:pb-12",
         )}
       >
         <main ref={corpoVitrine} className="min-w-0 space-y-8">
@@ -909,8 +761,6 @@ export function ShopLandingView({
             </div>
           )}
 
-          {hoursSection(false)}
-
           {showAbout && (
             <section aria-labelledby="landing-about" className="space-y-2">
               <h2 id="landing-about" className="shop-section-title">
@@ -943,30 +793,6 @@ export function ShopLandingView({
             </footer>
           )}
         </main>
-
-        {wide && (
-          // Computador: painel lateral fixo com o horário e, quando o cartão "Hoje" sai da
-          // tela, o botão de agendar (sem barra atravessando a tela).
-          <aside className="hidden space-y-6 lg:sticky lg:top-6 lg:block">
-            {!ctaVisible && !agendaAberta && (
-              <div className="public-card space-y-2 rounded-[var(--panel-radius)] border border-border p-4">
-                <p className="text-sm font-bold">{name}</p>
-                <p>{statusBadge}</p>
-                <BookLink
-                  slug={shop.slug}
-                  preview={preview}
-                  signedIn={signedIn}
-                  onStart={agendarAqui}
-                  className="shop-cta w-full"
-                >
-                  <CalendarPlus aria-hidden />
-                  {t("shopLanding.bookCta")}
-                </BookLink>
-              </div>
-            )}
-            {hoursSection(true)}
-          </aside>
-        )}
       </div>
 
       {!preview && !ctaVisible && !agendaAberta && (

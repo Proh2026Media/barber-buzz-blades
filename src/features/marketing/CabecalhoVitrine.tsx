@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { SeloBarbearia, type TemaDoSelo } from "@/components/SeloBarbearia";
+import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
@@ -6,6 +9,7 @@ import { cn } from "@/lib/utils";
 export function CabecalhoVitrine({
   identidade,
   children,
+  painel,
   foto,
   topBar,
   mostrarControles = true,
@@ -13,6 +17,7 @@ export function CabecalhoVitrine({
 }: {
   identidade: ReactNode;
   children: ReactNode;
+  painel: ReactNode;
   foto?: string | null;
   topBar?: ReactNode;
   mostrarControles?: boolean;
@@ -39,7 +44,61 @@ export function CabecalhoVitrine({
           </div>
         )}
       </div>
-      {children}
+      <div
+        className={cn(
+          "shop-hero-body mx-auto max-w-3xl px-4 pb-6 pt-5",
+          amplo &&
+            "tablet:grid tablet:grid-cols-[minmax(0,1fr)_22rem] tablet:items-start tablet:gap-8 tablet:pb-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10",
+        )}
+      >
+        <div className="min-w-0 space-y-4">{children}</div>
+        {painel}
+      </div>
     </header>
+  );
+}
+
+export function MarcaDaVitrine({
+  lojaId,
+  nome,
+  logo,
+  fundo,
+  tema,
+  voltar,
+}: {
+  lojaId: string;
+  nome: string;
+  logo?: string | null;
+  fundo?: string | null;
+  tema: TemaDoSelo;
+  voltar?: string;
+}) {
+  const classe = "marca-da-barbearia marca-vitrine";
+  const imagem = (
+    <span
+      className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]"
+      style={{ backgroundColor: fundo ?? undefined }}
+    >
+      {logo ? (
+        <img src={enderecoPublicoDaLogo(logo)} alt="" />
+      ) : (
+        <SeloBarbearia lojaId={lojaId} tema={tema} nome={nome} tamanho={48} />
+      )}
+    </span>
+  );
+  return voltar ? (
+    <Link
+      to="/"
+      aria-label={voltar}
+      className={cn(classe, "shop-hero-focus rounded-[var(--control-radius)]")}
+    >
+      {imagem}
+      <span className="nome-da-barbearia shop-hero-title">{nome}</span>
+    </Link>
+  ) : (
+    <div className={classe}>
+      {imagem}
+      <h1 className="nome-da-barbearia shop-hero-title">{nome}</h1>
+    </div>
   );
 }
