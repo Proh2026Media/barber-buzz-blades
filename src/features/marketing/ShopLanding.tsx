@@ -476,7 +476,6 @@ export function ShopLandingView({
             nextDayLabel={nextDayLabel}
             ctaRef={ctaRef}
             agendaAberta={agendaAberta}
-            className={cn("mt-6", wide && "tablet:mt-0")}
           />
         }
       >

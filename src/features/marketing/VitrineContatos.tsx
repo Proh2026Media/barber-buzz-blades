@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { ChevronDown, Clock3, Copy, MapPin, Moon } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { ChevronDown, Clock3, Copy, ExternalLink, Moon } from "lucide-react";
 import { StatusBadge } from "@/components/visual";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -29,10 +29,13 @@ export function VitrineContatos({
   const id = useId();
   const [expandido, setExpandido] = useState<"horarios" | "endereco" | null>(null);
   const [copia, setCopia] = useState<"copiado" | "erro" | null>(null);
+  const tentativaCopia = useRef(0);
   const situacao = openStateAt(today, hora);
   const abreEm = situacao.kind === "closed" ? nextOpeningAfterToday(hours, today.weekday) : null;
   const mostrarHorarios = landing.enabled && landing.show_hours && hours.length > 0;
   const endereco = landing.enabled ? landing.address.trim() : "";
+  const mapa = mapsUrl(endereco);
+  const enderecoAberto = expandido === "endereco";
 
   function nomeDia(dia: number) {
     return new Intl.DateTimeFormat(intlLocale, { weekday: "long", timeZone: "UTC" }).format(
@@ -65,24 +68,37 @@ export function VitrineContatos({
   );
 
   function alternar(painel: "horarios" | "endereco") {
+    tentativaCopia.current += 1;
     setCopia(null);
     setExpandido((atual) => (atual === painel ? null : painel));
   }
 
   async function copiarEndereco() {
+    if (preview) return;
+    const tentativa = ++tentativaCopia.current;
+    let resultado: "copiado" | "erro" = "copiado";
     try {
       await navigator.clipboard.writeText(endereco);
-      setCopia("copiado");
     } catch {
-      setCopia("erro");
+      resultado = "erro";
     }
+    if (tentativa === tentativaCopia.current) setCopia(resultado);
+  }
+
+  function alternarEndereco() {
+    alternar("endereco");
+    if (!enderecoAberto) void copiarEndereco();
   }
 
   return (
     <div className="shop-contatos space-y-3">
       <QuickActions
         preview={preview}
-        map={mapsUrl(endereco)}
+        endereco={
+          endereco
+            ? { painelId: id + "-endereco", aberto: enderecoAberto, alternar: alternarEndereco }
+            : undefined
+        }
         whatsapp={landing.enabled ? whatsappUrl(landing.whatsapp) : null}
         instagram={landing.enabled ? instagramUrl(landing.instagram) : null}
         instagramHandle={landing.instagram.trim()}
@@ -94,11 +110,14 @@ export function VitrineContatos({
               aria-expanded={expandido === "horarios"}
               aria-controls={id + "-horarios"}
               aria-label={`${rotulo}. ${t("shopLanding.hoursTitle")}`}
-              className="shop-hero-focus inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-[var(--button-radius)] text-start"
+              className="shop-opening-action shop-hero-focus relative inline-flex min-h-11 max-w-full items-center rounded-[var(--button-radius)] text-start"
             >
               {situacaoVisivel}
               <ChevronDown
-                className={cn("size-4 shrink-0", expandido === "horarios" && "rotate-180")}
+                className={cn(
+                  "pointer-events-none absolute end-2 size-4",
+                  expandido === "horarios" && "rotate-180",
+                )}
                 aria-hidden
               />
             </button>
@@ -129,58 +148,57 @@ export function VitrineContatos({
       )}
 
       {endereco && (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => alternar("endereco")}
-            aria-expanded={expandido === "endereco"}
-            aria-controls={id + "-endereco"}
-            className="shop-hero-focus flex min-h-11 max-w-full items-center gap-2 rounded-[var(--control-radius)] text-start text-sm font-semibold"
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{endereco}</span>
-            <ChevronDown
-              className={cn("size-4 shrink-0", expandido === "endereco" && "rotate-180")}
-              aria-hidden
-            />
-          </button>
-          <section
-            id={id + "-endereco"}
-            hidden={expandido !== "endereco"}
-            className="public-card space-y-2 rounded-[var(--panel-radius)] border border-border p-3"
-          >
-            <label htmlFor={id + "-texto-endereco"} className="block text-sm font-semibold">
-              {t("shopLanding.address")}
-            </label>
-            <div className="flex flex-wrap items-end gap-2">
-              <textarea
-                id={id + "-texto-endereco"}
-                readOnly
-                rows={2}
+        <section
+          id={id + "-endereco"}
+          hidden={!enderecoAberto}
+          aria-labelledby={id + "-titulo-endereco"}
+          className="public-card rounded-[var(--panel-radius)] border border-border p-3 sm:p-4"
+        >
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0 space-y-1">
+              <h2 id={id + "-titulo-endereco"} className="shop-section-title text-base">
+                {t("shopLanding.address")}
+              </h2>
+              <p
                 dir="auto"
-                value={endereco}
-                onFocus={(event) => event.currentTarget.select()}
-                className="min-w-[min(100%,14rem)] flex-1 resize-none rounded-[var(--control-radius)] border border-border bg-background p-2.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              />
-              <button
-                type="button"
-                disabled={preview}
-                onClick={() => void copiarEndereco()}
-                className="action-button action-edit"
+                className="select-text text-sm leading-relaxed [overflow-wrap:anywhere]"
               >
-                <Copy className="size-4" aria-hidden />
-                {t("visual.copy")}
-              </button>
+                {endereco}
+              </p>
             </div>
-            <div role="status" className="text-sm text-muted-foreground">
+            <button
+              type="button"
+              disabled={preview}
+              aria-label={t("visual.copy")}
+              title={t("visual.copy")}
+              onClick={() => void copiarEndereco()}
+              className="shop-hero-focus grid size-11 shrink-0 place-items-center rounded-[var(--control-radius)] border border-border bg-muted/60 hover:bg-muted"
+            >
+              <Copy className="size-4" aria-hidden />
+            </button>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+            {mapa && !preview && (
+              <a
+                href={mapa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shop-hero-focus inline-flex min-h-11 items-center gap-1.5 rounded-[var(--control-radius)] text-sm font-semibold underline underline-offset-4"
+                aria-label={`${t("shopLanding.openMap")} (${t("shopLanding.externalHint")})`}
+              >
+                {t("shopLanding.openMap")}
+                <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            )}
+            <p role="status" className="text-xs text-muted-foreground empty:sr-only">
               {copia === "copiado"
                 ? t("shopLanding.addressCopied")
                 : copia === "erro"
                   ? t("shopLanding.addressCopyError")
                   : null}
-            </div>
-          </section>
-        </div>
+            </p>
+          </div>
+        </section>
       )}
     </div>
   );

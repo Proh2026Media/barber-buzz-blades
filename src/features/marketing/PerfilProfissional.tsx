@@ -152,7 +152,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         painel={
           <section
             aria-labelledby="perfil-agenda"
-            className="public-card shop-today-card mt-6 space-y-3 rounded-[var(--panel-radius)] border border-border p-4 tablet:mt-0"
+            className="public-card shop-today-card space-y-3 rounded-[var(--panel-radius)] border border-border p-4"
             hidden={agendaAberta && !proximaVaga}
           >
             <h2

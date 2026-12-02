@@ -27,6 +27,7 @@ import {
   CalendarPlus,
   CalendarSearch,
   CalendarX,
+  ChevronDown,
   ChevronRight,
   Clock3,
   Instagram,
@@ -255,7 +256,7 @@ export function DescricaoDaFicha({
   );
 }
 
-/** As três etapas de agendar, com ícone, no lugar do parágrafo "Primeira vez?…". */
+/** Resumo dos passos para agendar na vitrine. */
 export function BookingSteps({ className }: { className?: string }) {
   const { t } = useI18n();
   return (
@@ -264,10 +265,10 @@ export function BookingSteps({ className }: { className?: string }) {
       label={t("shopLanding.stepsLabel")}
       className={className}
       steps={[
-        { label: t("booking.staff"), icon: UserRound },
+        { label: t("shopLanding.stepBarber"), icon: UserRound },
         { label: t("booking.service"), icon: Scissors },
         { label: t("booking.step.when"), icon: CalendarCheck },
-        { label: t("booking.step.review"), icon: SquareCheckBig },
+        { label: t("shopLanding.step3"), icon: SquareCheckBig },
       ]}
     />
   );
@@ -291,7 +292,6 @@ export function TodayCard({
   ctaRef,
   agendaAberta,
   onStart,
-  className,
 }: {
   slug: string;
   preview: boolean;
@@ -310,7 +310,6 @@ export function TodayCard({
   ctaRef?: Ref<HTMLDivElement>;
   agendaAberta?: boolean;
   onStart?: AbrirAgenda;
-  className?: string;
 }) {
   const { t, intlLocale } = useI18n();
   // "Toque para escolher" só onde se toca; no tablet e no computador, "Escolha um horário".
@@ -319,10 +318,7 @@ export function TodayCard({
   return (
     <section
       aria-labelledby="landing-today"
-      className={cn(
-        "public-card space-y-3 rounded-[var(--panel-radius)] shop-today-card border border-border p-4",
-        className,
-      )}
+      className="public-card shop-today-card space-y-3 rounded-[var(--panel-radius)] border border-border p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
@@ -676,14 +672,14 @@ export function WeekHours({
  */
 export function QuickActions({
   preview,
-  map,
+  endereco,
   whatsapp,
   instagram,
   instagramHandle,
   inicio,
 }: {
   preview: boolean;
-  map: string | null;
+  endereco?: { painelId: string; aberto: boolean; alternar: () => void };
   whatsapp: string | null;
   instagram: string | null;
   instagramHandle: string;
@@ -691,7 +687,6 @@ export function QuickActions({
 }) {
   const { t } = useI18n();
   const items = [
-    map && { href: map, icon: MapPin, label: t("shopLanding.directions"), title: undefined },
     whatsapp && {
       href: whatsapp,
       icon: MessageCircle,
@@ -706,13 +701,35 @@ export function QuickActions({
     },
   ].filter(Boolean) as { href: string; icon: LucideIcon; label: string; title?: string }[];
   const itemClass =
-    "hero-quick-action shop-hero-focus inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] px-4 py-2 text-sm font-semibold leading-tight";
+    "hero-quick-action shop-hero-focus inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] px-3 py-2 text-sm font-semibold leading-tight";
   return (
     <ul
       aria-label={t("shopLanding.contactLabel")}
       className="shop-contact-actions flex flex-wrap items-center gap-2"
     >
       <li className="min-w-0 max-w-full">{inicio}</li>
+      {endereco && (
+        <li className="hero-directions">
+          <button
+            type="button"
+            className={itemClass}
+            aria-label={t("shopLanding.directions")}
+            aria-controls={endereco.painelId}
+            aria-expanded={endereco.aberto}
+            onClick={endereco.alternar}
+          >
+            <MapPin className="size-4 shrink-0" aria-hidden />
+            <span className="hero-quick-action-label">{t("shopLanding.directions")}</span>
+            <ChevronDown
+              className={cn(
+                "hero-quick-action-label hero-direction-chevron size-3.5 shrink-0",
+                endereco.aberto && "rotate-180",
+              )}
+              aria-hidden
+            />
+          </button>
+        </li>
+      )}
       {items.map(({ href, icon: Icon, label, title }) => {
         const nome = title ? `${label}: ${title}` : label;
         const conteudo = (
@@ -724,7 +741,7 @@ export function QuickActions({
           </>
         );
         return (
-          <li key={label}>
+          <li key={label} className="hero-social">
             {preview ? (
               <span className={itemClass} title={nome}>
                 {conteudo}

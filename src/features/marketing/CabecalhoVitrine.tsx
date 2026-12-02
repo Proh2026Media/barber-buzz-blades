@@ -24,10 +24,8 @@ export function CabecalhoVitrine({
   amplo?: boolean;
 }) {
   return (
-    <header className={cn("shop-hero", foto && "shop-hero-with-photo")}>
-      <span className="shop-hero-quarter" aria-hidden>
-        {foto && <img src={foto} alt="" />}
-      </span>
+    <header className={cn("shop-hero", amplo && "shop-hero-amplo")}>
+      {!foto && <span className="shop-hero-quarter" aria-hidden />}
       <span className="shop-hero-ring" aria-hidden />
       {topBar}
       <div
@@ -46,13 +44,19 @@ export function CabecalhoVitrine({
       </div>
       <div
         className={cn(
-          "shop-hero-body mx-auto max-w-3xl px-4 pb-6 pt-5",
+          "shop-hero-body mx-auto grid max-w-3xl items-start gap-4 px-4 pb-5 pt-3",
+          foto && "shop-hero-body-com-capa",
           amplo &&
-            "tablet:grid tablet:grid-cols-[minmax(0,1fr)_22rem] tablet:items-start tablet:gap-8 tablet:pb-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10",
+            "tablet:grid-cols-[minmax(0,1fr)_minmax(15rem,34%)] tablet:gap-6 tablet:pb-6 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(17rem,31%)]",
         )}
       >
-        <div className="min-w-0 space-y-4">{children}</div>
+        <div className="min-w-0 space-y-3">{children}</div>
         {painel}
+        {foto && (
+          <span className="shop-hero-quarter shop-hero-capa" aria-hidden>
+            <img src={foto} alt="" />
+          </span>
+        )}
       </div>
     </header>
   );

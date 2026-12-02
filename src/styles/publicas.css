@@ -259,25 +259,41 @@
     }
   }
 }
-/* Quarto de círculo no canto de cima: bloco largo e chapado, com a foto da capa quando existe. */
+/* Em telas menores, a capa divide o canto com os controles e deixa a marca legível. */
 .shop-hero-quarter {
   position: absolute;
   z-index: -1;
   inset-block-start: 0;
   inset-inline-end: 0;
-  width: clamp(7.5rem, 32vw, 26rem);
+  width: min(32%, 12rem);
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--loja-forma);
   border-end-start-radius: 100%;
 }
-.shop-hero-with-photo .shop-hero-quarter {
-  width: clamp(11rem, 46vw, 36rem);
-}
 .shop-hero-quarter > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+@media (min-width: 1024px) {
+  .shop-hero-amplo .shop-hero-body-com-capa {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 28%) minmax(10rem, 21%);
+  }
+  .shop-hero-amplo .shop-hero-body-com-capa:not(:has(> .shop-today-card:not([hidden]))) {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 21%);
+  }
+  .shop-hero-amplo .shop-hero-capa {
+    position: static;
+    z-index: auto;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+  }
+  .shop-hero-amplo > .shop-hero-ring {
+    display: none;
+  }
 }
 /* Anel: só contorno, no tom da tinta da capa, sem disputar com o texto. */
 .shop-hero-ring {
@@ -300,14 +316,14 @@
   overflow-wrap: anywhere;
 }
 .marca-vitrine {
-  max-inline-size: 53%;
+  max-inline-size: min(70%, 44rem);
 }
 .marca-vitrine .shop-hero-title {
   max-inline-size: 28ch;
   font-family: var(--brand-font, var(--font-sans));
   font-weight: var(--brand-header-font-weight, 700);
   font-style: var(--brand-header-font-style, normal);
-  font-size: clamp(1.5rem, 1rem + 1.8vw, 3rem);
+  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.375rem);
   line-height: 1.1;
   text-wrap: wrap;
 }
@@ -361,38 +377,72 @@
 }
 /* Como chegar, WhatsApp e Instagram: pílulas de contorno na tinta da capa. */
 .shop-landing .hero-quick-action {
-  background: color-mix(in oklab, var(--loja-chao-tinta) 10%, var(--loja-chao));
-  border: 1.5px solid color-mix(in oklab, var(--loja-chao-tinta) 55%, transparent);
+  background: color-mix(in oklab, var(--card) 52%, var(--loja-chao));
+  border: 1px solid color-mix(in oklab, var(--loja-chao-tinta) 30%, transparent);
   color: var(--loja-chao-tinta);
 }
 .shop-contatos {
   container-type: inline-size;
 }
-@container (max-width: 36rem) {
+.shop-opening-action .shop-opening-badge {
+  min-block-size: 2.75rem;
+  padding-inline-end: 2rem;
+  overflow-wrap: anywhere;
+}
+.shop-landing .hero-quick-action[aria-expanded="true"] {
+  background: var(--card);
+  border-color: color-mix(in oklab, var(--loja-chao-tinta) 55%, transparent);
+}
+@container (max-width: 38rem) {
   .shop-contact-actions {
     flex-wrap: nowrap;
+    align-items: stretch;
     gap: 0.375rem;
+  }
+  .shop-contact-actions > li {
+    display: flex;
+  }
+  .hero-directions .hero-quick-action {
+    padding-inline: 0.625rem;
+  }
+  .hero-directions .hero-direction-chevron {
+    display: none;
   }
   .shop-contact-actions > li:not(:first-child) {
     flex: none;
   }
-  .shop-contact-actions .hero-quick-action {
+  .hero-social .hero-quick-action {
     inline-size: 2.75rem;
     justify-content: center;
     padding-inline: 0;
   }
-  .shop-contact-actions .hero-quick-action-label {
+  .hero-social .hero-quick-action-label {
     display: none;
   }
-  .shop-contact-actions .shop-opening-badge {
-    padding-inline: 0.5rem;
-    overflow-wrap: anywhere;
+  .shop-opening-action .shop-opening-badge {
+    align-self: stretch;
+    padding-inline-start: 0.625rem;
+    padding-inline-end: 1.625rem;
+    font-size: 0.8125rem;
+  }
+  .shop-opening-action > svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}
+@container (max-width: 21rem) {
+  .hero-directions .hero-quick-action {
+    inline-size: 2.75rem;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .hero-directions .hero-quick-action-label {
+    display: none;
   }
 }
 @media (hover: hover) {
-  .shop-landing a.hero-quick-action:hover {
-    background: var(--loja-chao-tinta);
-    color: var(--loja-chao);
+  .shop-landing :is(a, button).hero-quick-action:hover {
+    background: var(--card);
   }
 }
 /* Cartão "Hoje": sombra tingida pela cor da loja, sem preto. */
