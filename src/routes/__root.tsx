@@ -19,6 +19,7 @@ import fonteTitulos from "@fontsource-variable/instrument-sans/files/instrument-
 import deviceCss from "../dispositivos.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { themeBootstrapScript } from "../lib/theme";
+import { recuperarModulosDaVitrine } from "../lib/shop/recuperar-vitrine";
 import { prepararEntradaInstalada } from "../lib/standalone";
 import { RELAY_STORAGE_KEY } from "../lib/auth/google-relay-model";
 import { deviceBootstrapScript } from "../lib/device";
@@ -93,6 +94,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const { t } = useI18n();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    void recuperarModulosDaVitrine(error, dominioDaPlataforma);
   }, [error]);
 
   return (

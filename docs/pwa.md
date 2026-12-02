@@ -6,6 +6,7 @@ A Aurset e os aplicativos dos estabelecimentos podem ser instalados na tela inic
 
 - Abrir o ícone de um estabelecimento leva à vitrine do mesmo domínio, inclusive para clientes e profissionais logados. A equipe, os serviços e os horários são os mesmos que aparecem no navegador. Os botões da vitrine dão acesso à agenda e ao painel de quem já entrou.
 - Instalações antigas podem guardar `/app` como endereço inicial. Na abertura pelo ícone, a loja leva a pessoa para a vitrine. Links de agendamento, notificações e o retorno de um login em andamento abrem o destino da ação.
+- Se um módulo da vitrine falhar ao abrir após uma publicação, o app confere novamente os arquivos públicos da tela. Com os arquivos disponíveis, a página se recupera automaticamente. A tentativa é limitada a uma a cada cinco minutos na aba.
 - O domínio da plataforma usa `public/manifest.webmanifest` e os arquivos de `public/icons/`.
 - Nos domínios dos estabelecimentos, `/identidade/manifesto` indica os ícones PNG de 192 e 512 px. A aba usa 32 px e o iPhone usa 180 px em `/apple-touch-icon.png`. A logo fica centralizada e mantém a proporção original. A versão `maskable` reserva espaço para a máscara do dispositivo. Uma loja sem logo usa o selo com suas iniciais e cores.
 - Service worker: `vite-plugin-pwa` (build gera `sw.js`)
