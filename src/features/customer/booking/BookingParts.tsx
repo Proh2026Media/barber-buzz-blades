@@ -98,6 +98,7 @@ function StepMarker({ index, state }: { index: number; state: StepState }) {
 
 const BOOKING_STEPS = ["staff", "service", "when", "review"] as const;
 type BookingStep = (typeof BOOKING_STEPS)[number];
+const SERVICE_FIRST_STEPS: readonly BookingStep[] = ["service", "staff", "when", "review"];
 
 /** O próximo passo acompanha as escolhas. O cliente também pode abrir ou recolher um passo alcançado. */
 export function useBookingSteps({
@@ -105,18 +106,25 @@ export function useBookingSteps({
   service,
   when,
   fixedStaff = false,
+  serviceFirst = false,
   busy = false,
 }: {
   staff: boolean;
   service: boolean;
   when: boolean;
   fixedStaff?: boolean;
+  serviceFirst?: boolean;
   busy?: boolean;
 }) {
   const [editing, setEditing] = useState<BookingStep | "closed" | null>(null);
   const groupRef = useRef<HTMLDivElement>(null);
-  const steps = fixedStaff ? BOOKING_STEPS.slice(1) : BOOKING_STEPS;
-  const next = !fixedStaff && !staff ? "staff" : !service ? "service" : !when ? "when" : "review";
+  const steps = fixedStaff
+    ? BOOKING_STEPS.slice(1)
+    : serviceFirst
+      ? SERVICE_FIRST_STEPS
+      : BOOKING_STEPS;
+  const concluidas = { staff, service, when, review: false };
+  const next = steps.find((step) => !concluidas[step]) ?? "review";
   const currentIndex = steps.indexOf(next);
   const canOpen = (step: BookingStep) =>
     steps.includes(step) && steps.indexOf(step) <= currentIndex;
@@ -391,6 +399,7 @@ export function StaffChoices({
   favoriteId,
   favoriteName,
   view,
+  className,
   suggested,
   disabled,
   onPick,
@@ -404,6 +413,7 @@ export function StaffChoices({
   favoriteId: string | null;
   favoriteName?: string | null;
   view: CatalogViewMode;
+  className?: string;
   suggested: boolean;
   disabled?: boolean;
   onPick: (index: number) => void;
@@ -412,12 +422,12 @@ export function StaffChoices({
   const { t } = useI18n();
   return (
     <div
-      className={
-        // Lista com uma opção por linha na coluna da etapa; grade respeita a largura disponível.
+      className={cn(
         view === "list"
           ? "booking-choice-list flex flex-col gap-2"
-          : "grid grid-cols-2 gap-2 max-[359px]:grid-cols-1 tablet:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"
-      }
+          : "grid grid-cols-2 gap-2 max-[359px]:grid-cols-1 tablet:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]",
+        className,
+      )}
     >
       {anyOption && (
         <button

@@ -63,7 +63,7 @@ function pickedSlot(day: string | undefined, time: string, member: LandingStaff)
   return { day, time, who: member.name.split(" ")[0] };
 }
 
-export type EscolhaNaVitrine = { barber?: string; day?: string; time?: string };
+export type EscolhaNaVitrine = { barber?: string; service?: string; day?: string; time?: string };
 type AbrirAgenda = (escolha: EscolhaNaVitrine, acionador: HTMLButtonElement) => void;
 
 /** Na vitrine do domínio da loja, abre a agenda na página. Os demais links passam pelo acesso. */
@@ -551,9 +551,11 @@ export function ServiceRow({
   service,
   price,
   reserva,
+  onStart,
 }: {
   service: LandingService;
   price: string;
+  onStart?: (acionador: HTMLButtonElement) => void;
   reserva?: { shop: string; barber: string; service: string };
 }) {
   const { t } = useI18n();
@@ -570,20 +572,30 @@ export function ServiceRow({
           <PrecoServico valor={price} className="shop-badge" />
         </span>
       </span>
-      {reserva && <ChevronRight className="size-4 shrink-0 self-center" aria-hidden />}
+      {(reserva || onStart) && <ChevronRight className="size-4 shrink-0 self-center" aria-hidden />}
     </>
   );
   const classe = "conteudo-servico linha-servico min-w-0 items-center";
+  const classeAcao = cn(
+    classe,
+    "rounded-[inherit] text-start hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring",
+  );
   return (
     <li className="public-card cartao-catalogo grid min-w-0 rounded-[var(--panel-radius)] border border-border">
-      {reserva ? (
+      {onStart ? (
+        <button
+          type="button"
+          className={classeAcao}
+          aria-label={t("shopLanding.selectService", { name: service.name })}
+          onClick={(event) => onStart(event.currentTarget)}
+        >
+          {conteudo}
+        </button>
+      ) : reserva ? (
         <Link
           to="/app"
           search={{ ...reserva, tab: "agendar", join: undefined, reserva: undefined }}
-          className={cn(
-            classe,
-            "rounded-[inherit] hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring",
-          )}
+          className={classeAcao}
         >
           {conteudo}
         </Link>

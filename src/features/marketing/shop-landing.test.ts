@@ -11,6 +11,7 @@ import { test } from "node:test";
 import {
   DEFAULT_LANDING,
   resumirServicosDaEquipe,
+  servicosAgendaveisDaVitrine,
   cleanLandingConfig,
   endedToday,
   groupHours,
@@ -244,5 +245,39 @@ test("a ficha aberta inclui todos os serviços do profissional e a compacta resu
   assert.equal(
     resumirServicosDaEquipe("loja", catalogo, "pt-BR").get("bia"),
     formato.format(nomes.slice(0, 6)),
+  );
+});
+
+test("a vitrine vincula serviços pelos IDs públicos da própria loja", () => {
+  const barba = {
+    name: "Barba",
+    description: "Completa",
+    icon: null,
+    duration_minutes: 30,
+    price_cents: 4200,
+  };
+  const barbeador = { ...barba, description: "Com máquina" };
+  const duplicada = { ...barba, id: "outra-barba" };
+  const indisponivel = { ...barba, id: "indisponível" };
+  const catalogo = {
+    marca: { id: "loja" },
+    opcoes: [
+      { servico: "barba", nome: "Barba", descricao: "Completa" },
+      { servico: "barba", nome: "Barba", descricao: "Completa" },
+      { servico: "máquina", nome: "Barba", descricao: "Com máquina" },
+    ],
+  };
+  assert.deepEqual(
+    [...servicosAgendaveisDaVitrine("loja", [barba, barbeador], catalogo).values()],
+    ["barba", "máquina"],
+  );
+  assert.equal(servicosAgendaveisDaVitrine("outra-loja", [barba], catalogo).size, 0);
+  assert.equal(servicosAgendaveisDaVitrine("loja", [barba, duplicada], catalogo).size, 0);
+  assert.equal(servicosAgendaveisDaVitrine("loja", [indisponivel], catalogo).size, 0);
+  catalogo.opcoes.push({ servico: "outra-barba", nome: "Barba", descricao: "Completa" });
+  assert.equal(servicosAgendaveisDaVitrine("loja", [barba], catalogo).size, 0);
+  assert.equal(
+    servicosAgendaveisDaVitrine("loja", [barba, duplicada], catalogo).get(duplicada),
+    "outra-barba",
   );
 });

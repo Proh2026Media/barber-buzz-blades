@@ -3,6 +3,7 @@ export type RetornoAgendaPublica = {
   endereco: string;
   profissional: { slug: string; turno?: string } | null;
   servico?: string;
+  porServico?: boolean;
   dia: string;
   hora?: string;
 };
@@ -23,7 +24,11 @@ export function retomarAgendaPublica(
   if (!salvo || salvo.lojaId !== lojaId || salvo.endereco !== endereco) return undefined;
 
   const { opcoes, inicio, fim } = catalogo;
-  const profissional = opcoes.some((o) => o.profissional === salvo.profissional?.slug)
+  const profissional = opcoes.some(
+    (o) =>
+      o.profissional === salvo.profissional?.slug &&
+      (!salvo.porServico || o.servico === salvo.servico),
+  )
     ? salvo.profissional
     : null;
   const servico = opcoes.some(
@@ -35,6 +40,7 @@ export function retomarAgendaPublica(
   return {
     profissional,
     servico,
+    ...(salvo.porServico && servico ? { porServico: true } : {}),
     dia: diaValido ? salvo.dia : inicio,
     hora: diaValido && profissional && servico ? salvo.hora : undefined,
   };

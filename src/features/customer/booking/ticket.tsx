@@ -1,5 +1,5 @@
 import { PrecoServico } from "@/components/ui/PrecoServico";
-import { Clock3, Repeat2, Users } from "lucide-react";
+import { Clock3, Repeat2, UserRound, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { PersonAvatar, StatusBadge, Tag, type AppointmentStatus } from "@/components/visual";
 import { ServiceIcon } from "@/components/ui/service-icon";
@@ -24,6 +24,8 @@ export type TicketData = {
   staffName: string;
   staffId?: string | null;
   staffPhoto?: string | null;
+  /** O retrato já identifica o profissional no cabeçalho deste fluxo. */
+  showStaffAvatar?: boolean;
   /** "Qualquer profissional": ícone de grupo no lugar das iniciais (não é uma pessoa). */
   anyStaff?: boolean;
   priceCents?: number | null;
@@ -236,6 +238,8 @@ export function AppointmentTicket({
             >
               <Users className="size-3.5" />
             </span>
+          ) : data.showStaffAvatar === false ? (
+            <UserRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           ) : (
             <PersonAvatar
               profissional

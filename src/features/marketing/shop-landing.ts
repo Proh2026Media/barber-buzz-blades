@@ -60,6 +60,7 @@ export type LandingStaff = {
 };
 
 export type LandingService = {
+  id?: string;
   name: string;
   description: string;
   duration_minutes: number;
@@ -174,6 +175,7 @@ export function parseLandingData(raw: Json | null | undefined): LandingData | nu
           : null,
     })),
     services: rows(data.services).map((row) => ({
+      ...(typeof row.id === "string" ? { id: row.id } : {}),
       name: str(row.name),
       description: str(row.description),
       duration_minutes: num(row.duration_minutes),
@@ -181,6 +183,51 @@ export function parseLandingData(raw: Json | null | undefined): LandingData | nu
       icon: strOrNull(row.icon),
     })),
   };
+}
+
+/** Dá ao cartão um ID somente quando ele corresponde a um serviço publicado da própria loja. */
+export function servicosAgendaveisDaVitrine(
+  lojaId: string,
+  servicos: LandingService[],
+  catalogo:
+    | {
+        marca: { id: string };
+        opcoes: { servico: string; nome: string; descricao: string | null }[];
+      }
+    | null
+    | undefined,
+) {
+  if (catalogo?.marca.id !== lojaId) return new Map<LandingService, string>();
+
+  const chave = (nome: string, descricao: string | null) =>
+    JSON.stringify([nome.trim(), (descricao ?? "").trim()]);
+  const ocorrencias = new Map<string, number>();
+  for (const servico of servicos) {
+    const grupo = chave(servico.name, servico.description);
+    ocorrencias.set(grupo, (ocorrencias.get(grupo) ?? 0) + 1);
+  }
+
+  const idsPublicados = new Set<string>();
+  const porDescricao = new Map<string, Set<string>>();
+  for (const opcao of catalogo.opcoes) {
+    idsPublicados.add(opcao.servico);
+    const grupo = chave(opcao.nome, opcao.descricao);
+    const ids = porDescricao.get(grupo) ?? new Set<string>();
+    ids.add(opcao.servico);
+    porDescricao.set(grupo, ids);
+  }
+
+  const resultado = new Map<LandingService, string>();
+  for (const servico of servicos) {
+    const grupo = chave(servico.name, servico.description);
+    const ids = porDescricao.get(grupo);
+    // A vitrine antiga não trazia o ID. Dois cartões iguais seguem como informativos.
+    const id =
+      servico.id ??
+      (ocorrencias.get(grupo) === 1 && ids?.size === 1 ? ids.values().next().value : undefined);
+    if (id && idsPublicados.has(id)) resultado.set(servico, id);
+  }
+  return resultado;
 }
 
 /** Só descreve vínculos publicados da própria loja. O catálogo já vem ordenado por nome. */

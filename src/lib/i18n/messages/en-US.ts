@@ -4961,6 +4961,7 @@ export const enUS: Record<MessageKey, string> = {
   "shopLanding.slotsOf": "Free times with {name}",
   "shopLanding.staffTitle": "Our team",
   "shopLanding.backToShowcase": "Back to the shop page",
+  "shopLanding.selectService": "Choose {name} to book",
   "shopLanding.selectStaff": "Choose {name} to book",
   "shopLanding.bookCta": "Book a time",
   "shopLanding.todayCard": "Today",

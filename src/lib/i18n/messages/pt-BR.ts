@@ -4981,6 +4981,7 @@ export const ptBR = {
   "shopLanding.slotsOf": "Horários livres com {name}",
   "shopLanding.staffTitle": "Nossa equipe",
   "shopLanding.backToShowcase": "Voltar à vitrine",
+  "shopLanding.selectService": "Selecionar {name} para agendar",
   "shopLanding.selectStaff": "Selecionar {name} para agendar",
   "shopLanding.bookCta": "Agendar horário",
   "shopLanding.todayCard": "Hoje",

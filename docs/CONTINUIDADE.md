@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**02/12/2026.** Na vitrine, o cartão de um serviço agendável abre a própria agenda com o serviço selecionado e lista os profissionais que o atendem. Os profissionais aparecem em linhas com retrato lateral. No perfil pessoal, o retrato e o nome ficam na mesma faixa, e a conferência indica o profissional sem repetir a imagem.
+
 **02/12/2026.** O fluxo de agendamento usa o espaço da equipe e do catálogo na própria vitrine. A ação Voltar à vitrine recupera os cartões, devolve o foco ao controle de origem quando disponível e conserva as escolhas para retomar.
 
 **02/12/2026.** Na vitrine, foto e nome também selecionam o barbeiro dentro da agenda da loja. Repetir a seleção conserva as escolhas. Trocar de profissional mantém o dia e os serviços compatíveis, e pede novo horário. No tablet e computador, a agenda acompanha a largura da vitrine e as colunas respeitam o espaço dos cartões.

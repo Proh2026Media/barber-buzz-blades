@@ -89,13 +89,19 @@ export function AgendamentoNaPagina({
       className="agenda-na-pagina booking-flow space-y-4"
       aria-labelledby="agenda-na-pagina-titulo"
     >
-      <div className="workspace-section-title app-section-title flex flex-wrap items-center justify-between gap-2">
-        <WorkspaceHeading>
-          <Calendar />
-          <h2 id="agenda-na-pagina-titulo" tabIndex={-1} className="scroll-mt-6">
-            {t("booking.title")}
-          </h2>
-        </WorkspaceHeading>
+      <div className="workspace-section-title flex flex-wrap items-center justify-between gap-2">
+        <div className="app-section-title min-w-0">
+          <WorkspaceHeading>
+            <Calendar aria-hidden />
+            <h2
+              id="agenda-na-pagina-titulo"
+              tabIndex={-1}
+              className="scroll-mt-6 [overflow-wrap:anywhere]"
+            >
+              {t("booking.title")}
+            </h2>
+          </WorkspaceHeading>
+        </div>
         {voltarAVitrine && (
           <button type="button" className="action-button action-edit" onClick={voltarAVitrine}>
             <ArrowLeft className="size-4" aria-hidden />
@@ -200,13 +206,16 @@ function AgendaDaLoja({
   );
   const endereco = window.location.pathname + window.location.search;
   const [retorno] = useState(() => {
-    if (naPagina && escolhaEditavel && barber) return undefined;
+    if (naPagina && escolhaEditavel && (barber || service)) return undefined;
     return retomarAgendaPublica(window.history.state?.agendaPublica, marca.id, endereco, {
       inicio: catalogo.inicio,
       fim: catalogo.fim,
       opcoes,
     });
   });
+  const porServico = Boolean(
+    naPagina && escolhaEditavel && (service || (!barber && retorno?.porServico)),
+  );
   const [escolhido, escolherProfissional] = useState<RetornoAgendaPublica["profissional"]>(() => {
     if (retorno) return retorno.profissional;
     return barber && opcoes.some((o) => o.profissional === barber) ? { slug: barber, turno } : null;
@@ -234,33 +243,30 @@ function AgendaDaLoja({
   const profissional =
     escolhido && (!escolhido.turno || permite) ? escolhido.slug : indicacao?.slug;
   const turnoAtual = permite ? (escolhido?.turno ?? indicacao?.turno) : undefined;
-  const equipe = Array.from(new Map(opcoes.map((o) => [o.profissional, o])).values());
+  const opcoesEquipe =
+    porServico && idServico ? opcoes.filter((opcao) => opcao.servico === idServico) : opcoes;
+  const equipe = Array.from(new Map(opcoesEquipe.map((o) => [o.profissional, o])).values());
   const membros = equipe.map((o, index) => ({
     index,
     member: { id: o.profissional, display_name: o.pessoa, avatar_url: o.foto, bio: o.bio },
   }));
-  const opcoesServico = profissional
-    ? opcoes.filter((o) => o.profissional === profissional)
-    : opcoes;
-  const servicos = Array.from(
-    new Map(
-      opcoesServico.map((o) => [
-        o.servico,
-        {
-          id: o.servico,
-          name: o.nome,
-          description: o.descricao,
-          icon: profissional ? (o.icone_profissional ?? o.icone) : o.icone,
-        },
-      ]),
-    ).values(),
+  const ofertasDoProfissional = new Map(
+    opcoes
+      .filter((opcao) => opcao.profissional === profissional)
+      .map((opcao) => [opcao.servico, opcao]),
   );
+  const opcoesServico = profissional && !porServico ? [...ofertasDoProfissional.values()] : opcoes;
+  const servicos = Array.from(new Map(opcoesServico.map((o) => [o.servico, o])).values(), (o) => ({
+    id: o.servico,
+    name: o.nome,
+    description: o.descricao,
+    icon: ofertasDoProfissional.get(o.servico)?.icone_profissional ?? o.icone,
+  }));
   const servico = servicos.find((s) => s.id === (idServico ?? regras.data?.servico));
-  const escolha = opcoesServico.find(
-    (o) => o.servico === servico?.id && o.profissional === profissional,
-  );
-  const equipeDefinida = Boolean(profissional && escolhido);
-  const servicoDefinido = Boolean(servico && idServico && escolha);
+  const escolha = servico ? ofertasDoProfissional.get(servico.id) : undefined;
+  const indiceMembro = equipe.findIndex((opcao) => opcao.profissional === profissional);
+  const equipeDefinida = Boolean(escolhido && indiceMembro >= 0);
+  const servicoDefinido = Boolean(servico && idServico && (porServico || escolha));
   const sugerirServico = Boolean(!idServico && servico && regras.data?.servico === servico.id);
   const datas = useMemo(() => {
     const dias: string[] = [];
@@ -273,7 +279,7 @@ function AgendaDaLoja({
   );
   const grade = useQuery({
     queryKey: ["horarios-publicos", host, servico?.id, profissional, dia],
-    enabled: equipeDefinida && servicoDefinido,
+    enabled: equipeDefinida && servicoDefinido && Boolean(escolha),
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
@@ -301,6 +307,7 @@ function AgendaDaLoja({
     service: servicoDefinido,
     when: Boolean(horario),
     fixedStaff: Boolean(direto),
+    serviceFirst: porServico,
   });
   const selecaoNoDestino = {
     loja,
@@ -318,7 +325,14 @@ function AgendaDaLoja({
     // Aplica o clique na vitrine sem remontar a agenda nem perder escolhas compatíveis.
     setRevisaoAplicada(revisaoEscolha);
     const compativeis = opcoes.filter((opcao) => opcao.profissional === barber);
-    if (barber && compativeis.length && day && time && datas.includes(day)) {
+    if (service) {
+      const id = opcoes.some((opcao) => opcao.servico === service) ? service : undefined;
+      if (id !== idServico) {
+        escolherServico(id);
+        escolherProfissional(null);
+        definirHora(undefined);
+      }
+    } else if (barber && compativeis.length && day && time && datas.includes(day)) {
       const maisCurto = compativeis.reduce((menor, atual) =>
         atual.duracao < menor.duracao ? atual : menor,
       );
@@ -355,6 +369,7 @@ function AgendaDaLoja({
       dia,
       profissional: horario && profissional ? { slug: profissional, turno: turnoAtual } : escolhido,
       servico: horario ? servico?.id : idServico,
+      porServico,
       hora: horario ? hora : undefined,
     };
     try {
@@ -380,12 +395,9 @@ function AgendaDaLoja({
       currencyDisplay: "narrowSymbol",
     });
   function termos(id: string) {
-    const opcao =
-      opcoes.find((o) => o.servico === id && o.profissional === profissional) ??
-      opcoes.find((o) => o.servico === id)!;
+    const opcao = ofertasDoProfissional.get(id) ?? opcoes.find((o) => o.servico === id)!;
     return { price_cents: opcao.preco, duration_minutes: opcao.duracao };
   }
-  const indiceMembro = equipe.findIndex((o) => o.profissional === profissional);
   const membro = membros[indiceMembro]?.member;
   const quando = horario
     ? formatShopDate(
@@ -395,6 +407,64 @@ function AgendaDaLoja({
         intlLocale,
       )
     : undefined;
+  const passoEquipe = (
+    <StepCard
+      {...etapas.card("staff")}
+      title={t("booking.staff")}
+      summary={equipeDefinida ? membro?.display_name : undefined}
+    >
+      <StaffChoices
+        choices={membros}
+        selectedIndex={indiceMembro}
+        view="list"
+        className="booking-equipe-publica"
+        anyOption={false}
+        anyActive={false}
+        favoriteId={null}
+        suggested={Boolean(turnoAtual)}
+        onPick={(i) => {
+          const slug = equipe[i].profissional;
+          if (slug !== escolhido?.slug) definirHora(undefined);
+          escolherProfissional({
+            slug,
+            turno: slug === profissional ? turnoAtual : undefined,
+          });
+          if (idServico && !opcoes.some((o) => o.profissional === slug && o.servico === idServico))
+            escolherServico(undefined);
+          etapas.advance();
+        }}
+      />
+    </StepCard>
+  );
+  const passoServico = (
+    <StepCard
+      {...etapas.card("service")}
+      title={t("booking.service")}
+      summary={servicoDefinido ? servico?.name : undefined}
+    >
+      <ServiceChoices
+        services={servicos}
+        selectedIndex={servico ? servicos.indexOf(servico) : -1}
+        view={expandida ? "grid" : "list"}
+        termsFor={(s) => termos(s.id)}
+        formatMoney={dinheiro}
+        suggested={sugerirServico}
+        onPick={(i) => {
+          const id = servicos[i].id;
+          if (id !== idServico) definirHora(undefined);
+          if (
+            porServico &&
+            escolhido &&
+            !opcoes.some((opcao) => opcao.profissional === escolhido.slug && opcao.servico === id)
+          ) {
+            escolherProfissional(null);
+          }
+          escolherServico(id);
+          etapas.advance();
+        }}
+      />
+    </StepCard>
+  );
   const passos = (
     <div ref={etapas.groupRef} className="space-y-3">
       {!opcoes.length ? (
@@ -411,58 +481,9 @@ function AgendaDaLoja({
               seed={direto}
             />
           )}
-          {!direto && (
-            <StepCard
-              {...etapas.card("staff")}
-              title={t("booking.staff")}
-              summary={equipeDefinida ? membro?.display_name : undefined}
-            >
-              <StaffChoices
-                choices={membros}
-                selectedIndex={indiceMembro}
-                view="grid"
-                anyOption={false}
-                anyActive={false}
-                favoriteId={null}
-                suggested={Boolean(turnoAtual)}
-                onPick={(i) => {
-                  const slug = equipe[i].profissional;
-                  if (slug !== escolhido?.slug) definirHora(undefined);
-                  escolherProfissional({
-                    slug,
-                    turno: slug === profissional ? turnoAtual : undefined,
-                  });
-                  if (
-                    idServico &&
-                    !opcoes.some((o) => o.profissional === slug && o.servico === idServico)
-                  )
-                    escolherServico(undefined);
-                  etapas.advance();
-                }}
-              />
-            </StepCard>
-          )}
-
-          <StepCard
-            {...etapas.card("service")}
-            title={t("booking.service")}
-            summary={servicoDefinido ? servico?.name : undefined}
-          >
-            <ServiceChoices
-              services={servicos}
-              selectedIndex={servico ? servicos.indexOf(servico) : -1}
-              view={expandida ? "grid" : "list"}
-              termsFor={(s) => termos(s.id)}
-              formatMoney={dinheiro}
-              suggested={sugerirServico}
-              onPick={(i) => {
-                const id = servicos[i].id;
-                if (id !== idServico) definirHora(undefined);
-                escolherServico(id);
-                etapas.advance();
-              }}
-            />
-          </StepCard>
+          {porServico && passoServico}
+          {!direto && passoEquipe}
+          {!porServico && passoServico}
 
           <StepCard {...etapas.card("when")} title={t("booking.step.when")} summary={quando}>
             <BookingDateChoices
@@ -519,6 +540,7 @@ function AgendaDaLoja({
                   staffName: escolha.pessoa,
                   staffId: profissional,
                   staffPhoto: escolha.foto,
+                  showStaffAvatar: !direto,
                 }}
                 now={new Date()}
                 timeZone={fuso}

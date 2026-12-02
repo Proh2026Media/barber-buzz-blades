@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe";
 import { DEVICE_MIN } from "@/lib/device";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
+import { useCatalogoAgendaPublica } from "@/features/customer/booking/catalogo-publico";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
 import { focarAgendaNaPagina, focarNaAgenda } from "@/features/customer/booking/foco";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
@@ -71,6 +72,7 @@ import {
   openStateAt,
   parseLandingData,
   sortStaffByAvailability,
+  servicosAgendaveisDaVitrine,
   whatsappUrl,
   type LandingData,
 } from "./shop-landing";
@@ -284,7 +286,8 @@ export function ShopLandingView({
     acionadorAgenda.current = acionador;
     setVendoVitrine(false);
     setAberturaAgenda((atual) => {
-      if (escolha.barber) return { ...escolha, versao: (atual?.versao ?? 0) + 1 };
+      if (escolha.barber || escolha.service)
+        return { ...escolha, versao: (atual?.versao ?? 0) + 1 };
       return atual ?? { versao: 0 };
     });
     if (vagasAbertas) {
@@ -360,6 +363,15 @@ export function ShopLandingView({
   const showStaff = landing.enabled && landing.show_staff && data.staff.length > 0;
   const showToday = showStaff && landing.show_today;
   const showServices = landing.enabled && landing.show_services && data.services.length > 0;
+  const catalogoPublico = useCatalogoAgendaPublica(
+    hostDaLoja ?? "",
+    shop.slug,
+    agendaNaVitrine && showToday && showServices,
+  );
+  const servicosAgendaveis = useMemo(
+    () => servicosAgendaveisDaVitrine(shop.id, data.services, catalogoPublico.data),
+    [shop.id, data.services, catalogoPublico.data],
+  );
   const showHours = landing.enabled && landing.show_hours && data.hours.length > 0;
   const gradeEquipe = useRef<HTMLUListElement>(null);
   const gradeServicos = useRef<HTMLUListElement>(null);
@@ -861,13 +873,21 @@ export function ShopLandingView({
                     "tablet:grid-cols-2 tablet:gap-3 lg:grid-cols-1 lg:gap-2 pc:grid-cols-2 pc:gap-3",
                 )}
               >
-                {data.services.map((service) => (
-                  <ServiceRow
-                    key={service.name}
-                    service={service}
-                    price={money(service.price_cents)}
-                  />
-                ))}
+                {data.services.map((service, index) => {
+                  const id = servicosAgendaveis.get(service);
+                  return (
+                    <ServiceRow
+                      key={service.id ?? id ?? `${service.name}-${index}`}
+                      service={service}
+                      price={money(service.price_cents)}
+                      onStart={
+                        agendarAqui && id
+                          ? (acionador) => agendarAqui({ service: id }, acionador)
+                          : undefined
+                      }
+                    />
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -882,6 +902,7 @@ export function ShopLandingView({
                 lojaId={shop.id}
                 equipe
                 barber={aberturaAgenda.barber}
+                service={aberturaAgenda.service}
                 day={aberturaAgenda.day}
                 time={aberturaAgenda.time}
               />

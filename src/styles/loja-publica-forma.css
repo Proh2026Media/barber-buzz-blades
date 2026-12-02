@@ -507,6 +507,7 @@
 }
 .cartao-catalogo > .conteudo-servico,
 .previa-servico,
+.booking-equipe-publica .cartao-catalogo,
 .arena-workspace .cartao-catalogo,
 .agenda-na-pagina button.cartao-catalogo {
   padding: var(--recuo-catalogo);
@@ -556,47 +557,36 @@
   display: none;
 }
 .perfil-faixa {
-  --lado-retrato: clamp(7.25rem, 32vw, 10.5rem);
+  --lado-retrato: clamp(3.75rem, 14vw, 5rem);
+  --recuo-retrato: 0.75rem;
   display: grid;
-  grid-template-columns: min(36%, var(--lado-retrato)) minmax(0, 1fr);
+  grid-template-columns: var(--lado-retrato) minmax(0, 1fr);
   align-items: center;
-  overflow: hidden;
+  gap: 0.75rem;
+  padding: var(--recuo-retrato);
+  border: 1px solid var(--border);
   border-radius: var(--panel-radius);
-  background: var(--au-grafite);
-  color: var(--au-papel);
+  background: var(--card);
+  color: var(--card-foreground);
 }
-.perfil-faixa > img {
+.perfil-faixa > :is(img, .retrato-profissional) {
   display: block;
   inline-size: 100%;
   aspect-ratio: 1;
-  object-fit: contain;
-  object-position: left center;
-  mask-image: linear-gradient(to right, black 76%, transparent);
+  overflow: hidden;
+  border-radius: max(var(--detail-radius), calc(var(--panel-radius) - var(--recuo-retrato) - 1px));
+}
+.perfil-faixa > img {
+  object-fit: cover;
 }
 .perfil-faixa .shop-hero-title {
-  min-inline-size: 0;
   max-inline-size: none;
   margin: 0;
-  padding: 0.875rem clamp(0.5rem, 5vw, 1.75rem);
   color: inherit;
-  font-size: clamp(1.75rem, 1.45rem + 2.5vw, 3.45rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  text-align: end;
-}
-@media (min-width: 1024px) {
-  .perfil-faixa {
-    --lado-retrato: 11rem;
-    max-inline-size: 44rem;
-  }
-}
-.perfil-faixa:has(.retrato-profissional) {
-  --lado-retrato: 5rem;
-  min-block-size: min(5rem, 24vw);
-}
-.perfil-faixa > .retrato-profissional {
-  inline-size: min(4rem, 80%);
-  aspect-ratio: 1;
+  font-size: clamp(1.25rem, 1.12rem + 1.2vw, 2rem);
+  line-height: 1.14;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 .perfil-faixa > .retrato-profissional > :first-child {
   inline-size: 100%;
@@ -637,6 +627,15 @@
   max-inline-size: none;
 }
 @media (min-width: 768px) {
+  .booking-equipe-publica {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+
+  .booking-equipe-publica > button:only-child {
+    max-inline-size: 32rem;
+  }
+
   .agenda-na-pagina .booking-step .grade-servicos {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }

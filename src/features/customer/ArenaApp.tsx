@@ -3747,6 +3747,7 @@ function ArenaApp({
                             : (selectedStaff?.display_name ?? t("booking.staff")),
                           staffId: selectedStaff?.id,
                           staffPhoto: anyAvailable ? null : selectedStaff?.avatar_url,
+                          showStaffAvatar: !profissionalFixo,
                           anyStaff: anyAvailable,
                         }}
                         now={bookingNow}

@@ -4988,6 +4988,7 @@ export const ptPT: Record<MessageKey, string> = {
   "shopLanding.slotsOf": "Horários livres com {name}",
   "shopLanding.staffTitle": "A nossa equipa",
   "shopLanding.backToShowcase": "Voltar à página da barbearia",
+  "shopLanding.selectService": "Selecionar {name} para marcar",
   "shopLanding.selectStaff": "Selecionar {name} para marcar",
   "shopLanding.bookCta": "Marcar horário",
   "shopLanding.todayCard": "Hoje",

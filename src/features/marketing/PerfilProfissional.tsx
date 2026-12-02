@@ -138,15 +138,17 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
                 seed={profissional.slug}
               />
             )}
-            <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
-              {profissional.nome}
-            </h1>
+            <div className="min-w-0 space-y-1">
+              <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
+                {profissional.nome}
+              </h1>
+              {profissional.bio && (
+                <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">
+                  {profissional.bio}
+                </p>
+              )}
+            </div>
           </div>
-          {profissional.bio && (
-            <p className="mt-1.5 max-w-prose whitespace-pre-line break-words leading-relaxed">
-              {profissional.bio}
-            </p>
-          )}
         </div>
       </CabecalhoVitrine>
 
