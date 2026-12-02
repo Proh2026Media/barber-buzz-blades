@@ -607,7 +607,7 @@ export function ServiceRow({
   );
 }
 
-/** Dias à esquerda, horário à direita e destaque para a linha que inclui hoje. */
+/** Cada pílula contém os dias e o expediente em comum. */
 export function WeekHours({
   groups,
   todayWeekday,
@@ -619,14 +619,18 @@ export function WeekHours({
 }) {
   const { t, intlLocale } = useI18n();
   const list = new Intl.ListFormat(intlLocale);
+  const nomeCompacto = (dia: number) => dayName(dia).replace(/-feira$/, "");
   return (
-    <ul className="public-week divide-y divide-border/70">
+    <ul
+      role="list"
+      className="public-week flex flex-wrap items-start gap-2 px-3 pb-3 sm:px-4 sm:pb-4"
+    >
       {groups.map((group) => {
         const isToday = group.days.includes(todayWeekday);
         const names = weekDayRanges(group.days).map(([from, to]) =>
           from === to
-            ? dayName(from)
-            : t("shopLanding.dayRange", { from: dayName(from), to: dayName(to) }),
+            ? nomeCompacto(from)
+            : t("shopLanding.dayRange", { from: nomeCompacto(from), to: nomeCompacto(to) }),
         );
         const label = list.format(names);
         return (
@@ -634,23 +638,24 @@ export function WeekHours({
             key={group.days.join("-")}
             aria-current={isToday ? "date" : undefined}
             className={cn(
-              "grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 text-sm sm:px-4",
-              isToday && "bg-muted",
+              "shop-badge inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 border px-2.5 py-2 text-[13px] leading-snug sm:gap-x-2 sm:px-3 sm:text-sm",
+              isToday
+                ? "tone-highlight border-[color:var(--tone-border)] bg-[color:var(--tone-soft)]"
+                : "border-border",
+              !isToday && group.is_open && "bg-muted/60",
+              !group.is_open && "text-muted-foreground",
             )}
           >
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {label.charAt(0).toLocaleUpperCase(intlLocale) + label.slice(1)}
+            {!group.is_open && <Moon className="size-4 shrink-0" aria-hidden />}
+            {isToday && (
+              <span className="shop-badge bg-card px-2 py-0.5 text-xs font-semibold capitalize text-[color:var(--tone-ink)]">
+                {t("shopLanding.today")}
               </span>
-              {isToday && (
-                <span className="shop-badge bg-card px-2 py-0.5 text-xs font-semibold capitalize text-foreground">
-                  {t("shopLanding.today")}
-                </span>
-              )}
+            )}
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+              {label.charAt(0).toLocaleUpperCase(intlLocale) + label.slice(1)}
             </span>
-            <span
-              className={cn("text-end tabular-nums", !group.is_open && "text-muted-foreground")}
-            >
+            <span className="whitespace-nowrap font-bold tabular-nums">
               {group.is_open
                 ? t("shopLanding.hoursRange", {
                     from: formatClock(group.opens_at, intlLocale),

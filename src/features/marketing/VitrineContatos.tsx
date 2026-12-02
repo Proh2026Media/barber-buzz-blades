@@ -116,7 +116,7 @@ export function VitrineContatos({
         >
           <h2
             id={id + "-titulo-horarios"}
-            className="shop-section-title border-b border-border px-3 py-3 text-base sm:px-4"
+            className="shop-section-title px-3 pb-2 pt-3 text-base sm:px-4 sm:pt-4"
           >
             {t("shopLanding.hoursTitle")}
           </h2>
