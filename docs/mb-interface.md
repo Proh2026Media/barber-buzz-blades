@@ -520,6 +520,7 @@ Aplicar este perfil às telas do Barba & Cabelo. Preservar as decisões dos anex
 - Manter uma experiência moderna de aplicativo de barbearia, com identidade masculina e madura, navegação simples e hierarquia clara.
 - Usar Inter em textos, campos, controles e botões do sistema.
 - Permitir a fonte de marca escolhida ou enviada pela barbearia somente no nome do cabeçalho e, quando configurado, em títulos de seções e nomes de serviços.
+- Nos cabeçalhos das barbearias, agrupar a logo ou o selo à esquerda e o nome à direita em todas as larguras. Quando o nome precisar de mais linhas, alinhar cada linha à primeira letra do nome.
 - Não aplicar fonte decorativa à interface inteira nem usá-la em instruções, preços, formulários e controles que dependem de leitura rápida.
 - Preservar hierarquia de tamanhos, pesos, espaçamento, cores, sombras e estados entre páginas. Reutilizar os tokens existentes.
 - Não transformar “moderno” em excesso de efeitos, baixa legibilidade, textos pequenos, elementos sem rótulo ou aparência infantil.

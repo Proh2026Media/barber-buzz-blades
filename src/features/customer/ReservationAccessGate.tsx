@@ -289,7 +289,7 @@ export function ReservationAccessGate({
           )}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-base font-bold">{shopName}</p>
+          <p className="nome-da-barbearia text-base font-bold">{shopName}</p>
           <h2 className="text-sm text-muted-foreground">{t("gate.title")}</h2>
         </div>
       </header>

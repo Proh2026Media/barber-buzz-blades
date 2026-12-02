@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 01/12/2026.** Nome e logo da loja lado a lado na vitrine. Nomes longos usam o espaço à direita da logo nos diferentes tamanhos de tela.
+
 **Feito em 01/12/2026.** A abertura pelo ícone da loja e pelo navegador mostra a mesma vitrine, inclusive com sessão ativa. A regra cobre ícones novos e o endereço salvo por instalações anteriores. Uma falha de importação na abertura da vitrine aciona a recuperação dos arquivos públicos da tela.
 
 **Feito em 01/12/2026.** A equipe aparece em duas colunas no celular. Cada cartão traz foto, nome, disponibilidade e agendamento. Os horários abrem pela disponibilidade, e os serviços ficam no catálogo da loja e no perfil individual.

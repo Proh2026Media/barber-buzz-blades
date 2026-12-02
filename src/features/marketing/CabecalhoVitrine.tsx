@@ -31,7 +31,7 @@ export function CabecalhoVitrine({
           amplo && "lg:max-w-6xl",
         )}
       >
-        <div className="flex min-w-0 items-center gap-3">{identidade}</div>
+        {identidade}
         {mostrarControles && (
           <div className="flex shrink-0 items-center gap-2">
             <LanguageSwitcher showCode buttonClassName="app-icon-button hero-icon-button" />

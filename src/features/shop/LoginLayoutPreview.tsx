@@ -31,14 +31,18 @@ export function LoginLayoutPreview({
     >
       <img src={imageUrl || DEFAULT_LOGIN_IMAGE} alt="" className="login-model-preview-photo" />
       <div className="login-model-preview-shade" />
-      <div className="login-model-preview-brand">
+      <div className="login-model-preview-brand marca-da-barbearia">
         <span
           className="login-model-preview-logo quadro-logo-loja size-6"
           style={{ backgroundColor: logoBackgroundColor || "rgba(255,255,255,.92)" }}
         >
-          {logoUrl ? <img src={logoUrl} alt="" /> : <SeloBarbearia tema={tema} lojaId={lojaId} nome={shopName} tamanho={24} />}
+          {logoUrl ? (
+            <img src={logoUrl} alt="" />
+          ) : (
+            <SeloBarbearia tema={tema} lojaId={lojaId} nome={shopName} tamanho={24} />
+          )}
         </span>
-        <span>{shopName}</span>
+        <span className="nome-da-barbearia">{shopName}</span>
       </div>
       <div className="login-model-preview-form">
         {/* Os blocos do /auth atual, em miniatura: título, campos, Entrar e Google. */}

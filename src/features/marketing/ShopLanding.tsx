@@ -429,12 +429,6 @@ export function ShopLandingView({
     shop.header_font_style,
     shop.corner_style,
   );
-  const brandFont: CSSProperties = {
-    fontFamily: "var(--brand-font)",
-    fontWeight: "var(--brand-header-font-weight)" as CSSProperties["fontWeight"],
-    fontStyle: "var(--brand-header-font-style)",
-  };
-
   const statusBadge = (
     <StatusBadge
       className="shop-badge"
@@ -501,36 +495,31 @@ export function ShopLandingView({
         amplo={wide}
         mostrarControles={!preview}
         identidade={
-          shop.logo_url ? (
+          <div className="marca-da-barbearia marca-vitrine">
             <span
               className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]"
               style={{ backgroundColor: shop.logo_background_color ?? undefined }}
             >
-              <img
-                src={enderecoPublicoDaLogo(shop.logo_url)}
-                alt={t("shopLanding.logoAlt", { name })}
-              />
+              {shop.logo_url ? (
+                <img src={enderecoPublicoDaLogo(shop.logo_url)} alt="" />
+              ) : (
+                <SeloBarbearia lojaId={shop.id} tema={shop} nome={name} tamanho={48} />
+              )}
             </span>
-          ) : (
-            <span className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]">
-              <SeloBarbearia lojaId={shop.id} tema={shop} nome={name} tamanho={48} />
-            </span>
-          )
+            <h1 className="nome-da-barbearia shop-hero-title">{name}</h1>
+          </div>
         }
       >
         <div
           className={cn(
-            "shop-hero-body mx-auto max-w-3xl px-4 pb-6 pt-8",
+            "shop-hero-body mx-auto max-w-3xl px-4 pb-6 pt-5",
             // A partir de 768 px (tablet) a capa fica em duas colunas: texto | cartão "Hoje".
             wide &&
-              "tablet:grid tablet:grid-cols-[minmax(0,1fr)_22rem] tablet:items-end tablet:gap-8 tablet:pb-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10",
+              "tablet:grid tablet:grid-cols-[minmax(0,1fr)_22rem] tablet:items-start tablet:gap-8 tablet:pb-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10",
           )}
         >
           <div className="min-w-0 space-y-4">
-            <h1 className="shop-hero-title" style={brandFont}>
-              {name}
-            </h1>
-            <p className="max-w-xl text-lg leading-snug">{headline}</p>
+            <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>
             {showHours ? (
               <button
                 type="button"

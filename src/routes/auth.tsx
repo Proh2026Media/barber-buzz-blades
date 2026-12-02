@@ -1973,10 +1973,7 @@ function AuthPage() {
                       style={{ backgroundColor: brand.logoBackgroundColor ?? undefined }}
                     >
                       {brand.logoUrl ? (
-                        <img
-                          src={brand.logoUrl}
-                          alt={t("auth.logoAlt", { name: brand.displayName })}
-                        />
+                        <img src={brand.logoUrl} alt="" />
                       ) : (
                         <SeloBarbearia
                           lojaId={brand.shopId}

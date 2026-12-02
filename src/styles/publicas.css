@@ -283,7 +283,12 @@
       height: var(--app-safe-top);
       z-index: 25;
       pointer-events: none;
-      background: linear-gradient(to bottom, rgb(0 0 0 / 58%) 0%, rgb(0 0 0 / 54%) 60%, transparent);
+      background: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 58%) 0%,
+        rgb(0 0 0 / 54%) 60%,
+        transparent
+      );
     }
   }
 }
@@ -327,16 +332,44 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-/* No celular o nome começa abaixo do quarto de círculo: nunca texto sobre a forma. */
+.marca-vitrine {
+  max-inline-size: 53%;
+}
+.marca-vitrine .shop-hero-title {
+  max-inline-size: 28ch;
+  font-family: var(--brand-font, var(--font-sans));
+  font-weight: var(--brand-header-font-weight, 700);
+  font-style: var(--brand-header-font-style, normal);
+  font-size: clamp(1.5rem, 1rem + 1.8vw, 3rem);
+  line-height: 1.1;
+  text-wrap: wrap;
+}
 @media (max-width: 767px) {
-  .shop-hero-body {
-    padding-top: 3.25rem;
+  /* Reserva a direita para a foto e os controles sem passar texto por cima da capa. */
+  .shop-hero:has(.marca-vitrine) .shop-hero-quarter {
+    width: min(32%, 10rem);
   }
-  .shop-hero-with-photo .shop-hero-body {
-    padding-top: 6.5rem;
+  .marca-vitrine {
+    max-inline-size: 66%;
   }
-  .shop-hero-title {
-    max-width: 100%;
+  .shop-hero-chamada {
+    max-inline-size: 68%;
+  }
+}
+@media (max-width: 379px) {
+  .shop-hero-topo,
+  .shop-hero-topo .marca-da-barbearia {
+    gap: 0.5rem;
+  }
+  .shop-hero-topo .hero-icon-button > span[aria-hidden="true"] {
+    display: none;
+  }
+  .marca-vitrine .shop-hero-logo {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+  .marca-vitrine .shop-hero-title {
+    font-size: 1.25rem;
   }
 }
 .shop-hero-logo {

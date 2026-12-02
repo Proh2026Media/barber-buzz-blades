@@ -2058,6 +2058,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                         lojaId={shop.id}
                         tema={settings}
                         nome={settings?.display_name || shop.name}
+                        className="shrink-0"
                         tamanho={32}
                       />
                     ))}

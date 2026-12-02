@@ -35,15 +35,6 @@
     padding-top: 0.75rem;
     padding-inline: 1rem;
   }
-  /* A logo ocupa a faixa de conteúdo, sem crescer junto com a área da câmera. */
-  .arena-workspace .brand-header-logo-wrap {
-    top: var(--app-safe-top);
-    left: var(--app-safe-left);
-  }
-  .arena-workspace.brand-chrome-floating .brand-header-logo-wrap {
-    top: 0;
-    left: 0;
-  }
   .arena-workspace > main {
     padding-left: max(var(--app-screen-gutter, 1rem), var(--app-safe-left));
     padding-right: max(1rem, var(--app-safe-right));
@@ -157,9 +148,6 @@
     }
     :is(.customer-workspace, .shop-workspace):not(.brand-chrome-floating) > header {
       padding-top: calc(var(--app-safe-top) + var(--recuo-status-ios) + 0.75rem);
-    }
-    :is(.customer-workspace, .shop-workspace):not(.brand-chrome-floating) .brand-header-logo-wrap {
-      top: calc(var(--app-safe-top) + min(30px, var(--app-safe-top)));
     }
     :is(.customer-workspace, .shop-workspace).brand-chrome-floating > header {
       margin-top: calc(var(--app-safe-top) + var(--recuo-status-ios) + 0.5rem);

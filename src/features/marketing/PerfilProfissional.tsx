@@ -84,7 +84,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         identidade={
           <Link
             to="/"
-            className="shop-hero-focus inline-flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--control-radius)]"
+            className="marca-da-barbearia shop-hero-focus min-h-11 rounded-[var(--control-radius)]"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden />
             <span
@@ -102,9 +102,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
                 />
               )}
             </span>
-            <span className="brand-header-title min-w-0 leading-tight [overflow-wrap:anywhere]">
-              {loja.nome}
-            </span>
+            <span className="nome-da-barbearia brand-header-title leading-tight">{loja.nome}</span>
           </Link>
         }
       >

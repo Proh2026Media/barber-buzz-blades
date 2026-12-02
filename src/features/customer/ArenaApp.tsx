@@ -3149,7 +3149,7 @@ function ArenaApp({
       </svg>
       {/* Header */}
       <header className="workspace-header-grid brand-header sticky top-0 z-30 bg-card border-b border-border/50 p-4 flex items-center justify-between gap-2 max-[359px]:gap-1 max-[359px]:px-3">
-        <div className="flex min-w-0 flex-1 items-center pl-[4.5rem]">
+        <div className="marca-da-barbearia flex-1">
           {shopSettings.logo_url ? (
             <span
               className="brand-header-logo-wrap quadro-logo-loja"
@@ -3159,12 +3159,7 @@ function ArenaApp({
                   : undefined
               }
             >
-              <img
-                src={enderecoPublicoDaLogo(shopSettings.logo_url)}
-                alt={t("cust.logoAlt", {
-                  name: shopSettings.display_name?.trim() || shopName || t("cust.shopFallback"),
-                })}
-              />
+              <img src={enderecoPublicoDaLogo(shopSettings.logo_url)} alt="" />
             </span>
           ) : (
             <span
@@ -3183,20 +3178,9 @@ function ArenaApp({
               />
             </span>
           )}
-          {/* Container: as linhas do nome e o slogan dependem do espaço que sobra ao lado dos
-              botões, não da largura da tela. Com pouco espaço (celular de 320 px), o nome
-              diminui e usa duas linhas, para continuar legível ("onde estou"); só num espaço
-              mínimo vira uma linha com reticências. */}
           <div className="@container flex min-w-0 flex-1 flex-col justify-center">
-            {/* Com 2 ou mais barbearias o nome vira seletor de loja (com as reservas de cada). */}
-            <h1 className="min-w-0">
-              <span
-                className={`brand-header-title break-normal hyphens-auto text-sm font-bold tracking-tight leading-tight @max-[3.5rem]:text-xs @max-[3.5rem]:break-words @max-[2.25rem]:block @max-[2.25rem]:text-ellipsis @max-[2.25rem]:whitespace-nowrap ${
-                  showTagline ? "line-clamp-2 @min-[5.5rem]:line-clamp-1" : "line-clamp-2"
-                }`}
-              >
-                {shopSettings.display_name?.trim() || shopName || t("cust.shopFallback")}
-              </span>
+            <h1 className="nome-da-barbearia brand-header-title text-sm font-bold leading-tight tracking-tight">
+              {shopSettings.display_name?.trim() || shopName || t("cust.shopFallback")}
             </h1>
             {/* Onde estou "como quem": quem tem outro ambiente vê o selo "Cliente" no lugar do
                 slogan; conta só de cliente continua igual. */}

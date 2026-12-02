@@ -676,7 +676,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="brand-header-title truncate text-sm font-extrabold leading-tight">
+                <p className="nome-da-barbearia brand-header-title text-sm font-extrabold leading-tight">
                   {previewName}
                 </p>
                 <p className="truncate text-[11px] font-medium text-primary">
@@ -755,7 +755,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="brand-header-title block truncate text-sm font-extrabold leading-tight">
+              <span className="nome-da-barbearia brand-header-title block text-sm font-extrabold leading-tight">
                 {previewName}
               </span>
               <span className="block truncate text-[11px] font-medium text-primary">

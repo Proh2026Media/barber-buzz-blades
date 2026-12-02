@@ -89,14 +89,14 @@ export function ShopSwitcher({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const title = (
-    <span className="line-clamp-2 break-words text-lg leading-tight font-extrabold tracking-tight max-[379px]:text-base">
+    <span className="nome-da-barbearia block text-lg leading-tight font-extrabold tracking-tight max-[379px]:text-base">
       {name}
     </span>
   );
-  if (shops.length < 2) return <h1>{title}</h1>;
+  if (shops.length < 2) return <h1 className="min-w-0">{title}</h1>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <h1>
+      <h1 className="min-w-0">
         <PopoverTrigger asChild>
           <button
             type="button"

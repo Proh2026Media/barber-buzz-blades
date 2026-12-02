@@ -367,9 +367,7 @@ body:has(.acesso-loja) {
 }
 .acesso-marca-nome {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-family: var(--brand-font, var(--font-sans));
   font-weight: var(--brand-header-font-weight, 700);
   font-style: var(--brand-header-font-style, normal);
@@ -410,7 +408,7 @@ body:has(.acesso-loja) {
 
 /* Entrar | Cadastrar: a seleção acompanha o canto do trilho. */
 .acesso-abas {
-  --recuo-aba-acesso: .25rem;
+  --recuo-aba-acesso: 0.25rem;
   --borda-aba-acesso: 0px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -426,7 +424,10 @@ body:has(.acesso-loja) {
 .acesso-aba {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border-radius: max(var(--detail-radius), calc(var(--ac-raio-campo) - var(--recuo-aba-acesso) - var(--borda-aba-acesso)));
+  border-radius: max(
+    var(--detail-radius),
+    calc(var(--ac-raio-campo) - var(--recuo-aba-acesso) - var(--borda-aba-acesso))
+  );
   font-size: 1rem;
   font-weight: 600;
   color: var(--ac-texto);
@@ -1413,14 +1414,15 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
   position: relative;
   height: 5.5rem;
   margin-bottom: 1rem;
-  border-radius: max(var(--detail-radius), calc(var(--ac-raio-cartao) - .625rem));
+  border-radius: max(var(--detail-radius), calc(var(--ac-raio-cartao) - 0.625rem));
   background: var(--ac-chao);
 }
 .cad-previa-capa span {
   position: absolute;
   inset: 0 0 0 auto;
   width: 58%;
-  border-radius: 0 max(var(--detail-radius), calc(var(--ac-raio-cartao) - .625rem)) max(var(--detail-radius), calc(var(--ac-raio-cartao) - .625rem)) 100%;
+  border-radius: 0 max(var(--detail-radius), calc(var(--ac-raio-cartao) - 0.625rem))
+    max(var(--detail-radius), calc(var(--ac-raio-cartao) - 0.625rem)) 100%;
   background: var(--ac-forma);
 }
 .cad-previa-capa em {

@@ -89,22 +89,24 @@ export function LoginScreenPreview({
 
           {showPhotoCopy && (
             <section className="auth-photo-copy">
-              <div
-                className="auth-photo-copy-logo quadro-logo-loja size-11"
-                style={{ backgroundColor: logoBackgroundColor ?? "rgba(255,255,255,.92)" }}
-              >
-                {logoUrl ? (
-                  <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
-                ) : (
-                  <SeloBarbearia
-                    lojaId={lojaId}
-                    tema={{ primary_color: primaryColor, accent_color: accentColor }}
-                    nome={shopName}
-                    tamanho={44}
-                  />
-                )}
+              <div className="marca-da-barbearia">
+                <div
+                  className="auth-photo-copy-logo quadro-logo-loja size-11"
+                  style={{ backgroundColor: logoBackgroundColor ?? "rgba(255,255,255,.92)" }}
+                >
+                  {logoUrl ? (
+                    <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
+                  ) : (
+                    <SeloBarbearia
+                      lojaId={lojaId}
+                      tema={{ primary_color: primaryColor, accent_color: accentColor }}
+                      nome={shopName}
+                      tamanho={44}
+                    />
+                  )}
+                </div>
+                <p className="nome-da-barbearia auth-brand-name">{shopName}</p>
               </div>
-              <p className="auth-brand-name">{shopName}</p>
               <h2>{t("auth.hero.title")}</h2>
               <p>{t("auth.hero.text")}</p>
             </section>
@@ -113,7 +115,7 @@ export function LoginScreenPreview({
           <div className="auth-brand-panel mb-panel w-full max-w-md overflow-hidden border border-border/70 bg-card shadow-[0_24px_60px_color-mix(in_oklch,#1c1d19_14%,transparent)]">
             <div className="auth-brand-header px-6 pt-8 sm:px-8 sm:pt-10">
               {showPanelBrand && (
-                <div className="auth-brand-identity flex items-center gap-3 pb-4">
+                <div className="marca-da-barbearia auth-brand-identity pb-4">
                   <div
                     className="auth-brand-logo quadro-logo-loja size-11"
                     style={{
@@ -133,7 +135,7 @@ export function LoginScreenPreview({
                       />
                     )}
                   </div>
-                  <p className="auth-brand-name min-w-0 truncate text-sm font-bold">{shopName}</p>
+                  <p className="nome-da-barbearia auth-brand-name text-sm font-bold">{shopName}</p>
                 </div>
               )}
               {/* Igual ao /auth atual: só o título (sem sobretítulo nem subtítulo). */}

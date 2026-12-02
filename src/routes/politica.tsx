@@ -215,28 +215,32 @@ function PoliticaClube() {
         <LegalCourtesyNotice locale={locale} originalHref={originalHref} />
 
         <section className="space-y-3 text-center">
-          {logoUrl ? (
-            <span
-              className="quadro-logo-loja size-16 rounded-2xl border border-border"
-              style={{ background: logoBackground || "#f7f5f0" }}
-            >
-              <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
-            </span>
-          ) : (
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl border border-border bg-muted text-foreground">
-              {shopName ? (
-                <SeloBarbearia
-                  tema={state.status === "ready" ? state : null}
-                  lojaId={state.status === "ready" ? state.shopId : null}
-                  nome={shopName}
-                  tamanho={64}
-                />
-              ) : (
-                <Crown className="size-8" aria-hidden="true" />
-              )}
-            </div>
-          )}
-          {shopName && <p className="text-base font-bold">{shopName}</p>}
+          <div className="marca-da-barbearia justify-center">
+            {logoUrl ? (
+              <span
+                className="quadro-logo-loja size-16 rounded-2xl border border-border"
+                style={{ background: logoBackground || "#f7f5f0" }}
+              >
+                <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
+              </span>
+            ) : (
+              <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-border bg-muted text-foreground">
+                {shopName ? (
+                  <SeloBarbearia
+                    tema={state.status === "ready" ? state : null}
+                    lojaId={state.status === "ready" ? state.shopId : null}
+                    nome={shopName}
+                    tamanho={64}
+                  />
+                ) : (
+                  <Crown className="size-8" aria-hidden="true" />
+                )}
+              </div>
+            )}
+            {shopName && (
+              <p className="nome-da-barbearia text-left text-base font-bold">{shopName}</p>
+            )}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight">{t("legal.club.heroTitle")}</h1>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {program

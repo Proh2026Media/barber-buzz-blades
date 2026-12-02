@@ -248,7 +248,7 @@ function AgendaDaLoja({
         estilo={marca.header_font_style}
       />
       <header className="workspace-header-grid brand-header sticky top-0 z-30 bg-card border-b border-border/50 p-4 flex items-center justify-between gap-2">
-        <a href="/" className="flex min-w-0 flex-1 items-center pl-[4.5rem]">
+        <a href="/" className="marca-da-barbearia flex-1">
           <span
             className="brand-header-logo-wrap quadro-logo-loja"
             style={
@@ -264,7 +264,7 @@ function AgendaDaLoja({
             )}
           </span>
           <div className="@container flex min-w-0 flex-1 flex-col justify-center">
-            <h1 className="brand-header-title line-clamp-2 text-sm font-bold tracking-tight leading-tight">
+            <h1 className="nome-da-barbearia brand-header-title text-sm font-bold tracking-tight leading-tight">
               {marca.nome}
             </h1>
             {marca.tagline && (

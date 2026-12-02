@@ -1651,7 +1651,10 @@ body [data-sonner-toaster] [data-sonner-toast] [data-description] {
   padding: var(--preview-nav-padding);
 }
 .brand-preview .brand-preview-footer > span {
-  border-radius: max(var(--detail-radius), calc(var(--panel-radius) - var(--preview-nav-padding) - 1px));
+  border-radius: max(
+    var(--detail-radius),
+    calc(var(--panel-radius) - var(--preview-nav-padding) - 1px)
+  );
 }
 .brand-preview.brand-chrome-floating .brand-preview-footer {
   margin-bottom: var(--app-chrome-inset);
@@ -1887,7 +1890,10 @@ body:has(.arena-workspace) :is(input, textarea, select):focus-visible {
   gap: 0.3rem;
   --nav-padding: 7px;
   --nav-border: 1px;
-  --nav-inner-radius: max(var(--detail-radius), calc(var(--panel-radius) - var(--nav-padding) - var(--nav-border)));
+  --nav-inner-radius: max(
+    var(--detail-radius),
+    calc(var(--panel-radius) - var(--nav-padding) - var(--nav-border))
+  );
   padding: var(--nav-padding) !important;
   border: var(--nav-border) solid var(--border-subtle) !important;
   border-radius: var(--panel-radius) !important;
@@ -2653,15 +2659,23 @@ body:has(:is(.arena-workspace, .brand-page)[class*="brand-corners-"])
   }
 }
 
-/* Logo da barbearia no cabeçalho: quadrado encostado à esquerda, cantos conforme a marca. */
+/* O nome pode ocupar mais de uma linha sempre à direita da logo ou do selo da loja. */
+.marca-da-barbearia {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-inline-size: 0;
+}
+.nome-da-barbearia {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .brand-header-logo-wrap {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  aspect-ratio: 1;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
   overflow: hidden;
-  border-radius: 0 var(--control-radius) var(--control-radius) 0;
+  border-radius: var(--control-radius);
 }
 .brand-corners-square .brand-header-logo-wrap {
   border-radius: 0;
