@@ -22,10 +22,11 @@ const DAY_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TIME_KEY = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Abas que podem vir no endereço (com os apelidos em português do link). */
-function initialTabFor(tab: string | undefined, hasSlot: boolean) {
+function initialTabFor(tab: string | undefined, hasBooking: boolean) {
+  if (tab === "inicio" || tab === "dashboard") return "dashboard";
   if (tab === "reservas") return "reservas";
   if (tab === "conta" || tab === "perfil") return "perfil";
-  if (tab === "agendar" || tab === "agenda" || hasSlot) return "agenda";
+  if (tab === "agendar" || tab === "agenda" || hasBooking) return "agenda";
   return undefined;
 }
 
@@ -39,6 +40,10 @@ export const Route = createFileRoute("/app")({
       ? { turno: search.turno }
       : {}),
     barber: typeof search.barber === "string" ? search.barber : undefined,
+    // Pré-escolha da vitrine. Links pessoais existentes continuam com o profissional fixo.
+    ...(search.equipe === "1" || search.equipe === true || search.equipe === "true"
+      ? { equipe: true as const }
+      : {}),
     shop: typeof search.shop === "string" ? search.shop : undefined,
     join: search.join === "1" || search.join === true || search.join === "true" ? true : undefined,
     tab: typeof search.tab === "string" ? search.tab : undefined,
@@ -92,6 +97,7 @@ function AppRoute() {
         service={contexto?.service}
         turno={contexto?.turno}
         barber={contexto?.barber}
+        equipe={contexto?.equipe}
         day={contexto?.day}
         time={contexto?.time}
       />
@@ -107,6 +113,7 @@ function AppRoute() {
 function AppAutenticado() {
   const {
     barber,
+    equipe,
     shop,
     join,
     tab,
@@ -165,17 +172,20 @@ function AppAutenticado() {
       key={JSON.stringify([
         effectiveShop,
         daLoja && barber,
+        daLoja && equipe,
         daLoja && searchTurno,
         daLoja && service,
         daLoja && day,
         daLoja && time,
       ])}
-      directBarberSlug={daLoja && !searchTurno ? barber : undefined}
+      directBarberSlug={daLoja && !searchTurno && !equipe ? barber : undefined}
+      initialStaffSlug={daLoja && equipe && !searchTurno ? barber : undefined}
       escolhaPublica={daLoja && searchTurno && barber ? { barber, turno: searchTurno } : undefined}
       directShopSlug={effectiveShop}
       promptJoin={Boolean(join)}
-      initialTab={initialTabFor(tab, Boolean(day && time))}
+      initialTab={initialTabFor(tab, daLoja && Boolean(barber || service || day))}
       initialService={daLoja && emDominioDeLoja() ? service : undefined}
+      initialDay={daLoja ? day : undefined}
       initialSlot={daLoja && day && time ? { day, time } : undefined}
       focusWhatsapp={focus === "whatsapp"}
       focusGroup={focus === "grupo"}

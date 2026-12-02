@@ -54,10 +54,11 @@ const KNOWN_DESTINATIONS: Record<string, Record<string, Check>> = {
   "/app": {
     shop: REF,
     barber: REF,
+    equipe: oneOf("1", "true"),
     service: idLojaGerenciada,
     turno: idLojaGerenciada,
     join: oneOf("1", "true"),
-    tab: oneOf("reservas", "conta", "perfil", "agendar", "agenda"),
+    tab: oneOf("reservas", "conta", "perfil", "agendar", "agenda", "inicio", "dashboard"),
     reserva: TOKEN,
     day: DAY,
     time: TIME,

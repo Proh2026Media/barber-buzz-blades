@@ -305,6 +305,8 @@ test("o retorno à agenda mantém o barbeiro do link e distingue a vez do rodíz
   assert.equal(sanitizeNext(pessoal), pessoal);
   assert.equal(sanitizeNext(pessoal + "&turno=" + turno), pessoal + "&turno=" + turno);
   assert.equal(sanitizeNext(pessoal + "&turno=invalido"), pessoal);
+  assert.equal(sanitizeNext(pessoal + "&equipe=1"), pessoal + "&equipe=1");
+  assert.equal(sanitizeNext(pessoal + "&equipe=false"), pessoal);
 });
 
 test("motivo da recusa no endereço: só os conhecidos", () => {

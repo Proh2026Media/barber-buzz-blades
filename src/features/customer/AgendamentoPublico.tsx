@@ -4,19 +4,18 @@ import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, CalendarDays, LogIn, Scissors, User } from "lucide-react";
+import { Calendar, LogIn } from "lucide-react";
 import { sanitizeNext } from "@/lib/auth/destination";
 import { Abertura } from "@/components/Abertura";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { EmptyState, Notice } from "@/components/visual";
 import { retomarAgendaPublica, type RetornoAgendaPublica } from "./booking/retorno-publico";
 import { WorkspaceFrame, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
-import { AppointmentTicket } from "./booking/ticket";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { BrandRootVariables } from "@/features/shop/BrandRootVariables";
 import { FontesDaPagina } from "@/features/shop/FontesDaPagina";
 import { supabase } from "@/integrations/supabase/client";
-import { useDevice, useViewportAtLeast } from "@/lib/device";
+import { useDevice } from "@/lib/device";
 import { useI18n } from "@/lib/i18n";
 import {
   formatShopDate,
@@ -27,14 +26,12 @@ import {
 import { brandCornerClass, brandFontScopeClass, brandVariables } from "@/lib/shop/branding";
 import {
   BookingDateChoices,
-  BookingSummaryBar,
-  ChangeButton,
+  BookingReview,
   ServiceChoices,
-  ServiceSummary,
   StaffChoices,
-  StaffSummary,
   StepCard,
   TimeGrid,
+  useBookingSteps,
 } from "./booking/BookingParts";
 
 type Contexto = {
@@ -42,6 +39,7 @@ type Contexto = {
   loja: string;
   service?: string;
   barber?: string;
+  equipe?: boolean;
   day?: string;
   time?: string;
 };
@@ -56,6 +54,7 @@ export function AgendamentoPublico(contexto: Contexto) {
     for (const chave of ["barber", "service", "day", "time", "turno"] as const) {
       if (contexto[chave]) parametros.set(chave, contexto[chave]);
     }
+    if (contexto.equipe) parametros.set("equipe", "1");
     const next = sanitizeNext("/app?" + parametros) ?? "/app?tab=agendar";
     return <Navigate to="/auth" replace search={{ shop: contexto.loja, next }} />;
   }
@@ -69,6 +68,7 @@ function AgendaDaLoja({
   service,
   turno,
   barber,
+  equipe: escolhaEditavel,
   day,
   time,
   catalogo,
@@ -76,9 +76,8 @@ function AgendaDaLoja({
   const { t, intlLocale } = useI18n();
   const navigate = useNavigate();
   const expandida = useDevice() !== "celular";
-  const resumoLateral = useViewportAtLeast(1024);
   const { marca, fuso } = catalogo;
-  const direto = turno ? undefined : barber;
+  const direto = turno || escolhaEditavel ? undefined : barber;
   const opcoes = useMemo(
     () => (direto ? catalogo.opcoes.filter((o) => o.profissional === direto) : catalogo.opcoes),
     [catalogo.opcoes, direto],
@@ -91,18 +90,24 @@ function AgendaDaLoja({
       opcoes,
     }),
   );
-  const [idServico, escolherServico] = useState(retorno ? retorno.servico : service);
   const [escolhido, escolherProfissional] = useState<RetornoAgendaPublica["profissional"]>(() => {
     if (retorno) return retorno.profissional;
     return barber && opcoes.some((o) => o.profissional === barber) ? { slug: barber, turno } : null;
   });
+  const [idServico, escolherServico] = useState(() => {
+    if (retorno) return retorno.servico;
+    const compativeis = opcoes.filter((o) => !barber || o.profissional === barber);
+    if (service) return compativeis.find((o) => o.servico === service)?.servico;
+    // A vitrine publica as vagas para o serviço mais curto do profissional escolhido.
+    if (escolhido && time) return compativeis.sort((a, b) => a.duracao - b.duracao)[0]?.servico;
+    return undefined;
+  });
   const diaInicial =
     retorno?.dia ?? (day && day >= catalogo.inicio && day <= catalogo.fim ? day : catalogo.inicio);
-  const horaInicial = retorno ? retorno.hora : diaInicial === day ? time : undefined;
   const [dia, definirDia] = useState(diaInicial);
-  const [hora, definirHora] = useState(horaInicial);
-  const [servicoAberto, abrirServico] = useState(!horaInicial);
-  const [equipeAberta, abrirEquipe] = useState(!horaInicial);
+  const [hora, definirHora] = useState(
+    retorno ? retorno.hora : diaInicial === day && idServico && escolhido ? time : undefined,
+  );
   const regras = useRegrasAgenda(marca.id, escolhido?.slug);
   const permite = regras.data?.manual === false;
   const vez = useVezAgenda(marca.id, idServico, dia, permite && !direto && !escolhido);
@@ -131,18 +136,13 @@ function AgendaDaLoja({
       ]),
     ).values(),
   );
-  // Um horário anunciado no perfil representa a duração mínima publicada daquele profissional.
-  const servicoDoHorario =
-    direto && time ? [...opcoesServico].sort((a, b) => a.duracao - b.duracao)[0]?.servico : null;
-  const servico = servicos.find(
-    (s) => s.id === (idServico ?? servicoDoHorario ?? regras.data?.servico),
-  );
+  const servico = servicos.find((s) => s.id === (idServico ?? regras.data?.servico));
   const escolha = opcoesServico.find(
     (o) => o.servico === servico?.id && o.profissional === profissional,
   );
-  const tocouServico = Boolean(idServico || servicoDoHorario);
-  const sugerirServico = Boolean(!tocouServico && servico && regras.data?.servico === servico.id);
-  const tocouEquipe = Boolean(escolhido);
+  const equipeDefinida = Boolean(profissional && escolhido);
+  const servicoDefinido = Boolean(servico && idServico && escolha);
+  const sugerirServico = Boolean(!idServico && servico && regras.data?.servico === servico.id);
   const datas = useMemo(() => {
     const dias: string[] = [];
     for (let d = catalogo.inicio; d <= catalogo.fim; d = shiftDateKey(d, 1)) dias.push(d);
@@ -154,7 +154,7 @@ function AgendaDaLoja({
   );
   const grade = useQuery({
     queryKey: ["horarios-publicos", host, servico?.id, profissional, dia],
-    enabled: Boolean(servico && profissional && dia),
+    enabled: equipeDefinida && servicoDefinido,
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
@@ -173,18 +173,23 @@ function AgendaDaLoja({
     () => (grade.data ?? []).map((h) => shopDateTime(dia, h, fuso)),
     [grade.data, dia, fuso],
   );
-  const conferindoRetorno = Boolean(retorno?.hora && !grade.isFetchedAfterMount);
-  const gradeConferida = grade.isSuccess && !conferindoRetorno;
+  const conferindoHorario = Boolean(hora && !grade.isFetchedAfterMount);
+  const gradeConferida = equipeDefinida && servicoDefinido && grade.isSuccess && !conferindoHorario;
   const posicao = gradeConferida ? grade.data.indexOf(hora ?? "") : -1;
   const horario = horarios[posicao];
-  const equipeDefinida = Boolean(profissional && (tocouEquipe || horario));
-  const servicoDefinido = Boolean(servico && (tocouServico || horario));
+  const etapas = useBookingSteps({
+    staff: equipeDefinida,
+    service: servicoDefinido,
+    when: Boolean(horario),
+    fixedStaff: Boolean(direto),
+  });
   const destino = new URLSearchParams({ tab: "agendar", shop: loja });
-  if (servico) destino.set("service", servico.id);
-  if (profissional) {
+  if (servicoDefinido && servico) destino.set("service", servico.id);
+  if (equipeDefinida && profissional) {
+    if (!direto && !turnoAtual) destino.set("equipe", "1");
     if (turnoAtual) destino.set("turno", turnoAtual);
     destino.set("barber", profissional);
-    destino.set("day", dia);
+    if (servicoDefinido) destino.set("day", dia);
     if (horario && hora) destino.set("time", hora);
   }
   const acesso = { shop: loja, next: "/app?" + destino };
@@ -226,6 +231,7 @@ function AgendaDaLoja({
     return { price_cents: opcao.preco, duration_minutes: opcao.duracao };
   }
   const indiceMembro = equipe.findIndex((o) => o.profissional === profissional);
+  const membro = membros[indiceMembro]?.member;
   const quando = horario
     ? formatShopDate(
         horario,
@@ -233,7 +239,7 @@ function AgendaDaLoja({
         { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
         intlLocale,
       )
-    : t("booking.chooseTime");
+    : undefined;
   return (
     <WorkspaceFrame
       className={`arena-workspace customer-workspace agenda-visitante bg-background text-foreground font-sans selection:bg-primary/20 ${brandFontScopeClass(marca.font_scope)} ${brandCornerClass(catalogo.cantos)} ${marca.floating_chrome ? "brand-chrome-floating" : ""}`}
@@ -283,7 +289,7 @@ function AgendaDaLoja({
         </div>
       </header>
       <main className="p-4 max-w-xl mx-auto customer-main-wide">
-        <div className="mb-panel space-y-5">
+        <div className="booking-flow space-y-4">
           <div className="workspace-section-title app-section-title">
             <WorkspaceHeading>
               <Calendar />
@@ -291,222 +297,138 @@ function AgendaDaLoja({
             </WorkspaceHeading>
           </div>
           {!opcoes.length ? (
-            <EmptyState variant="plain" title={t("booking.noServices")} />
+            <EmptyState
+              variant="plain"
+              title={t(direto ? "cust.staffLinkUnavailable" : "booking.noServices")}
+            />
           ) : (
-            <div className="customer-booking-layout grid grid-cols-[minmax(0,1fr)] items-start gap-4 tablet:gap-6 pc:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="booking-workspace-content min-w-0 space-y-4">
-                <div className="customer-booking-choices space-y-4 tablet:grid tablet:grid-cols-2 tablet:items-start tablet:gap-4 tablet:space-y-0">
-                  <StepCard
-                    id="booking-step-staff"
-                    index={1}
-                    title={t("booking.staff")}
-                    state={equipeDefinida ? "done" : "current"}
-                    aside={
-                      profissional && !direto && !expandida && !equipeAberta ? (
-                        <ChangeButton
-                          label={t("booking.changeStaff")}
-                          onClick={() => abrirEquipe(true)}
-                        />
-                      ) : null
-                    }
-                  >
-                    {indiceMembro >= 0 && (direto || (!expandida && !equipeAberta)) ? (
-                      <StaffSummary
-                        member={membros[indiceMembro].member}
-                        locked={Boolean(direto)}
-                      />
-                    ) : (
-                      <StaffChoices
-                        choices={membros}
-                        selectedIndex={indiceMembro}
-                        view={expandida ? "list" : "grid"}
-                        anyOption={false}
-                        anyActive={false}
-                        favoriteId={null}
-                        suggested={Boolean(turnoAtual)}
-                        onPick={(i) => {
-                          if (equipe[i].profissional !== profissional) definirHora(undefined);
-                          const slug = equipe[i].profissional;
-                          escolherProfissional({
-                            slug,
-                            turno: slug === profissional ? turnoAtual : undefined,
-                          });
-                          if (
-                            idServico &&
-                            !opcoes.some((o) => o.profissional === slug && o.servico === idServico)
-                          )
-                            escolherServico(undefined);
-                          abrirServico(true);
-                          abrirEquipe(false);
-                        }}
-                      />
-                    )}
-                  </StepCard>
-                  <StepCard
-                    id="booking-step-service"
-                    index={2}
-                    title={t("booking.service")}
-                    state={servicoDefinido ? "done" : equipeDefinida ? "current" : "upcoming"}
-                    aside={
-                      servico && !expandida && !servicoAberto ? (
-                        <ChangeButton
-                          label={t("booking.change")}
-                          onClick={() => abrirServico(true)}
-                        />
-                      ) : null
-                    }
-                  >
-                    {servico && !expandida && !servicoAberto ? (
-                      <ServiceSummary
-                        service={servico}
-                        terms={termos(servico.id)}
-                        formatMoney={dinheiro}
-                        suggested={sugerirServico}
-                      />
-                    ) : (
-                      <ServiceChoices
-                        services={servicos}
-                        selectedIndex={servico ? servicos.indexOf(servico) : -1}
-                        view="list"
-                        termsFor={(s) => termos(s.id)}
-                        formatMoney={dinheiro}
-                        suggested={sugerirServico}
-                        onPick={(i) => {
-                          const id = servicos[i].id;
-                          if (id !== servico?.id) definirHora(undefined);
-                          escolherServico(id);
-                          abrirServico(false);
-                        }}
-                      />
-                    )}
-                  </StepCard>
-                </div>
-                <StepCard
-                  id="booking-step-when"
-                  index={3}
-                  title={t("booking.step.when")}
-                  state={
-                    horario ? "done" : equipeDefinida && servicoDefinido ? "current" : "upcoming"
-                  }
+            <div className="space-y-3">
+              <StepCard
+                {...etapas.card("staff")}
+                title={t("booking.staff")}
+                summary={
+                  equipeDefinida && membro
+                    ? direto
+                      ? t("booking.directWith", { name: membro.display_name })
+                      : membro.display_name
+                    : null
+                }
+              >
+                <StaffChoices
+                  choices={membros}
+                  selectedIndex={indiceMembro}
+                  view="grid"
+                  anyOption={false}
+                  anyActive={false}
+                  favoriteId={null}
+                  suggested={Boolean(turnoAtual)}
+                  onPick={(i) => {
+                    const slug = equipe[i].profissional;
+                    if (slug !== escolhido?.slug) definirHora(undefined);
+                    escolherProfissional({
+                      slug,
+                      turno: slug === profissional ? turnoAtual : undefined,
+                    });
+                    if (
+                      idServico &&
+                      !opcoes.some((o) => o.profissional === slug && o.servico === idServico)
+                    )
+                      escolherServico(undefined);
+                    etapas.advance();
+                  }}
+                />
+              </StepCard>
+
+              <StepCard
+                {...etapas.card("service")}
+                title={t("booking.service")}
+                summary={servicoDefinido ? servico?.name : undefined}
+              >
+                <ServiceChoices
+                  services={servicos}
+                  selectedIndex={servico ? servicos.indexOf(servico) : -1}
+                  view={expandida ? "grid" : "list"}
+                  termsFor={(s) => termos(s.id)}
+                  formatMoney={dinheiro}
+                  suggested={sugerirServico}
+                  onPick={(i) => {
+                    const id = servicos[i].id;
+                    if (id !== idServico) definirHora(undefined);
+                    escolherServico(id);
+                    etapas.advance();
+                  }}
+                />
+              </StepCard>
+
+              <StepCard {...etapas.card("when")} title={t("booking.step.when")} summary={quando}>
+                <BookingDateChoices
+                  expandedBooking={expandida}
+                  bookingDayKeys={datas}
+                  selectedDay={dia}
+                  shopTimeZone={fuso}
+                  closedWeekdays={fechados}
+                  pickDay={(d) => {
+                    if (d !== dia) definirHora(undefined);
+                    definirDia(d);
+                  }}
                 >
-                  <BookingDateChoices
-                    expandedBooking={expandida}
-                    bookingDayKeys={datas}
-                    selectedDay={dia}
-                    shopTimeZone={fuso}
-                    closedWeekdays={fechados}
-                    pickDay={(d) => {
-                      if (d !== dia) definirHora(undefined);
-                      definirDia(d);
+                  <TimeGrid
+                    state={
+                      grade.isError || grade.isPaused
+                        ? "error"
+                        : grade.isPending || conferindoHorario
+                          ? "loading"
+                          : horarios.length
+                            ? "ready"
+                            : "empty"
+                    }
+                    notice={
+                      gradeConferida && hora && !horario ? (
+                        <Notice tone="warning" title={t("booking.slotGoneAny", { time: hora })} />
+                      ) : null
+                    }
+                    onRetry={() => void grade.refetch()}
+                    slots={horarios}
+                    selectedIso={horario?.toISOString() ?? null}
+                    onSelect={(iso) => {
+                      definirHora(grade.data?.[horarios.findIndex((h) => h.toISOString() === iso)]);
+                      etapas.advance();
                     }}
-                  >
-                    <TimeGrid
-                      state={
-                        !servico || !profissional
-                          ? "needChoice"
-                          : grade.isError || grade.isPaused
-                            ? "error"
-                            : grade.isPending || conferindoRetorno
-                              ? "loading"
-                              : horarios.length
-                                ? "ready"
-                                : "empty"
-                      }
-                      notice={
-                        gradeConferida && hora && !horario ? (
-                          <Notice tone="warning" title={t("booking.slotGoneAny", { time: hora })} />
-                        ) : null
-                      }
-                      onRetry={() => void grade.refetch()}
-                      slots={horarios}
-                      selectedIso={horario?.toISOString() ?? null}
-                      onSelect={(iso) => {
-                        if (profissional)
-                          escolherProfissional({ slug: profissional, turno: turnoAtual });
-                        if (servico) escolherServico(servico.id);
-                        definirHora(
-                          grade.data?.[horarios.findIndex((h) => h.toISOString() === iso)],
-                        );
-                        abrirServico(false);
-                        abrirEquipe(false);
-                      }}
-                      timeZone={fuso}
-                      mayOpen={[]}
-                      empty={{ closed: fechados?.has(weekdayForDateKey(dia)) ?? false }}
-                    />
-                  </BookingDateChoices>
-                </StepCard>
-                {!resumoLateral && (
-                  <StepCard
-                    id="booking-step-review"
-                    index={4}
-                    title={t("booking.step.review")}
-                    state={horario ? "current" : "upcoming"}
-                  >
-                    {horario && escolha && servico ? (
-                      <div className="space-y-2 rounded-2xl border border-border bg-background/60 p-3">
-                        <AppointmentTicket
-                          variant="mini"
-                          data={{
-                            startsAt: horario.toISOString(),
-                            serviceName: servico.name,
-                            serviceIcon: servico.icon,
-                            staffName: escolha.pessoa,
-                            staffId: profissional,
-                            staffPhoto: escolha.foto,
-                          }}
-                          now={new Date()}
-                          timeZone={fuso}
-                        />
-                        <p className="flex items-center justify-between border-t border-border pt-2 text-sm">
-                          <span>{t("booking.total")}</span>
-                          <strong>{dinheiro(escolha.preco)}</strong>
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{t("booking.chooseTime")}</p>
-                    )}
-                  </StepCard>
+                    timeZone={fuso}
+                    mayOpen={[]}
+                    empty={{
+                      closed: fechados?.has(weekdayForDateKey(dia)) ?? false,
+                      onChangeStaff:
+                        !direto && equipe.length > 1 ? () => etapas.open("staff") : undefined,
+                    }}
+                  />
+                </BookingDateChoices>
+              </StepCard>
+
+              <StepCard {...etapas.card("review")} title={t("booking.step.review")}>
+                {horario && escolha && servico && (
+                  <BookingReview
+                    ticket={{
+                      startsAt: horario.toISOString(),
+                      serviceName: servico.name,
+                      serviceIcon: servico.icon,
+                      staffName: escolha.pessoa,
+                      staffId: profissional,
+                      staffPhoto: escolha.foto,
+                    }}
+                    now={new Date()}
+                    timeZone={fuso}
+                    duration={escolha.duracao}
+                    price={dinheiro(escolha.preco)}
+                    buttonLabel={t("rapido.entrarConfirmar")}
+                    buttonIcon={LogIn}
+                    onConfirm={() => {
+                      guardarEscolhas();
+                      void navigate({ to: "/auth", search: acesso });
+                    }}
+                  />
                 )}
-              </div>
-              <BookingSummaryBar
-                pills={[
-                  {
-                    key: "servico",
-                    icon: Scissors,
-                    label: servico?.name ?? t("booking.service"),
-                    pending: !servico,
-                  },
-                  {
-                    key: "equipe",
-                    icon: User,
-                    label: membros[indiceMembro]?.member.display_name ?? t("booking.staff"),
-                    pending: !profissional,
-                  },
-                  {
-                    key: "quando",
-                    icon: CalendarDays,
-                    label: quando,
-                    pending: !horario,
-                    lead: true,
-                  },
-                ]}
-                step={{
-                  index: 4,
-                  state: horario ? "current" : "upcoming",
-                  title: t("booking.step.review"),
-                }}
-                price={escolha ? dinheiro(escolha.preco) : null}
-                buttonLabel={t("rapido.entrarConfirmar")}
-                buttonIcon={LogIn}
-                ready={Boolean(horario && escolha)}
-                busy={false}
-                onConfirm={() => {
-                  if (!horario) return;
-                  guardarEscolhas();
-                  void navigate({ to: "/auth", search: acesso });
-                }}
-              />
+              </StepCard>
             </div>
           )}
         </div>

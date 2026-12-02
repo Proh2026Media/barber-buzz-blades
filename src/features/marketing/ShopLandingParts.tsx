@@ -100,6 +100,7 @@ export function BookLink({
   const search = {
     shop: slug,
     barber: barber ?? undefined,
+    ...(barber ? { equipe: true as const } : {}),
     join: undefined,
     tab: emDominioDeLoja() ? "agendar" : undefined,
     reserva: undefined,
@@ -112,7 +113,10 @@ export function BookLink({
       </Link>
     );
   const params = new URLSearchParams({ shop: slug });
-  if (barber) params.set("barber", barber);
+  if (barber) {
+    params.set("barber", barber);
+    params.set("equipe", "1");
+  }
   if (slot) {
     params.set("day", slot.day);
     params.set("time", slot.time);

@@ -2446,26 +2446,6 @@ body:has(.arena-workspace) :is(input, textarea, select):focus-visible {
   color: var(--primary-foreground);
   box-shadow: none;
 }
-/* Agendar: resumo com o botão principal sempre à vista. No celular fica fixo acima da barra de
-   navegação; no computador vira a coluna da direita, presa ao topo enquanto os passos rolam. */
-.booking-summary-bar {
-  /* O `main` já reserva a faixa da barra flutuante no padding inferior, e o fixo conta a partir
-     dele: -1rem deixa o resumo a ~8 px acima da barra (ou do fim da tela, sem barra). */
-  bottom: -1rem;
-}
-/* Tablet em pé (768–1023): sem barra no pé, o `main` reserva só 2.5rem; o resumo encosta no fim
-   da tela com a mesma folga das outras barras fixas (--app-sticky-bottom), sem ficar cortado. */
-@media (min-width: 768px) {
-  .booking-summary-bar {
-    bottom: var(--app-sticky-bottom);
-  }
-}
-@media (min-width: 1024px) {
-  .booking-summary-bar {
-    top: 1rem;
-    bottom: auto;
-  }
-}
 /* "Mais datas" ao lado do mês: botão compacto, no mesmo peso do cabeçalho da faixa de dias. */
 .booking-section .schedule-field {
   min-height: 2.75rem;
