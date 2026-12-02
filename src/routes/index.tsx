@@ -18,17 +18,30 @@ import { SignedInBar } from "@/features/marketing/SignedInBar";
 
 type PanelHome = "/app" | "/shop" | "/platform" | "/gerencia/estabelecimentos";
 
-/**
- * "/" com sessão: no endereço principal e no app instalado, abre a última área usada neste
- * aparelho (ou a mais alta da conta). No domínio de uma barbearia, pelo navegador, mostra a
- * página pública com a barra "Você está vendo como cliente · Abrir painel".
- */
-function opensArea() {
-  return isPlatformApexHost() || isStandalone();
+type DestinoInicial = { to: PanelHome } | { to: "/auth"; search: { next: string; shop?: string } };
+
+/** No domínio da loja, a vitrine também é o início de quem já entrou pelo ícone. */
+async function destinoInicial(): Promise<DestinoInicial | null> {
+  const pendente = isStandalone() ? readPendingRelay() : null;
+  if (pendente) {
+    return {
+      to: "/auth",
+      search: { next: pendente.next ?? "", ...(pendente.shop ? { shop: pendente.shop } : {}) },
+    };
+  }
+  if (!isPlatformApexHost()) return null;
+  try {
+    const home = await resolvePostAuthPath();
+    return home === "/auth" ? null : { to: home as PanelHome };
+  } catch {
+    return null;
+  }
 }
 
 const dominioInicial = createIsomorphicFn()
-  .server(() => getRequestHost({ xForwardedHost: true }).split(",")[0].trim().toLowerCase().split(":")[0])
+  .server(
+    () => getRequestHost({ xForwardedHost: true }).split(",")[0].trim().toLowerCase().split(":")[0],
+  )
   .client(currentHostname);
 
 export const Route = createFileRoute("/")({
@@ -36,25 +49,8 @@ export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     // A sessão fica no navegador: no servidor nunca há perfil (o IndexPage confere depois).
     if (typeof window === "undefined") return;
-    const onShopHost = !isPlatformApexHost();
-    if (onShopHost && opensArea() && maybeRedirectToCanonical(await resolveShopFromCurrentHost())) return;
-    if (opensArea()) {
-      let home = "/auth";
-      try {
-        home = await resolvePostAuthPath();
-      } catch {
-        // Falha ao ler o perfil: mostra a landing em vez de quebrar a página.
-      }
-      if (home !== "/auth") throw redirect({ to: home as PanelHome });
-      // App instalado reaberto no meio do login com Google: volta para a tela que espera a janela.
-      const pending = isStandalone() ? readPendingRelay() : null;
-      if (pending) {
-        throw redirect({
-          to: "/auth",
-          search: { next: pending.next ?? "", ...(pending.shop ? { shop: pending.shop } : {}) },
-        });
-      }
-    }
+    const destino = await destinoInicial();
+    if (destino) throw redirect({ ...destino, replace: true });
   },
   loader: () => dominioInicial(),
   component: IndexPage,
@@ -69,31 +65,12 @@ function IndexPage() {
   // Primeira carga vinda do servidor (ex.: app instalado abrindo "/"): o beforeLoad rodou sem
   // sessão e não roda de novo na hidratação. Aplica a mesma regra aqui.
   useEffect(() => {
-    if (!opensArea()) return;
     let active = true;
-    void resolvePostAuthPath()
-      .then((home) => {
-        if (!active) return;
-        if (home !== "/auth") {
-          void navigate({ to: home as PanelHome, replace: true });
-          return;
-        }
-        // App instalado reaberto no meio do login com Google (abertura a frio, sem o beforeLoad):
-        // volta para a tela que espera a janela.
-        const pending = isStandalone() ? readPendingRelay() : null;
-        if (pending) {
-          void navigate({
-            to: "/auth",
-            search: { next: pending.next ?? "", ...(pending.shop ? { shop: pending.shop } : {}) },
-            replace: true,
-          });
-          return;
-        }
-        setDestinoResolvido(true);
-      })
-      .catch(() => {
-        if (active) setDestinoResolvido(true);
-      });
+    void destinoInicial().then((destino) => {
+      if (!active) return;
+      if (destino) void navigate({ ...destino, replace: true });
+      else setDestinoResolvido(true);
+    });
     return () => {
       active = false;
     };
@@ -105,14 +82,22 @@ function IndexPage() {
     void resolveShopFromCurrentHost().then((loja) => {
       if (atual) maybeRedirectToCanonical(loja);
     });
-    return () => { atual = false; };
+    return () => {
+      atual = false;
+    };
   }, [shopHost]);
 
   return (
     <div className={destinoResolvido ? undefined : "entrada-pendente"}>
-      <div className="entrada-espera"><Abertura /></div>
+      <div className="entrada-espera">
+        <Abertura />
+      </div>
       <div className="entrada-publica">
-        {shopHost ? <ShopLanding key={shopHost} host={shopHost} topBar={<SignedInBar />} /> : <PlatformLanding />}
+        {shopHost ? (
+          <ShopLanding key={shopHost} host={shopHost} topBar={<SignedInBar />} />
+        ) : (
+          <PlatformLanding />
+        )}
       </div>
     </div>
   );

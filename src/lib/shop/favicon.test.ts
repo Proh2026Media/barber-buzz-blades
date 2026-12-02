@@ -47,6 +47,9 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
     return new Response(arte, { status: respostaDoArquivo, headers: { "Content-Type": tipo } });
   });
   const manifesto = await (await shopIdentity(endereco("/identidade/manifesto"))).json();
+  assert.equal(manifesto.start_url, "/");
+  assert.equal(manifesto.scope, "/");
+  assert.equal(manifesto.id, "/");
   const { marcaDaPagina } = await servidor.ssrLoadModule("/src/lib/shop/marca-da-pagina.ts");
   const dominio = endereco("/").hostname;
   const marca = marcaDaPagina(dominio, manifesto.name, manifesto.aurset_marca);

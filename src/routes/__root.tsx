@@ -19,6 +19,8 @@ import fonteTitulos from "@fontsource-variable/instrument-sans/files/instrument-
 import deviceCss from "../dispositivos.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { themeBootstrapScript } from "../lib/theme";
+import { prepararEntradaInstalada } from "../lib/standalone";
+import { RELAY_STORAGE_KEY } from "../lib/auth/google-relay-model";
 import { deviceBootstrapScript } from "../lib/device";
 import { DEFAULT_LOCALE, localeFromTag, localeBootstrapScript } from "../lib/i18n/locale";
 import { useI18n } from "../lib/i18n";
@@ -160,18 +162,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // (em sincronia com `useTheme`, `useI18n` e `useDevice`).
       scripts: [
         { children: `(${redirecionarEnderecoAntigo.toString()})();` },
+        { children: deviceBootstrapScript },
         {
-          children: `try {
-          if (location.pathname === "/" && (matchMedia("(display-mode: standalone)").matches || navigator.standalone ||
-            ([${JSON.stringify(dominioDaPlataforma)}, "localhost", "127.0.0.1"].includes(location.hostname) && localStorage.getItem("sb-supabasebeauty-auth-token"))))
-            document.documentElement.setAttribute("data-resolver-entrada", "");
-        } catch {}`,
+          children: `try { (${prepararEntradaInstalada.toString()})(${JSON.stringify(dominioDaPlataforma)}, ${JSON.stringify(RELAY_STORAGE_KEY)}); } catch {}`,
         },
         { children: themeBootstrapScript },
         { children: paletaBootstrapScript },
         { children: themeColorBootstrapScript },
         { children: localeBootstrapScript },
-        { children: deviceBootstrapScript },
       ],
       styles: loaderData?.fundo
         ? [{ children: ":root{--fundo-abertura-loja:" + loaderData.fundo + "}" }]

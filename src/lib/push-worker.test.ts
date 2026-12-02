@@ -94,7 +94,7 @@ test("Clique abre somente página interna da mesma origem", async () => {
   });
   await pending!;
   assert.equal(closed, true);
-  assert.deepEqual(f.opened, ["https://beauty.example.invalid/app"]);
+  assert.deepEqual(f.opened, ["https://beauty.example.invalid/app?origem=aviso"]);
 });
 test("Clique reutiliza janela da mesma origem e respeita destino profissional", async () => {
   const f = fixture();
@@ -127,34 +127,57 @@ test("Push da loja usa o ícone da própria origem mesmo com imagem externa no p
   const f = fixture();
   let pending: Promise<unknown>;
   f.handlers.push({
-    data: { json: () => ({ title: "Loja Teste B", shop_icon: true, icon: "https://outro.invalid/logo" }) },
-    waitUntil(p: Promise<unknown>) { pending = p; },
+    data: {
+      json: () => ({ title: "Loja Teste B", shop_icon: true, icon: "https://outro.invalid/logo" }),
+    },
+    waitUntil(p: Promise<unknown>) {
+      pending = p;
+    },
   });
   await pending!;
   assert.equal(f.shown[0][0], "Loja Teste B");
-  assert.equal((f.shown[0][1] as {icon?: string}).icon, "/identidade/icone?dominio=beauty.example.invalid");
+  assert.equal(
+    (f.shown[0][1] as { icon?: string }).icon,
+    "/identidade/icone?dominio=beauty.example.invalid",
+  );
 });
 
 test("Só o toque registra abertura e o aviso continua abrindo o app", async () => {
-  const handlers: Record<string, (event: any) => void> = {};
-  const chamadas: string[] = [], janelas: string[] = [];
-  let dados: any;
+  const handlers: Record<string, (event: unknown) => void> = {};
+  const chamadas: string[] = [],
+    janelas: string[] = [];
+  let dados: unknown;
   const worker = {
-    addEventListener: (tipo: string, fn: typeof handlers[string]) => { handlers[tipo] = fn; },
-    registration: { showNotification: (_: string, options: {data: unknown}) => { dados = options.data; } },
-    location: {origin: "https://loja.example.invalid"},
-    clients: {matchAll: async () => [], openWindow: async (url: string) => { janelas.push(url); }},
+    addEventListener: (tipo: string, fn: (typeof handlers)[string]) => {
+      handlers[tipo] = fn;
+    },
+    registration: {
+      showNotification: (_: string, options: { data: unknown }) => {
+        dados = options.data;
+      },
+    },
+    location: { origin: "https://loja.example.invalid" },
+    clients: {
+      matchAll: async () => [],
+      openWindow: async (url: string) => {
+        janelas.push(url);
+      },
+    },
   };
-  vm.runInNewContext(source, { self: worker, URL, fetch: async (url: string) => {
-    chamadas.push(url);
-    throw new Error("Sem conexão");
-  }});
+  vm.runInNewContext(source, {
+    self: worker,
+    URL,
+    fetch: async (url: string) => {
+      chamadas.push(url);
+      throw new Error("Sem conexão");
+    },
+  });
   const token = "95db929d-831e-4634-b864-f82c194cbd2f";
   const tarefas: Promise<unknown>[] = [];
   const waitUntil = (p: Promise<unknown>) => tarefas.push(p);
-  handlers.push({data: {json: () => ({receipt: token})}, waitUntil});
+  handlers.push({ data: { json: () => ({ receipt: token }) }, waitUntil });
   assert.equal(chamadas.length, 0);
-  handlers.notificationclick({notification: {data: dados, close() {}}, waitUntil});
+  handlers.notificationclick({ notification: { data: dados, close() {} }, waitUntil });
   await Promise.all(tarefas);
   assert.deepEqual(chamadas, ["https://loja.example.invalid/avisos/abertura/push?t=" + token]);
   assert.deepEqual(janelas, ["https://loja.example.invalid/app#bc-toque=" + token]);
@@ -163,35 +186,44 @@ test("Só o toque registra abertura e o aviso continua abrindo o app", async () 
 test("Recupera o recibo pela etiqueta e repete somente o toque pendente", async () => {
   const token = "95db929d-831e-4634-b864-f82c194cbd2f";
   const url = "https://loja.example.invalid/avisos/abertura/push?t=" + token;
-  const pendentes = new Set<string>(), chamadas: string[] = [];
+  const pendentes = new Set<string>(),
+    chamadas: string[] = [];
   let disponivel = false;
   const cache = {
     put: async (key: string) => pendentes.add(key),
     delete: async (key: string) => pendentes.delete(key),
-    keys: async () => Array.from(pendentes, key => ({url:key})),
+    keys: async () => Array.from(pendentes, (key) => ({ url: key })),
   };
-  const handlers: Record<string, (event: any) => void> = {};
+  const handlers: Record<string, (event: unknown) => void> = {};
   const worker = {
-    location: {origin:"https://loja.example.invalid"},
-    addEventListener: (name: string, fn: typeof handlers[string]) => { handlers[name] = fn; },
+    location: { origin: "https://loja.example.invalid" },
+    addEventListener: (name: string, fn: (typeof handlers)[string]) => {
+      handlers[name] = fn;
+    },
     clients: { matchAll: async () => [], openWindow: async () => {} },
   };
-  vm.runInNewContext(source, {self:worker, URL, Response,
-    caches: {open: async () => cache, has: async () => true},
-    fetch: async (key: string) => { chamadas.push(key); return {ok:disponivel}; },
+  vm.runInNewContext(source, {
+    self: worker,
+    URL,
+    Response,
+    caches: { open: async () => cache, has: async () => true },
+    fetch: async (key: string) => {
+      chamadas.push(key);
+      return { ok: disponivel };
+    },
   });
   const tarefas: Promise<unknown>[] = [];
   const waitUntil = (p: Promise<unknown>) => tarefas.push(p);
-  handlers.notificationclick({notification:{tag:"bc-open-"+token,close(){}},waitUntil});
+  handlers.notificationclick({ notification: { tag: "bc-open-" + token, close() {} }, waitUntil });
   await Promise.all(tarefas);
-  assert.deepEqual([...pendentes],[url]);
+  assert.deepEqual([...pendentes], [url]);
   disponivel = true;
-  handlers.message({data:"retomar-toques-push",waitUntil});
+  handlers.message({ data: "retomar-toques-push", waitUntil });
   await Promise.all(tarefas);
-  handlers.message({data:"retomar-toques-push",waitUntil});
+  handlers.message({ data: "retomar-toques-push", waitUntil });
   await Promise.all(tarefas);
-  assert.deepEqual(chamadas,[url,url]);
-  assert.equal(pendentes.size,0);
+  assert.deepEqual(chamadas, [url, url]);
+  assert.equal(pendentes.size, 0);
 });
 
 test("Toque nativo no iPhone usa a loja do aparelho e só o recibo desse aviso", async () => {
@@ -199,11 +231,15 @@ test("Toque nativo no iPhone usa a loja do aparelho e só o recibo desse aviso",
   const token = "95db929d-831e-4634-b864-f82c194cbd2f";
   for (const receipt of [token, "invalido"]) {
     let work: Promise<unknown>;
-    f.handlers.push({data: {json: () => ({receipt, url:"/app", navigate:"https://externo.invalid/"})},
-      waitUntil(p: Promise<unknown>) { work = p; }});
+    f.handlers.push({
+      data: { json: () => ({ receipt, url: "/app", navigate: "https://externo.invalid/" }) },
+      waitUntil(p: Promise<unknown>) {
+        work = p;
+      },
+    });
     await work!;
   }
-  const options = f.shown.map(row => row[1] as {navigate?: string});
+  const options = f.shown.map((row) => row[1] as { navigate?: string });
   assert.equal(options[0].navigate, "https://beauty.example.invalid/avisos/toque?t=" + token);
   assert.equal(options[1].navigate, undefined);
 });

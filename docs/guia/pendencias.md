@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 01/12/2026.** A abertura pelo ícone da loja e pelo navegador mostra a mesma vitrine, inclusive com sessão ativa. A regra cobre ícones novos e o endereço salvo por instalações anteriores.
+
 **Feito em 01/12/2026.** A equipe aparece em duas colunas no celular. Cada cartão traz foto, nome, disponibilidade e agendamento. Os horários abrem pela disponibilidade, e os serviços ficam no catálogo da loja e no perfil individual.
 
 **Feito em 01/12/2026.** Removida a rolagem interna das fichas da equipe. Descrições longas têm leitura completa acessível pelo teclado no computador e estão disponíveis no perfil individual no celular.

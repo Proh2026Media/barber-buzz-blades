@@ -129,7 +129,7 @@ export async function shopIdentity(url: URL): Promise<Response> {
     {
       id: "/",
       scope: "/",
-      start_url: "/app",
+      start_url: "/",
       display: "standalone",
       lang: "pt-BR",
       name,

@@ -12,10 +12,14 @@ async function saveClick(receipt) {
   try {
     outbox = await caches.open(outboxName);
     await outbox.put(url, new Response(""));
-  } catch { /* Ainda tenta enviar se o armazenamento estiver indisponível. */ }
+  } catch {
+    /* Ainda tenta enviar se o armazenamento estiver indisponível. */
+  }
   try {
     if (await sendClick(url)) await outbox?.delete(url);
-  } catch { /* O próximo acesso repete apenas toques já realizados. */ }
+  } catch {
+    /* O próximo acesso repete apenas toques já realizados. */
+  }
 }
 
 async function retryClicks() {
@@ -24,11 +28,13 @@ async function retryClicks() {
   for (const request of await outbox.keys()) {
     try {
       if (await sendClick(request.url)) await outbox.delete(request.url);
-    } catch { return; }
+    } catch {
+      return;
+    }
   }
 }
 
-self.addEventListener("message", event => {
+self.addEventListener("message", (event) => {
   if (event.data === "retomar-toques-push") event.waitUntil(retryClicks());
 });
 
@@ -49,11 +55,21 @@ self.addEventListener("push", (event) => {
         "Há uma atualização no seu agendamento. Abra o aplicativo para conferir.",
         200,
       ),
-      ...(message.shop_icon === true ? { icon: "/identidade/icone?dominio=" + encodeURIComponent(new URL(self.location.origin).hostname) } : {}),
-      ...(message.url !== "/shop" && receiptPattern.test(message.receipt) ? {
-        navigate: new URL("/avisos/toque?t=" + message.receipt, self.location.origin).href,
-      } : {}),
-      tag: receiptPattern.test(message.receipt) ? "bc-open-" + message.receipt : text(message.tag, "bc-update", 100),
+      ...(message.shop_icon === true
+        ? {
+            icon:
+              "/identidade/icone?dominio=" +
+              encodeURIComponent(new URL(self.location.origin).hostname),
+          }
+        : {}),
+      ...(message.url !== "/shop" && receiptPattern.test(message.receipt)
+        ? {
+            navigate: new URL("/avisos/toque?t=" + message.receipt, self.location.origin).href,
+          }
+        : {}),
+      tag: receiptPattern.test(message.receipt)
+        ? "bc-open-" + message.receipt
+        : text(message.tag, "bc-update", 100),
       data: { receipt: message.receipt, url: message.url === "/shop" ? "/shop" : "/app" },
     }),
   );
@@ -67,6 +83,7 @@ self.addEventListener("notificationclick", (event) => {
   const target = new URL(path, self.location.origin);
   // O fragmento chega somente ao app aberto pelo toque, inclusive se o worker for suspenso.
   if (receiptPattern.test(receipt)) target.hash = "bc-toque=" + receipt;
+  else if (path === "/app") target.searchParams.set("origem", "aviso");
   const url = target.href;
   event.waitUntil(
     (async () => {
@@ -77,7 +94,9 @@ self.addEventListener("notificationclick", (event) => {
             await client.navigate(url);
             await client.focus();
             return;
-          } catch { /* A janela pode ter sido encerrada pelo sistema. */ }
+          } catch {
+            /* A janela pode ter sido encerrada pelo sistema. */
+          }
         }
       }
       await self.clients.openWindow(url);
