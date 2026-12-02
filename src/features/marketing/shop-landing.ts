@@ -333,6 +333,16 @@ export type HoursGroup = {
 /** Semana começando na segunda, como a pessoa lê. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
+/** Expedientes primeiro. Em cada conjunto, vale o primeiro dia da linha. */
+function sortWeekHours(groups: HoursGroup[]): HoursGroup[] {
+  return groups.sort(
+    (a, b) =>
+      Number(b.is_open) - Number(a.is_open) ||
+      WEEK_ORDER.findIndex((day) => day === a.days[0]) -
+        WEEK_ORDER.findIndex((day) => day === b.days[0]),
+  );
+}
+
 /** Junta horários idênticos, mesmo quando os dias não são consecutivos. */
 export function groupHours(hours: LandingHours[]): HoursGroup[] {
   const groups: HoursGroup[] = [];
@@ -351,7 +361,7 @@ export function groupHours(hours: LandingHours[]): HoursGroup[] {
       groups.push({ days: [weekday], is_open, opens_at, closes_at });
     }
   }
-  return groups;
+  return sortWeekHours(groups);
 }
 
 /** Um fechamento excepcional ganha uma linha própria. O restante conserva o horário em comum. */
@@ -369,11 +379,7 @@ export function splitClosedToday(
     group !== regular ? [group] : restantes.length ? [{ ...group, days: restantes }] : [],
   );
   corrigidos.push({ days: [todayWeekday], is_open: false, opens_at: "", closes_at: "" });
-  return corrigidos.sort(
-    (a, b) =>
-      WEEK_ORDER.findIndex((day) => day === a.days[0]) -
-      WEEK_ORDER.findIndex((day) => day === b.days[0]),
-  );
+  return sortWeekHours(corrigidos);
 }
 
 /** Forma intervalos somente entre dias que realmente estão no grupo. */

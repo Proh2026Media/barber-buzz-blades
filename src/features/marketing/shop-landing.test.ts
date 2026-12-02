@@ -116,7 +116,12 @@ test("horários iguais ficam na mesma linha inclusive em dias intercalados", () 
   // Quarta sem expediente fica com domingo. Os dias abertos continuam juntos.
   assert.deepEqual(
     groupHours(week.filter((row) => row.weekday !== 3)).map((group) => group.days),
-    [[1, 2, 4, 5], [3, 0], [6]],
+    [[1, 2, 4, 5], [6], [3, 0]],
+  );
+  // Segunda e domingo fechados vão para o fim mesmo quando segunda abre o calendário.
+  assert.deepEqual(
+    groupHours(week.filter((row) => row.weekday !== 1)).map((group) => group.days),
+    [[2, 3, 4, 5], [6], [1, 0]],
   );
 });
 
@@ -141,7 +146,7 @@ test("fechamento excepcional fica separado e conserva juntos os demais dias", ()
   // Hoje na ponta do grupo: sem grupo vazio.
   assert.deepEqual(
     splitClosedToday(groups, 1, false).map((group) => group.days),
-    [[1], [2, 3, 4, 5, 6], [0]],
+    [[2, 3, 4, 5, 6], [1], [0]],
   );
 });
 
