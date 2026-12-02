@@ -381,6 +381,30 @@
   border: 1.5px solid color-mix(in oklab, var(--loja-chao-tinta) 55%, transparent);
   color: var(--loja-chao-tinta);
 }
+.shop-contatos {
+  container-type: inline-size;
+}
+@container (max-width: 36rem) {
+  .shop-contact-actions {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  .shop-contact-actions > li:not(:first-child) {
+    flex: none;
+  }
+  .shop-contact-actions .hero-quick-action {
+    inline-size: 2.75rem;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .shop-contact-actions .hero-quick-action-label {
+    display: none;
+  }
+  .shop-contact-actions .shop-opening-badge {
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+}
 @media (hover: hover) {
   .shop-landing a.hero-quick-action:hover {
     background: var(--loja-chao-tinta);

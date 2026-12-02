@@ -58,7 +58,7 @@ export function VitrineContatos({
           : t("shopLanding.closedToday");
   const situacaoVisivel = (
     <StatusBadge
-      className="shop-badge min-w-0"
+      className="shop-badge shop-opening-badge min-w-0"
       tone={situacao.kind === "open" ? "success" : situacao.kind === "later" ? "info" : "neutral"}
       icon={situacao.kind === "later" ? Clock3 : situacao.kind === "closed" ? Moon : undefined}
       live={situacao.kind === "open"}
@@ -82,7 +82,7 @@ export function VitrineContatos({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="shop-contatos space-y-3">
       <QuickActions
         preview={preview}
         map={mapsUrl(endereco)}

@@ -718,33 +718,42 @@ export function QuickActions({
   const itemClass =
     "hero-quick-action shop-hero-focus inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] px-4 py-2 text-sm font-semibold leading-tight";
   return (
-    <ul aria-label={t("shopLanding.contactLabel")} className="flex flex-wrap items-center gap-2">
+    <ul
+      aria-label={t("shopLanding.contactLabel")}
+      className="shop-contact-actions flex flex-wrap items-center gap-2"
+    >
       <li className="min-w-0 max-w-full">{inicio}</li>
-      {items.map(({ href, icon: Icon, label, title }) => (
-        <li key={label}>
-          {preview ? (
-            <span className={itemClass}>
-              <Icon className="size-4 shrink-0" aria-hidden />
+      {items.map(({ href, icon: Icon, label, title }) => {
+        const nome = title ? `${label}: ${title}` : label;
+        const conteudo = (
+          <>
+            <Icon className="size-4 shrink-0" aria-hidden />
+            <span className="hero-quick-action-label min-w-0 max-w-[14rem] truncate">
               {title ?? label}
             </span>
-          ) : (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={itemClass}
-              title={title}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 max-w-[14rem] truncate">
-                {title ? <span className="sr-only">{label}: </span> : null}
-                {title ?? label}
-                <span className="sr-only"> ({t("shopLanding.externalHint")})</span>
+          </>
+        );
+        return (
+          <li key={label}>
+            {preview ? (
+              <span className={itemClass} title={nome}>
+                {conteudo}
               </span>
-            </a>
-          )}
-        </li>
-      ))}
+            ) : (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={itemClass}
+                aria-label={`${nome} (${t("shopLanding.externalHint")})`}
+                title={nome}
+              >
+                {conteudo}
+              </a>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
