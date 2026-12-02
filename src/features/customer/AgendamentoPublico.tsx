@@ -4,7 +4,7 @@ import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, LogIn, RotateCcw } from "lucide-react";
+import { ArrowLeft, Calendar, LogIn, RotateCcw } from "lucide-react";
 import { sanitizeNext } from "@/lib/auth/destination";
 import { useAuthSession } from "@/lib/auth/use-auth-session";
 import { Abertura } from "@/components/Abertura";
@@ -71,11 +71,13 @@ export function AgendamentoNaPagina({
   lojaId,
   catalogoAlternativo,
   revisaoEscolha,
+  voltarAVitrine,
   ...contexto
 }: Contexto & {
   host: string;
   lojaId: string;
   catalogoAlternativo?: ReactNode;
+  voltarAVitrine?: () => void;
   revisaoEscolha?: number;
 }) {
   const { t } = useI18n();
@@ -87,13 +89,19 @@ export function AgendamentoNaPagina({
       className="agenda-na-pagina booking-flow space-y-4"
       aria-labelledby="agenda-na-pagina-titulo"
     >
-      <div className="workspace-section-title app-section-title">
+      <div className="workspace-section-title app-section-title flex flex-wrap items-center justify-between gap-2">
         <WorkspaceHeading>
           <Calendar />
           <h2 id="agenda-na-pagina-titulo" tabIndex={-1} className="scroll-mt-6">
             {t("booking.title")}
           </h2>
         </WorkspaceHeading>
+        {voltarAVitrine && (
+          <button type="button" className="action-button action-edit" onClick={voltarAVitrine}>
+            <ArrowLeft className="size-4" aria-hidden />
+            {t("shopLanding.backToShowcase")}
+          </button>
+        )}
       </div>
       {catalogo.isError || marcaIncompativel ? (
         <Notice

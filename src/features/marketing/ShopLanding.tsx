@@ -3,7 +3,7 @@ import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe"
 import { DEVICE_MIN } from "@/lib/device";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
-import { focarAgendaNaPagina } from "@/features/customer/booking/foco";
+import { focarAgendaNaPagina, focarNaAgenda } from "@/features/customer/booking/foco";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
 import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { Abertura } from "@/components/Abertura";
@@ -273,10 +273,16 @@ export function ShopLandingView({
     return salvo?.lojaId === shop.id && salvo.endereco === endereco ? { versao: 0 } : null;
   });
 
+  const [vendoVitrine, setVendoVitrine] = useState(false);
+  const agendaAberta = Boolean(aberturaAgenda && !vendoVitrine);
+  const corpoVitrine = useRef<HTMLElement>(null);
+  const acionadorAgenda = useRef<HTMLButtonElement | null>(null);
   const [vagasAbertas, setVagasAbertas] = useState<string | null>(null);
   const selecionarPelaJanela = useRef(false);
 
-  function abrirAgenda(escolha: EscolhaNaVitrine) {
+  function abrirAgenda(escolha: EscolhaNaVitrine, acionador: HTMLButtonElement) {
+    acionadorAgenda.current = acionador;
+    setVendoVitrine(false);
     setAberturaAgenda((atual) => {
       if (escolha.barber) return { ...escolha, versao: (atual?.versao ?? 0) + 1 };
       return atual ?? { versao: 0 };
@@ -286,6 +292,19 @@ export function ShopLandingView({
       setVagasAbertas(null);
     }
     focarAgendaNaPagina();
+  }
+  function voltarAVitrine() {
+    setVendoVitrine(true);
+    window.requestAnimationFrame(() => {
+      const acionador = acionadorAgenda.current;
+      const destino =
+        acionador?.isConnected && acionador.getClientRects().length
+          ? acionador
+          : (corpoVitrine.current?.querySelector<HTMLElement>(
+              "#landing-staff, #landing-services",
+            ) ?? ctaRef.current?.querySelector("button"));
+      if (destino) focarNaAgenda(destino, "nearest");
+    });
   }
   const agendarAqui = agendaNaVitrine ? abrirAgenda : undefined;
 
@@ -592,25 +611,11 @@ export function ShopLandingView({
             dayState={anyOnline ? dayState : null}
             nextDayLabel={nextDayLabel}
             ctaRef={ctaRef}
+            agendaAberta={agendaAberta}
             className={cn("mt-6", wide && "tablet:mt-0")}
           />
         </div>
       </CabecalhoVitrine>
-
-      {hostDaLoja && aberturaAgenda && (
-        <div className="mx-auto max-w-3xl px-4 pt-6 lg:max-w-6xl">
-          <AgendamentoNaPagina
-            revisaoEscolha={aberturaAgenda.versao}
-            host={hostDaLoja}
-            loja={shop.slug}
-            lojaId={shop.id}
-            equipe
-            barber={aberturaAgenda.barber}
-            day={aberturaAgenda.day}
-            time={aberturaAgenda.time}
-          />
-        </div>
-      )}
 
       <div
         className={cn(
@@ -622,11 +627,11 @@ export function ShopLandingView({
             "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start lg:gap-10 lg:pb-12",
         )}
       >
-        <main className="min-w-0 space-y-8">
+        <main ref={corpoVitrine} className="min-w-0 space-y-8">
           {showStaff && (
-            <section aria-labelledby="landing-staff" className="space-y-3">
+            <section aria-labelledby="landing-staff" hidden={agendaAberta} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="landing-staff" className="shop-section-title">
+                <h2 id="landing-staff" tabIndex={-1} className="shop-section-title scroll-mt-6">
                   <Users className={`size-5 ${accentIconClass}`} aria-hidden />
                   {t("shopLanding.staffTitle")}
                 </h2>
@@ -735,7 +740,7 @@ export function ShopLandingView({
                             type="button"
                             aria-label={t("shopLanding.selectStaff", { name: member.name })}
                             className="perfil-ficha-profissional"
-                            onClick={() => agendarAqui({ barber: slug })}
+                            onClick={(event) => agendarAqui({ barber: slug }, event.currentTarget)}
                           >
                             {identidade}
                           </button>
@@ -843,8 +848,8 @@ export function ShopLandingView({
           )}
 
           {showServices && (
-            <section aria-labelledby="landing-services" className="space-y-3">
-              <h2 id="landing-services" className="shop-section-title">
+            <section aria-labelledby="landing-services" hidden={agendaAberta} className="space-y-3">
+              <h2 id="landing-services" tabIndex={-1} className="shop-section-title scroll-mt-6">
                 <ListChecks className={`size-5 ${accentIconClass}`} aria-hidden />
                 {t("shopLanding.servicesTitle")}
               </h2>
@@ -865,6 +870,22 @@ export function ShopLandingView({
                 ))}
               </ul>
             </section>
+          )}
+
+          {hostDaLoja && aberturaAgenda && (
+            <div className="min-w-0 lg:col-span-full" hidden={!agendaAberta}>
+              <AgendamentoNaPagina
+                voltarAVitrine={voltarAVitrine}
+                revisaoEscolha={aberturaAgenda.versao}
+                host={hostDaLoja}
+                loja={shop.slug}
+                lojaId={shop.id}
+                equipe
+                barber={aberturaAgenda.barber}
+                day={aberturaAgenda.day}
+                time={aberturaAgenda.time}
+              />
+            </div>
           )}
 
           {hoursSection(false)}
@@ -906,7 +927,7 @@ export function ShopLandingView({
           // Computador: painel lateral fixo com o horário e, quando o cartão "Hoje" sai da
           // tela, o botão de agendar (sem barra atravessando a tela).
           <aside className="hidden space-y-6 lg:sticky lg:top-6 lg:block">
-            {!ctaVisible && !aberturaAgenda && (
+            {!ctaVisible && !agendaAberta && (
               <div className="public-card space-y-2 rounded-[var(--panel-radius)] border border-border p-4">
                 <p className="text-sm font-bold">{name}</p>
                 <p>{statusBadge}</p>
@@ -927,7 +948,7 @@ export function ShopLandingView({
         )}
       </div>
 
-      {!preview && !ctaVisible && !aberturaAgenda && (
+      {!preview && !ctaVisible && !agendaAberta && (
         <div className="public-sticky-bar shop-booking-bar fixed z-20 lg:hidden">
           <div className="mx-auto max-w-3xl">
             <BookLink

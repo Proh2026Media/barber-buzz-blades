@@ -64,7 +64,7 @@ function pickedSlot(day: string | undefined, time: string, member: LandingStaff)
 }
 
 export type EscolhaNaVitrine = { barber?: string; day?: string; time?: string };
-type AbrirAgenda = (escolha: EscolhaNaVitrine) => void;
+type AbrirAgenda = (escolha: EscolhaNaVitrine, acionador: HTMLButtonElement) => void;
 
 /** Na vitrine do domínio da loja, abre a agenda na página. Os demais links passam pelo acesso. */
 export function BookLink({
@@ -104,7 +104,12 @@ export function BookLink({
         type="button"
         className={className}
         aria-label={ariaLabel}
-        onClick={() => onStart({ barber: barber ?? undefined, day: slot?.day, time: slot?.time })}
+        onClick={(event) =>
+          onStart(
+            { barber: barber ?? undefined, day: slot?.day, time: slot?.time },
+            event.currentTarget,
+          )
+        }
       >
         {children}
       </button>
@@ -283,6 +288,7 @@ export function TodayCard({
   dayState,
   nextDayLabel,
   ctaRef,
+  agendaAberta,
   onStart,
   className,
 }: {
@@ -301,6 +307,7 @@ export function TodayCard({
   /** "Próximo dia: segunda-feira" quando hoje acabou. */
   nextDayLabel: string | null;
   ctaRef?: Ref<HTMLDivElement>;
+  agendaAberta?: boolean;
   onStart?: AbrirAgenda;
   className?: string;
 }) {
@@ -347,7 +354,7 @@ export function TodayCard({
           {t("shopLanding.nextFree")} <strong>{formatClock(next.time, intlLocale)}</strong>
         </p>
       )}
-      {showToday && next && !escolhaLivre && (
+      {showToday && next && !escolhaLivre && !agendaAberta && (
         <BookLink
           slug={slug}
           preview={preview}
@@ -403,7 +410,7 @@ export function TodayCard({
         <p className="text-sm font-semibold text-muted-foreground">{nextDayLabel}</p>
       )}
 
-      <div ref={ctaRef}>
+      <div ref={ctaRef} hidden={agendaAberta}>
         <BookLink
           slug={slug}
           preview={preview}
@@ -416,7 +423,7 @@ export function TodayCard({
         </BookLink>
       </div>
 
-      {!signedIn && <BookingSteps className="pt-1" />}
+      {!agendaAberta && !signedIn && <BookingSteps className="pt-1" />}
     </section>
   );
 }

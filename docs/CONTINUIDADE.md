@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**02/12/2026.** O fluxo de agendamento usa o espaço da equipe e do catálogo na própria vitrine. A ação Voltar à vitrine recupera os cartões, devolve o foco ao controle de origem quando disponível e conserva as escolhas para retomar.
+
 **02/12/2026.** Na vitrine, foto e nome também selecionam o barbeiro dentro da agenda da loja. Repetir a seleção conserva as escolhas. Trocar de profissional mantém o dia e os serviços compatíveis, e pede novo horário. No tablet e computador, a agenda acompanha a largura da vitrine e as colunas respeitam o espaço dos cartões.
 
 **02/12/2026.** Ao acionar Agendar na vitrine, a página abre as etapas recolhíveis no mesmo endereço. No perfil pessoal, a foto e o nome identificam o profissional. O primeiro cartão é Serviço, seguido de Dia e horário e Conferir. O fluxo público leva a escolha para a identificação e a confirmação protegida. Voltar ao endereço de origem recupera a seleção e consulta a vaga de novo.
