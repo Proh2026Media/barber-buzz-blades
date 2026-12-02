@@ -34,13 +34,10 @@ export function VitrineContatos({
   const mostrarHorarios = landing.enabled && landing.show_hours && hours.length > 0;
   const endereco = landing.enabled ? landing.address.trim() : "";
 
-  function nomeDia(dia: number, formato: "short" | "long") {
-    const nome = new Intl.DateTimeFormat(intlLocale, { weekday: formato, timeZone: "UTC" }).format(
+  function nomeDia(dia: number) {
+    return new Intl.DateTimeFormat(intlLocale, { weekday: "long", timeZone: "UTC" }).format(
       new Date(Date.UTC(2024, 0, 7 + dia)),
     );
-    return formato === "short"
-      ? nome.charAt(0).toLocaleUpperCase(intlLocale) + nome.slice(1)
-      : nome;
   }
 
   const rotulo =
@@ -52,7 +49,7 @@ export function VitrineContatos({
           ? abreEm.inDays === 1
             ? t("shopLanding.closedOpensTomorrow", { time: formatClock(abreEm.opens, intlLocale) })
             : t("shopLanding.closedOpensDay", {
-                day: nomeDia(abreEm.weekday, "long"),
+                day: nomeDia(abreEm.weekday),
                 time: formatClock(abreEm.opens, intlLocale),
               })
           : t("shopLanding.closedToday");
@@ -111,13 +108,22 @@ export function VitrineContatos({
         }
       />
       {mostrarHorarios && (
-        <section id={id + "-horarios"} hidden={expandido !== "horarios"} className="space-y-2">
-          <h2 className="shop-section-title text-base">{t("shopLanding.hoursTitle")}</h2>
+        <section
+          id={id + "-horarios"}
+          hidden={expandido !== "horarios"}
+          aria-labelledby={id + "-titulo-horarios"}
+          className="public-card overflow-hidden rounded-[var(--panel-radius)] border border-border"
+        >
+          <h2
+            id={id + "-titulo-horarios"}
+            className="shop-section-title border-b border-border px-3 py-3 text-base sm:px-4"
+          >
+            {t("shopLanding.hoursTitle")}
+          </h2>
           <WeekHours
             groups={splitClosedToday(groupHours(hours), today.weekday, today.is_open)}
             todayWeekday={today.weekday}
-            openNow={situacao.kind === "open"}
-            dayShort={(dia) => nomeDia(dia, "short")}
+            dayName={nomeDia}
           />
         </section>
       )}

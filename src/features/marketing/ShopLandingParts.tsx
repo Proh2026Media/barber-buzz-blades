@@ -47,6 +47,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   formatClock,
+  weekDayRanges,
   type HoursGroup,
   type LandingService,
   type LandingStaff,
@@ -606,73 +607,57 @@ export function ServiceRow({
   );
 }
 
-/** Semana em poucas linhas (dias iguais juntos), com hoje destacado pelo mesmo ponto do selo. */
+/** Dias à esquerda, horário à direita e destaque para a linha que inclui hoje. */
 export function WeekHours({
   groups,
   todayWeekday,
-  openNow,
-  dayShort,
+  dayName,
 }: {
   groups: HoursGroup[];
   todayWeekday: number;
-  openNow: boolean;
-  dayShort: (weekday: number) => string;
+  dayName: (weekday: number) => string;
 }) {
   const { t, intlLocale } = useI18n();
+  const list = new Intl.ListFormat(intlLocale);
   return (
-    // public-week: linhas mais baixas a partir de 768 px na página de verdade (.brand-page), não
-    // na prévia do editor (src/styles/publicas.css).
-    <ul className="public-week public-card overflow-hidden rounded-[var(--panel-radius)] border border-border">
+    <ul className="public-week divide-y divide-border/70">
       {groups.map((group) => {
         const isToday = group.days.includes(todayWeekday);
-        const first = group.days[0];
-        const last = group.days[group.days.length - 1];
-        const label =
-          group.days.length === 1
-            ? dayShort(first)
-            : t("shopLanding.dayRange", { from: dayShort(first), to: dayShort(last) });
+        const names = weekDayRanges(group.days).map(([from, to]) =>
+          from === to
+            ? dayName(from)
+            : t("shopLanding.dayRange", { from: dayName(from), to: dayName(to) }),
+        );
+        const label = list.format(names);
         return (
           <li
             key={group.days.join("-")}
             aria-current={isToday ? "date" : undefined}
             className={cn(
-              "flex min-h-12 items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5 text-sm last:border-b-0",
-              isToday && "bg-muted font-bold",
+              "grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 text-sm sm:px-4",
+              isToday && "bg-muted",
             )}
           >
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {label.charAt(0).toLocaleUpperCase(intlLocale) + label.slice(1)}
+              </span>
               {isToday && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-2.5 shrink-0 rounded-full bg-[color:var(--tone-line)]",
-                    openNow ? "tone-success" : "tone-neutral",
-                  )}
-                />
-              )}
-              <span>{label}</span>
-              {isToday && (
-                <span className="shop-badge bg-card px-2 py-0.5 text-xs font-bold">
+                <span className="shop-badge bg-card px-2 py-0.5 text-xs font-semibold capitalize text-foreground">
                   {t("shopLanding.today")}
                 </span>
               )}
             </span>
-            {group.is_open ? (
-              <span className="shrink-0 tabular-nums">
-                {t("shopLanding.hoursRange", {
-                  from: formatClock(group.opens_at, intlLocale),
-                  to: formatClock(group.closes_at, intlLocale),
-                })}
-              </span>
-            ) : (
-              <StatusBadge
-                className="shop-badge"
-                tone="neutral"
-                icon={Moon}
-                size="sm"
-                label={t("shopLanding.closed")}
-              />
-            )}
+            <span
+              className={cn("text-end tabular-nums", !group.is_open && "text-muted-foreground")}
+            >
+              {group.is_open
+                ? t("shopLanding.hoursRange", {
+                    from: formatClock(group.opens_at, intlLocale),
+                    to: formatClock(group.closes_at, intlLocale),
+                  })
+                : t("shopLanding.closed")}
+            </span>
           </li>
         );
       })}

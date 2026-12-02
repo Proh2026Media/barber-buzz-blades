@@ -323,7 +323,7 @@ export function endedToday(today: LandingData["today"], nowHHMM: string) {
 }
 
 export type HoursGroup = {
-  /** Dias seguidos (ordem seg → dom) com o mesmo horário. */
+  /** Dias com o mesmo horário, em ordem de segunda a domingo. */
   days: number[];
   is_open: boolean;
   opens_at: string;
@@ -333,10 +333,7 @@ export type HoursGroup = {
 /** Semana começando na segunda, como a pessoa lê. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
-/**
- * Junta dias seguidos com o mesmo horário: "Seg a Sex 09:00–19:00 · Sáb 08:00–14:00 · Dom
- * Fechado" em 3 linhas em vez de 7. Dia sem linha na tabela conta como fechado.
- */
+/** Junta horários idênticos, mesmo quando os dias não são consecutivos. */
 export function groupHours(hours: LandingHours[]): HoursGroup[] {
   const groups: HoursGroup[] = [];
   for (const weekday of WEEK_ORDER) {
@@ -344,14 +341,12 @@ export function groupHours(hours: LandingHours[]): HoursGroup[] {
     const is_open = !!row?.is_open;
     const opens_at = is_open ? (row?.opens_at ?? "") : "";
     const closes_at = is_open ? (row?.closes_at ?? "") : "";
-    const last = groups[groups.length - 1];
-    if (
-      last &&
-      last.is_open === is_open &&
-      last.opens_at === opens_at &&
-      last.closes_at === closes_at
-    ) {
-      last.days.push(weekday);
+    const same = groups.find(
+      (group) =>
+        group.is_open === is_open && group.opens_at === opens_at && group.closes_at === closes_at,
+    );
+    if (same) {
+      same.days.push(weekday);
     } else {
       groups.push({ days: [weekday], is_open, opens_at, closes_at });
     }
@@ -359,28 +354,41 @@ export function groupHours(hours: LandingHours[]): HoursGroup[] {
   return groups;
 }
 
-/**
- * Hoje fechado por exceção num dia de expediente: tira hoje do grupo ("Seg a Sex") e o mostra
- * numa linha própria fechada, para a semana não contradizer o selo "Fechado agora". Os dias
- * antes e depois de hoje continuam juntos, cada lado no seu grupo.
- */
+/** Um fechamento excepcional ganha uma linha própria. O restante conserva o horário em comum. */
 export function splitClosedToday(
   groups: HoursGroup[],
   todayWeekday: number,
   todayOpen: boolean,
 ): HoursGroup[] {
   if (todayOpen) return groups;
-  return groups.flatMap((group) => {
-    const index = group.days.indexOf(todayWeekday);
-    if (index < 0 || !group.is_open) return [group];
-    const before = group.days.slice(0, index);
-    const after = group.days.slice(index + 1);
-    return [
-      ...(before.length ? [{ ...group, days: before }] : []),
-      { days: [todayWeekday], is_open: false, opens_at: "", closes_at: "" },
-      ...(after.length ? [{ ...group, days: after }] : []),
-    ];
-  });
+  const regular = groups.find((group) => group.is_open && group.days.includes(todayWeekday));
+  if (!regular) return groups;
+
+  const restantes = regular.days.filter((day) => day !== todayWeekday);
+  const corrigidos = groups.flatMap((group) =>
+    group !== regular ? [group] : restantes.length ? [{ ...group, days: restantes }] : [],
+  );
+  corrigidos.push({ days: [todayWeekday], is_open: false, opens_at: "", closes_at: "" });
+  return corrigidos.sort(
+    (a, b) =>
+      WEEK_ORDER.findIndex((day) => day === a.days[0]) -
+      WEEK_ORDER.findIndex((day) => day === b.days[0]),
+  );
+}
+
+/** Forma intervalos somente entre dias que realmente estão no grupo. */
+export function weekDayRanges(days: number[]): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const [index, day] of WEEK_ORDER.entries()) {
+    if (!days.includes(day)) continue;
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === WEEK_ORDER[index - 1]) {
+      last[1] = day;
+    } else {
+      ranges.push([day, day]);
+    }
+  }
+  return ranges;
 }
 
 /**

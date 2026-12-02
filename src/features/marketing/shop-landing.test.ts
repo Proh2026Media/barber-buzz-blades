@@ -23,6 +23,7 @@ import {
   parseLandingConfig,
   parseLandingData,
   validateLandingConfig,
+  weekDayRanges,
   whatsappUrl,
 } from "./shop-landing.ts";
 
@@ -99,7 +100,7 @@ test("next opening looks at the following days", () => {
   assert.equal(endedToday({ ...today, is_open: false }, "20:00"), false);
 });
 
-test("hours are grouped by equal consecutive days", () => {
+test("horários iguais ficam na mesma linha inclusive em dias intercalados", () => {
   const week = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
     weekday,
     is_open: weekday !== 0,
@@ -112,14 +113,14 @@ test("hours are grouped by equal consecutive days", () => {
     [[1, 2, 3, 4, 5], [6], [0]],
   );
   assert.equal(groups[2].is_open, false);
-  // Dia sem linha conta como fechado e não se junta a dias abertos.
+  // Quarta sem expediente fica com domingo. Os dias abertos continuam juntos.
   assert.deepEqual(
     groupHours(week.filter((row) => row.weekday !== 3)).map((group) => group.days),
-    [[1, 2], [3], [4, 5], [6], [0]],
+    [[1, 2, 4, 5], [3, 0], [6]],
   );
 });
 
-test("today closed by exception gets its own closed row", () => {
+test("fechamento excepcional fica separado e conserva juntos os demais dias", () => {
   const week = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
     weekday,
     is_open: weekday !== 0,
@@ -132,15 +133,29 @@ test("today closed by exception gets its own closed row", () => {
   const split = splitClosedToday(groups, 3, false);
   assert.deepEqual(
     split.map((group) => group.days),
-    [[1, 2], [3], [4, 5, 6], [0]],
+    [[1, 2, 4, 5, 6], [3], [0]],
   );
   assert.equal(split[1].is_open, false);
-  assert.equal(split[2].opens_at, "09:00");
+  assert.equal(split[0].opens_at, "09:00");
+  assert.equal(splitClosedToday(groups, 0, false), groups);
   // Hoje na ponta do grupo: sem grupo vazio.
   assert.deepEqual(
     splitClosedToday(groups, 1, false).map((group) => group.days),
     [[1], [2, 3, 4, 5, 6], [0]],
   );
+});
+
+test("a faixa do rótulo representa somente os dias consecutivos do grupo", () => {
+  assert.deepEqual(weekDayRanges([1, 2, 4, 5, 6]), [
+    [1, 2],
+    [4, 6],
+  ]);
+  assert.deepEqual(weekDayRanges([1, 3, 0]), [
+    [1, 1],
+    [3, 3],
+    [0, 0],
+  ]);
+  assert.deepEqual(weekDayRanges([6, 0]), [[6, 0]]);
 });
 
 test("staff with free slots come first", () => {
