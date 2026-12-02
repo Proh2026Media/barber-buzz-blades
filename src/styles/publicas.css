@@ -431,7 +431,7 @@
   flex-shrink: 0;
 }
 @media (hover: hover) {
-  a.shop-cta:hover {
+  :is(a, button).shop-cta:hover {
     box-shadow: 0 10px 22px -8px color-mix(in oklab, var(--loja-chao) 60%, transparent);
     transform: translateY(-1px);
   }
@@ -469,7 +469,7 @@
   .shop-cta {
     transition: none;
   }
-  a.shop-cta:hover,
+  :is(a, button).shop-cta:hover,
   .shop-cta:active {
     transform: none;
   }

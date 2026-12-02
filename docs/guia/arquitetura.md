@@ -131,7 +131,7 @@ Versões declaradas em [package.json](../../package.json) (instaladas em `node_m
 | [termos.tsx](../../src/routes/termos.tsx)                        | `/termos`           | termos de uso (SSR)                                                                                                          |
 | [acordo-de-dados.tsx](../../src/routes/acordo-de-dados.tsx)      | `/acordo-de-dados`  | acordo de tratamento de dados (SSR)                                                                                          |
 
-No agendamento, `?barber` fixa o profissional no link pessoal. A vitrine envia `?equipe=1` quando a pré-seleção pode ser alterada, inclusive no retorno do login.
+A vitrine da barbearia e o perfil do profissional abrem a escolha e a conferência do horário na própria página. No perfil, o primeiro passo é Serviço. O link `?barber` também fixa o profissional ao retomar no app. A vitrine envia `?equipe=1` quando a pré-seleção pode ser alterada. As escolhas seguem para a confirmação na agenda autenticada, pelo acesso ou diretamente quando já há sessão na loja.
 
 Convenções em [src/routes/README.md](../../src/routes/README.md). O `_` em `shop_.pontos` e `auth_.google-apps` tira a rota do aninhamento (não herda o layout de `/shop` nem de `/auth`).
 

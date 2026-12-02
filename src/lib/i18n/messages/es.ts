@@ -1425,6 +1425,7 @@ export const es: Record<MessageKey, string> = {
   "booking.doneHint": "Cambia o cancela en «{aba}».",
   "booking.track": "Ver mis citas",
   "booking.another": "Reservar otra hora",
+  "booking.signInToSeeTimes": "Inicia sesión para ver los horarios disponibles.",
   "booking.loadingCatalog": "Cargando servicios…",
   "booking.keepTime": "Volver sin cambiar",
   "booking.date": "Fecha",

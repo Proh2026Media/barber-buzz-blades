@@ -1413,6 +1413,7 @@ export const ptBR = {
   "booking.doneHint": "Remarque ou cancele em {aba}.",
   "booking.track": "Ver meus horários",
   "booking.another": "Marcar outro horário",
+  "booking.signInToSeeTimes": "Entre na sua conta para ver os horários disponíveis.",
   "booking.loadingCatalog": "Carregando catálogo…",
   "booking.keepTime": "Voltar sem remarcar",
   "booking.date": "Data",

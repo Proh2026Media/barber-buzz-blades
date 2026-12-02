@@ -60,6 +60,7 @@ import {
 import { useI18n, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AppointmentTicket, type TicketData } from "./ticket";
+import { focarNaAgenda } from "./foco";
 
 /* -------------------------------------------------------------------------------------------- */
 /* Passos                                                                                        */
@@ -113,24 +114,24 @@ export function useBookingSteps({
   busy?: boolean;
 }) {
   const [editing, setEditing] = useState<BookingStep | "closed" | null>(null);
-  const next = !staff ? "staff" : !service ? "service" : !when ? "when" : "review";
-  const currentIndex = BOOKING_STEPS.indexOf(next);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const steps = fixedStaff ? BOOKING_STEPS.slice(1) : BOOKING_STEPS;
+  const next = !fixedStaff && !staff ? "staff" : !service ? "service" : !when ? "when" : "review";
+  const currentIndex = steps.indexOf(next);
   const canOpen = (step: BookingStep) =>
-    BOOKING_STEPS.indexOf(step) <= currentIndex && !(step === "staff" && fixedStaff);
+    steps.includes(step) && steps.indexOf(step) <= currentIndex;
   const openStep = editing === "closed" ? null : editing && canOpen(editing) ? editing : next;
 
   function focusOpenStep() {
     window.requestAnimationFrame(() => {
-      const opened = document.querySelector<HTMLElement>("[data-booking-open]");
+      const opened = groupRef.current?.querySelector<HTMLElement>("[data-booking-open]");
       const trigger = opened?.querySelector<HTMLElement>("[data-booking-trigger]");
-      if (!opened || !trigger) return;
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      trigger.focus({ preventScroll: true });
-      trigger.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+      if (trigger) focarNaAgenda(trigger, "nearest");
     });
   }
 
   return {
+    groupRef,
     advance(focus = true) {
       setEditing(null);
       if (focus) focusOpenStep();
@@ -141,15 +142,13 @@ export function useBookingSteps({
       focusOpenStep();
     },
     card(step: BookingStep): BookingStepCardProps {
-      const index = BOOKING_STEPS.indexOf(step);
-      const fixed = step === "staff" && fixedStaff;
-      const open = step === openStep && !fixed;
+      const index = steps.indexOf(step);
+      const open = step === openStep;
       return {
         id: `booking-step-${step}`,
         index: index + 1,
         state: index < currentIndex ? "done" : index === currentIndex ? "current" : "upcoming",
         open,
-        fixed,
         disabled: busy || !canOpen(step),
         onToggle: () => {
           setEditing(open ? "closed" : step);
@@ -165,7 +164,6 @@ type BookingStepCardProps = {
   index: number;
   state: StepState;
   open: boolean;
-  fixed: boolean;
   disabled: boolean;
   onToggle: () => void;
 };
@@ -177,7 +175,6 @@ export function StepCard({
   title,
   state,
   open,
-  fixed,
   disabled,
   onToggle,
   summary,
@@ -196,14 +193,10 @@ export function StepCard({
           {summary}
         </span>
       )}
-      {fixed ? (
-        <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      ) : (
-        <ChevronDown
-          className={cn("size-5 shrink-0 motion-safe:transition-transform", open && "rotate-180")}
-          aria-hidden
-        />
-      )}
+      <ChevronDown
+        className={cn("size-5 shrink-0 motion-safe:transition-transform", open && "rotate-180")}
+        aria-hidden
+      />
     </>
   );
   return (
@@ -215,32 +208,48 @@ export function StepCard({
       className="booking-section booking-step scroll-mt-24"
     >
       <h3 id={`${id}-title`} className="booking-heading min-w-0">
-        {fixed ? (
-          <span className="booking-step-trigger">{label}</span>
-        ) : (
-          <button
-            type="button"
-            data-booking-trigger
-            aria-expanded={open}
-            aria-controls={`${id}-panel`}
-            disabled={disabled}
-            onClick={onToggle}
-            className="booking-step-trigger w-full text-start focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {label}
-          </button>
-        )}
+        <button
+          type="button"
+          data-booking-trigger
+          aria-expanded={open}
+          aria-controls={`${id}-panel`}
+          disabled={disabled}
+          onClick={onToggle}
+          className="booking-step-trigger w-full text-start focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {label}
+        </button>
       </h3>
-      {!fixed && (
-        <div id={`${id}-panel`} hidden={!open} className="booking-step-content min-w-0 space-y-3">
-          {open ? children : null}
-        </div>
-      )}
+      <div id={`${id}-panel`} hidden={!open} className="booking-step-content min-w-0 space-y-3">
+        {open ? children : null}
+      </div>
     </section>
   );
 }
 
-/* -------------------------------------------------------------------------------------------- */
+export function BookingProfessionalCard({
+  name,
+  photo,
+  seed,
+}: {
+  name: string;
+  photo?: string | null;
+  seed: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="booking-section">
+      <div className="flex items-center gap-3">
+        <PersonAvatar profissional name={name} src={photo} seed={seed} />
+        <p className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
+          {t("booking.directWith", { name })}
+        </p>
+        <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </div>
+    </div>
+  );
+}
+
 /* Cartões selecionáveis (padrão da onda 1: borda primária, fundo claro e ✓ em círculo)          */
 /* -------------------------------------------------------------------------------------------- */
 

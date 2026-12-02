@@ -1,5 +1,7 @@
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
+import { focarAgendaNaPagina } from "@/features/customer/booking/foco";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CalendarDays, ListChecks } from "lucide-react";
 import { PersonAvatar } from "@/components/visual";
@@ -49,6 +51,17 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   const { loja, profissional, servicos } = perfil;
   const { t, intlLocale } = useI18n();
   const [falhas, setFalhas] = useState<string[]>([]);
+  const agenda = useRef<HTMLElement>(null);
+  const [agendaVisivel, setAgendaVisivel] = useState(false);
+  useEffect(() => {
+    const elemento = agenda.current;
+    if (!elemento || typeof IntersectionObserver === "undefined") return;
+    const observador = new IntersectionObserver(([entrada]) =>
+      setAgendaVisivel(entrada.isIntersecting),
+    );
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, []);
   const foto = [profissional.foto, profissional.capa, loja.capa].find((url): url is string =>
     Boolean(url && !falhas.includes(url)),
   );
@@ -136,42 +149,49 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
           )}
         </div>
       </CabecalhoVitrine>
-      <main className="mx-auto w-full max-w-3xl px-4 pb-6 pt-4 lg:max-w-6xl lg:pb-10">
-        {servicos.length > 0 && (
-          <section aria-labelledby="servicos-profissional" className="space-y-3">
-            <h2 id="servicos-profissional" className="shop-section-title">
-              <ListChecks className="size-5 text-[var(--brand-accent-readable)]" aria-hidden />
-              {t("shopLanding.servicesTitle")}
-            </h2>
-            <ul className="grade-servicos grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {servicos.map((s) => (
-                <ServiceRow
-                  key={s.id}
-                  service={{
-                    name: s.nome,
-                    description: s.descricao ?? "",
-                    icon: s.icone ?? null,
-                    duration_minutes: s.minutos,
-                    price_cents: s.centavos,
-                  }}
-                  price={moeda.format(s.centavos / 100)}
-                  reserva={{ ...reserva, service: s.id }}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
+
+      <main ref={agenda} className="mx-auto w-full max-w-3xl px-4 pb-6 pt-4 lg:max-w-6xl lg:pb-10">
+        <AgendamentoNaPagina
+          host={window.location.hostname}
+          loja={loja.slug}
+          lojaId={loja.id}
+          barber={profissional.slug}
+          catalogoAlternativo={
+            servicos.length > 0 ? (
+              <section aria-labelledby="servicos-profissional" className="space-y-3">
+                <h2 id="servicos-profissional" className="shop-section-title">
+                  <ListChecks className="size-5 text-[var(--brand-accent-readable)]" aria-hidden />
+                  {t("shopLanding.servicesTitle")}
+                </h2>
+                <ul className="grade-servicos grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {servicos.map((s) => (
+                    <ServiceRow
+                      key={s.id}
+                      service={{
+                        name: s.nome,
+                        description: s.descricao ?? "",
+                        icon: s.icone ?? null,
+                        duration_minutes: s.minutos,
+                        price_cents: s.centavos,
+                      }}
+                      price={moeda.format(s.centavos / 100)}
+                      reserva={{ ...reserva, service: s.id }}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ) : undefined
+          }
+        />
       </main>
-      <footer className="perfil-rodape">
-        <Link
-          to="/app"
-          search={{ ...reserva, tab: "agendar", join: undefined, reserva: undefined }}
-          className="shop-cta"
-        >
-          <CalendarDays aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{t("shopLanding.bookCta")}</span>
-        </Link>
-      </footer>
+      {!agendaVisivel && (
+        <footer className="perfil-rodape">
+          <button type="button" onClick={focarAgendaNaPagina} className="shop-cta">
+            <CalendarDays aria-hidden />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t("shopLanding.bookCta")}</span>
+          </button>
+        </footer>
+      )}
     </div>
   );
 }

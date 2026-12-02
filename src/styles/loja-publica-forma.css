@@ -500,7 +500,8 @@
 }
 .cartao-catalogo > .conteudo-servico,
 .previa-servico,
-.arena-workspace .cartao-catalogo {
+.arena-workspace .cartao-catalogo,
+.agenda-na-pagina button.cartao-catalogo {
   padding: var(--recuo-catalogo);
 }
 .cartao-catalogo :is(.foto-servico, .retrato-profissional) {

@@ -23,6 +23,7 @@ import { cancellationReasonLabel, type CancellationReason } from "@/features/ins
 // Agendar e Reservas: passos, ticket da reserva, filtros e janelas.
 import {
   BookingDone,
+  BookingProfessionalCard,
   BookingReview,
   BookingDateChoices,
   RepeatPicker,
@@ -3456,7 +3457,7 @@ function ArenaApp({
           )}
 
           {tab === "agenda" && (
-            <div className="booking-flow space-y-4">
+            <div ref={etapas.groupRef} className="booking-flow space-y-4">
               <div className="workspace-section-title app-section-title">
                 <WorkspaceHeading>
                   {rescheduleTitle ? <CalendarClock /> : <Calendar />}
@@ -3571,71 +3572,78 @@ function ArenaApp({
                   )}
 
                   {!revisaoPronta && avisosDaReserva}
-                  <StepCard
-                    {...etapas.card("staff")}
-                    title={t("booking.staff")}
-                    summary={
-                      equipeConfirmada
-                        ? anyAvailable
-                          ? t("booking.anyStaff")
-                          : selectedStaff && profissionalFixo
-                            ? t("booking.directWith", { name: selectedStaff.display_name })
+                  {profissionalFixo && selectedStaff && (
+                    <BookingProfessionalCard
+                      name={selectedStaff.display_name}
+                      photo={selectedStaff.avatar_url}
+                      seed={selectedStaff.id}
+                    />
+                  )}
+                  {!profissionalFixo && (
+                    <StepCard
+                      {...etapas.card("staff")}
+                      title={t("booking.staff")}
+                      summary={
+                        equipeConfirmada
+                          ? anyAvailable
+                            ? t("booking.anyStaff")
                             : selectedStaff?.display_name
-                        : null
-                    }
-                  >
-                    {!catalogLoading && !catalogError && staffChoices.length === 0 && (
-                      <EmptyState variant="plain" tone="people" title={t("booking.noStaff")} />
-                    )}
-                    {againMissing?.staff !== undefined && (
-                      <Notice
-                        tone="warning"
-                        role="none"
-                        title={
-                          againMissing.staff
-                            ? t("booking.againStaffGone", { name: againMissing.staff })
-                            : t("booking.againStaffGoneAny")
-                        }
-                      />
-                    )}
-                    {favoriteSaved && (
-                      <Notice
-                        tone="success"
-                        icon={StarIcon}
-                        title={t("booking.favoriteSaved", { name: favoriteSaved })}
-                      />
-                    )}
-
-                    {staffChoices.length > SHORT_CHOICE_LIST && (
-                      <CatalogViewToggle
-                        viewMode={staffView}
-                        onViewMode={changeStaffView}
-                        className="booking-view-toggle"
-                      />
-                    )}
-                    <StaffChoices
-                      choices={staffChoices.map(({ m, i }) => ({ member: m, index: i }))}
-                      selectedIndex={pickedStaff ? staff.indexOf(pickedStaff) : null}
-                      anyOption={
-                        !manual &&
-                        (staffAssignmentMode === "random_available" ||
-                          staffAssignmentMode === "favorite_then_pick")
-                      }
-                      anyActive={anyAvailable}
-                      favoriteId={favoriteStaffId}
-                      favoriteName={
-                        staffAssignmentMode === "favorite_then_pick"
-                          ? staff.find((member) => member.id === favoriteStaffId)?.display_name
                           : null
                       }
-                      view={staffChoices.length > SHORT_CHOICE_LIST ? staffView : "grid"}
-                      suggested={sugerirEquipe}
-                      disabled={bookingBusy || catalogLoading}
-                      onPick={pickStaff}
-                      onAny={pickAnyStaff}
-                    />
-                    {acaoDeFavorito}
-                  </StepCard>
+                    >
+                      {!catalogLoading && !catalogError && staffChoices.length === 0 && (
+                        <EmptyState variant="plain" tone="people" title={t("booking.noStaff")} />
+                      )}
+                      {againMissing?.staff !== undefined && (
+                        <Notice
+                          tone="warning"
+                          role="none"
+                          title={
+                            againMissing.staff
+                              ? t("booking.againStaffGone", { name: againMissing.staff })
+                              : t("booking.againStaffGoneAny")
+                          }
+                        />
+                      )}
+                      {favoriteSaved && (
+                        <Notice
+                          tone="success"
+                          icon={StarIcon}
+                          title={t("booking.favoriteSaved", { name: favoriteSaved })}
+                        />
+                      )}
+
+                      {staffChoices.length > SHORT_CHOICE_LIST && (
+                        <CatalogViewToggle
+                          viewMode={staffView}
+                          onViewMode={changeStaffView}
+                          className="booking-view-toggle"
+                        />
+                      )}
+                      <StaffChoices
+                        choices={staffChoices.map(({ m, i }) => ({ member: m, index: i }))}
+                        selectedIndex={pickedStaff ? staff.indexOf(pickedStaff) : null}
+                        anyOption={
+                          !manual &&
+                          (staffAssignmentMode === "random_available" ||
+                            staffAssignmentMode === "favorite_then_pick")
+                        }
+                        anyActive={anyAvailable}
+                        favoriteId={favoriteStaffId}
+                        favoriteName={
+                          staffAssignmentMode === "favorite_then_pick"
+                            ? staff.find((member) => member.id === favoriteStaffId)?.display_name
+                            : null
+                        }
+                        view={staffChoices.length > SHORT_CHOICE_LIST ? staffView : "grid"}
+                        suggested={sugerirEquipe}
+                        disabled={bookingBusy || catalogLoading}
+                        onPick={pickStaff}
+                        onAny={pickAnyStaff}
+                      />
+                      {acaoDeFavorito}
+                    </StepCard>
+                  )}
 
                   {profissionalFixo && (acaoDeFavorito || favoriteSaved) && (
                     <div className="space-y-2">

@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**02/12/2026.** A vitrine e o perfil permitem concluir a escolha e conferir os detalhes do pré-agendamento em uma única página. O perfil fixa o profissional e começa em Serviço.
+
 **01/12/2026.** O agendamento da vitrine e do app do cliente segue etapas recolhíveis de profissional, serviço, dia e horário e conferência. A seleção define os serviços do profissional. O link pessoal fixa o profissional, enquanto a escolha feita na vitrine pode ser alterada antes e depois de entrar. Na abertura normal do app, a ausência de horários futuros ou em andamento e de remarcações pendentes encaminha para Agendar, inclusive quando há histórico.
 
 **01/12/2026.** A personalização da marca permite escolher a escrita do nome nas etapas de nome e fonte. A escolha tem prévia, preserva o texto cadastrado e vale para a loja. O cabeçalho centraliza as letras com a logo usando a métrica da fonte.

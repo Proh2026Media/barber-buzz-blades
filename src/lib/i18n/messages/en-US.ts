@@ -1404,6 +1404,7 @@ export const enUS: Record<MessageKey, string> = {
   "booking.doneHint": "Reschedule or cancel in {aba}.",
   "booking.track": "View my appointments",
   "booking.another": "Book another time",
+  "booking.signInToSeeTimes": "Sign in to see available times.",
   "booking.loadingCatalog": "Loading services…",
   "booking.keepTime": "Go back without rescheduling",
   "booking.date": "Date",

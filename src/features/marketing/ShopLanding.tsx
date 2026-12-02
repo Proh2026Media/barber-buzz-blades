@@ -2,7 +2,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe";
 import { DEVICE_MIN } from "@/lib/device";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
+import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
+import { focarAgendaNaPagina } from "@/features/customer/booking/foco";
 import { useRegrasAgenda } from "@/features/customer/booking/sugestoes";
+import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { Abertura } from "@/components/Abertura";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import {
@@ -54,6 +57,7 @@ import {
   SlotPills,
   TodayCard,
   WeekHours,
+  type EscolhaNaVitrine,
   type MemberDay,
 } from "./ShopLandingParts";
 import {
@@ -259,7 +263,26 @@ export function ShopLandingView({
   const ended = endedToday(today, nowHHMM);
   const nextOpen = open.kind === "closed" ? nextOpeningAfterToday(data.hours, today.weekday) : null;
 
-  // Com sessão salva neste aparelho, "Agendar" vai direto ao app (leitura local, sem login).
+  const agendaNaVitrine = !preview && Boolean(hostDaLoja) && emDominioDeLoja();
+  const [aberturaAgenda, setAberturaAgenda] = useState<
+    (EscolhaNaVitrine & { versao: number }) | null
+  >(() => {
+    if (!agendaNaVitrine) return null;
+    const salvo = window.history.state?.agendaPublica;
+    const endereco = window.location.pathname + window.location.search;
+    return salvo?.lojaId === shop.id && salvo.endereco === endereco ? { versao: 0 } : null;
+  });
+
+  function abrirAgenda(escolha: EscolhaNaVitrine) {
+    setAberturaAgenda((atual) => {
+      if (escolha.barber) return { ...escolha, versao: (atual?.versao ?? 0) + 1 };
+      return atual ?? { versao: 0 };
+    });
+    focarAgendaNaPagina();
+  }
+  const agendarAqui = agendaNaVitrine ? abrirAgenda : undefined;
+
+  // A sessão ajusta os atalhos de entrada quando a agenda está em outro domínio.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (preview) return;
@@ -553,6 +576,7 @@ export function ShopLandingView({
             slug={shop.slug}
             preview={preview}
             signedIn={signedIn}
+            onStart={agendarAqui}
             showToday={showToday}
             escolhaLivre={politica.data?.manual !== false}
             next={nextSlot}
@@ -565,6 +589,21 @@ export function ShopLandingView({
           />
         </div>
       </CabecalhoVitrine>
+
+      {hostDaLoja && aberturaAgenda && (
+        <div className="mx-auto max-w-3xl px-4 pt-6 lg:max-w-6xl">
+          <AgendamentoNaPagina
+            key={aberturaAgenda.versao}
+            host={hostDaLoja}
+            loja={shop.slug}
+            lojaId={shop.id}
+            equipe
+            barber={aberturaAgenda.barber}
+            day={aberturaAgenda.day}
+            time={aberturaAgenda.time}
+          />
+        </div>
+      )}
 
       <div
         className={cn(
@@ -638,6 +677,7 @@ export function ShopLandingView({
                       slug={shop.slug}
                       preview={preview}
                       signedIn={signedIn}
+                      onStart={agendarAqui}
                       day={today.date || undefined}
                     />
                   );
@@ -755,6 +795,7 @@ export function ShopLandingView({
                               slug={shop.slug}
                               preview={preview}
                               signedIn={signedIn}
+                              onStart={agendarAqui}
                               barber={member.booking_slug}
                               ariaLabel={`${textoAgenda} · ${member.name}`}
                               className="shop-acao-profissional public-accent"
@@ -836,7 +877,7 @@ export function ShopLandingView({
           // Computador: painel lateral fixo com o horário e, quando o cartão "Hoje" sai da
           // tela, o botão de agendar (sem barra atravessando a tela).
           <aside className="hidden space-y-6 lg:sticky lg:top-6 lg:block">
-            {!ctaVisible && (
+            {!ctaVisible && !aberturaAgenda && (
               <div className="public-card space-y-2 rounded-[var(--panel-radius)] border border-border p-4">
                 <p className="text-sm font-bold">{name}</p>
                 <p>{statusBadge}</p>
@@ -844,6 +885,7 @@ export function ShopLandingView({
                   slug={shop.slug}
                   preview={preview}
                   signedIn={signedIn}
+                  onStart={agendarAqui}
                   className="shop-cta w-full"
                 >
                   <CalendarPlus aria-hidden />
@@ -856,13 +898,14 @@ export function ShopLandingView({
         )}
       </div>
 
-      {!preview && !ctaVisible && (
+      {!preview && !ctaVisible && !aberturaAgenda && (
         <div className="public-sticky-bar shop-booking-bar fixed z-20 lg:hidden">
           <div className="mx-auto max-w-3xl">
             <BookLink
               slug={shop.slug}
               preview={preview}
               signedIn={signedIn}
+              onStart={agendarAqui}
               className="shop-cta w-full"
             >
               <CalendarPlus aria-hidden />

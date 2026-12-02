@@ -1417,6 +1417,7 @@ export const ptPT: Record<MessageKey, string> = {
   "booking.doneHint": "Pode remarcar ou cancelar em «{aba}».",
   "booking.track": "Ver os meus horários",
   "booking.another": "Marcar outro horário",
+  "booking.signInToSeeTimes": "Entre na sua conta para ver os horários disponíveis.",
   "booking.loadingCatalog": "A carregar catálogo…",
   "booking.keepTime": "Voltar sem remarcar",
   "booking.date": "Data",

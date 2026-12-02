@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**02/12/2026.** Ao acionar Agendar na vitrine, a página abre as etapas recolhíveis no mesmo endereço. No perfil pessoal, a foto e o nome identificam o profissional. O primeiro cartão é Serviço, seguido de Dia e horário e Conferir. O fluxo público leva a escolha para a identificação e a confirmação protegida. Voltar ao endereço de origem recupera a seleção e consulta a vaga de novo.
+
 **01/12/2026.** O agendamento da vitrine e do app do cliente segue etapas recolhíveis de profissional, serviço, dia e horário e conferência. A seleção define os serviços do profissional. O link pessoal fixa o profissional, enquanto a escolha feita na vitrine pode ser alterada antes e depois de entrar. Na abertura normal do app, a ausência de horários futuros ou em andamento e de remarcações pendentes encaminha para Agendar, inclusive quando há histórico.
 
 **01/12/2026.** A personalização da marca permite escolher a escrita do nome nas etapas de nome e fonte. A escolha tem prévia, preserva o texto cadastrado e vale para a loja. O cabeçalho centraliza as letras com a logo usando a métrica da fonte.

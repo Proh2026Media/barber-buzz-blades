@@ -63,11 +63,10 @@ function pickedSlot(day: string | undefined, time: string, member: LandingStaff)
   return { day, time, who: member.name.split(" ")[0] };
 }
 
-/**
- * Link para agendar: com sessão salva no aparelho vai direto ao app; sem sessão passa pela
- * entrada e volta ao app com a loja (e o profissional) já escolhidos. Na prévia do editor não
- * navega.
- */
+export type EscolhaNaVitrine = { barber?: string; day?: string; time?: string };
+type AbrirAgenda = (escolha: EscolhaNaVitrine) => void;
+
+/** Na vitrine do domínio da loja, abre a agenda na página. Os demais links passam pelo acesso. */
 export function BookLink({
   slug,
   preview,
@@ -76,6 +75,7 @@ export function BookLink({
   slot,
   className,
   ariaLabel,
+  onStart,
   children,
 }: {
   slug: string;
@@ -89,6 +89,7 @@ export function BookLink({
   slot?: { day: string; time: string; who: string } | null;
   className: string;
   ariaLabel?: string;
+  onStart?: AbrirAgenda;
   children: ReactNode;
 }) {
   if (preview)
@@ -96,6 +97,17 @@ export function BookLink({
       <span className={className} aria-disabled="true" aria-label={ariaLabel}>
         {children}
       </span>
+    );
+  if (onStart)
+    return (
+      <button
+        type="button"
+        className={className}
+        aria-label={ariaLabel}
+        onClick={() => onStart({ barber: barber ?? undefined, day: slot?.day, time: slot?.time })}
+      >
+        {children}
+      </button>
     );
   const search = {
     shop: slug,
@@ -271,6 +283,7 @@ export function TodayCard({
   dayState,
   nextDayLabel,
   ctaRef,
+  onStart,
   className,
 }: {
   slug: string;
@@ -288,6 +301,7 @@ export function TodayCard({
   /** "Próximo dia: segunda-feira" quando hoje acabou. */
   nextDayLabel: string | null;
   ctaRef?: Ref<HTMLDivElement>;
+  onStart?: AbrirAgenda;
   className?: string;
 }) {
   const { t, intlLocale } = useI18n();
@@ -338,6 +352,7 @@ export function TodayCard({
           slug={slug}
           preview={preview}
           signedIn={signedIn}
+          onStart={onStart}
           barber={next.member.booking_slug}
           slot={pickedSlot(day, next.time, next.member)}
           ariaLabel={`${t("shopLanding.nextFree")}: ${t("shopLanding.slotPickAria", {
@@ -389,7 +404,13 @@ export function TodayCard({
       )}
 
       <div ref={ctaRef}>
-        <BookLink slug={slug} preview={preview} signedIn={signedIn} className="shop-cta w-full">
+        <BookLink
+          slug={slug}
+          preview={preview}
+          signedIn={signedIn}
+          onStart={onStart}
+          className="shop-cta w-full"
+        >
           {noneToday ? <CalendarSearch aria-hidden /> : <CalendarPlus aria-hidden />}
           {noneToday ? t("shopLanding.otherDays") : t("shopLanding.bookCta")}
         </BookLink>
@@ -407,6 +428,7 @@ export function SlotPills({
   preview,
   signedIn,
   day,
+  onStart,
 }: {
   member: LandingStaff;
   slug: string;
@@ -414,6 +436,7 @@ export function SlotPills({
   signedIn: boolean;
   /** Data de hoje no fuso da loja (AAAA-MM-DD): o horário tocado segue escolhido para o app. */
   day?: string;
+  onStart?: AbrirAgenda;
 }) {
   const { t, intlLocale } = useI18n();
   // "Toque para escolher" só onde se toca; no tablet e no computador, "Escolha um horário".
@@ -425,7 +448,9 @@ export function SlotPills({
   useEffect(() => {
     if (!expanded || !focusAfterExpand.current) return;
     focusAfterExpand.current = false;
-    listRef.current?.querySelector<HTMLElement>(`li:nth-child(${SLOTS_SHOWN + 1}) a`)?.focus();
+    listRef.current
+      ?.querySelector<HTMLElement>(`li:nth-child(${SLOTS_SHOWN + 1}) :is(a, button)`)
+      ?.focus();
   }, [expanded]);
   const free = member.free_today;
   const shown = expanded ? free : free.slice(0, SLOTS_SHOWN);
@@ -461,6 +486,7 @@ export function SlotPills({
               slug={slug}
               preview={preview}
               signedIn={signedIn}
+              onStart={onStart}
               barber={member.booking_slug}
               slot={pickedSlot(day, time, member)}
               ariaLabel={t(day ? "shopLanding.slotPickAria" : "shopLanding.slotAria", {
@@ -499,6 +525,7 @@ export function SlotPills({
               slug={slug}
               preview={preview}
               signedIn={signedIn}
+              onStart={onStart}
               barber={member.booking_slug}
               className={cn(pill, "flex-row gap-1 border-dashed text-muted-foreground")}
             >
