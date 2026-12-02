@@ -4980,6 +4980,7 @@ export const ptBR = {
   "shopLanding.todayTitle": "Livres hoje",
   "shopLanding.slotsOf": "Horários livres com {name}",
   "shopLanding.staffTitle": "Nossa equipe",
+  "shopLanding.selectStaff": "Selecionar {name} para agendar",
   "shopLanding.bookCta": "Agendar horário",
   "shopLanding.todayCard": "Hoje",
   "shopLanding.nextFree": "Próximo horário livre",

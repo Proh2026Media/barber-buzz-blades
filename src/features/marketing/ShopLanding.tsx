@@ -273,11 +273,18 @@ export function ShopLandingView({
     return salvo?.lojaId === shop.id && salvo.endereco === endereco ? { versao: 0 } : null;
   });
 
+  const [vagasAbertas, setVagasAbertas] = useState<string | null>(null);
+  const selecionarPelaJanela = useRef(false);
+
   function abrirAgenda(escolha: EscolhaNaVitrine) {
     setAberturaAgenda((atual) => {
       if (escolha.barber) return { ...escolha, versao: (atual?.versao ?? 0) + 1 };
       return atual ?? { versao: 0 };
     });
+    if (vagasAbertas) {
+      selecionarPelaJanela.current = true;
+      setVagasAbertas(null);
+    }
     focarAgendaNaPagina();
   }
   const agendarAqui = agendaNaVitrine ? abrirAgenda : undefined;
@@ -593,7 +600,7 @@ export function ShopLandingView({
       {hostDaLoja && aberturaAgenda && (
         <div className="mx-auto max-w-3xl px-4 pt-6 lg:max-w-6xl">
           <AgendamentoNaPagina
-            key={aberturaAgenda.versao}
+            revisaoEscolha={aberturaAgenda.versao}
             host={hostDaLoja}
             loja={shop.slug}
             lojaId={shop.id}
@@ -660,7 +667,9 @@ export function ShopLandingView({
                   const textoAgenda = t(
                     proximosDias ? "shopLanding.otherDays" : "shopLanding.bookCta",
                   );
-                  const temPerfil = Boolean(member.booking_slug && !preview);
+                  const slug = member.booking_slug;
+                  const chave = slug ?? member.name;
+                  const temPerfil = Boolean(slug && !preview);
                   const servicos =
                     member.booking_slug && bookable
                       ? servicosDaEquipe.get(member.booking_slug)
@@ -714,17 +723,26 @@ export function ShopLandingView({
                   );
                   return (
                     <li
-                      key={member.booking_slug ?? member.name}
+                      key={chave}
                       className={cn(
                         "public-card cartao-profissional flex min-w-0 flex-col overflow-clip rounded-[var(--panel-radius)] border border-border",
                         bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
                       )}
                     >
                       <h3>
-                        {member.booking_slug && !preview ? (
+                        {agendarAqui && bookable && slug ? (
+                          <button
+                            type="button"
+                            aria-label={t("shopLanding.selectStaff", { name: member.name })}
+                            className="perfil-ficha-profissional"
+                            onClick={() => agendarAqui({ barber: slug })}
+                          >
+                            {identidade}
+                          </button>
+                        ) : slug && !preview ? (
                           <Link
                             to="/$barberSlug"
-                            params={{ barberSlug: member.booking_slug }}
+                            params={{ barberSlug: slug }}
                             aria-label={t("team.profile.aria", { name: member.name })}
                             className="perfil-ficha-profissional"
                           >
@@ -736,8 +754,15 @@ export function ShopLandingView({
                       </h3>
                       <div className="dados-ficha-profissional">
                         <div className="texto-ficha-profissional">
-                          {horarios && !fichaDetalhada ? (
-                            <Popover>
+                          {horarios ? (
+                            <Popover
+                              open={vagasAbertas === chave}
+                              onOpenChange={(aberta) =>
+                                setVagasAbertas((atual) =>
+                                  aberta ? chave : atual === chave ? null : atual,
+                                )
+                              }
+                            >
                               <PopoverTrigger asChild>
                                 <button
                                   type="button"
@@ -753,6 +778,11 @@ export function ShopLandingView({
                               </PopoverTrigger>
                               <PopoverContent
                                 align="start"
+                                onCloseAutoFocus={(event) => {
+                                  if (!selecionarPelaJanela.current) return;
+                                  selecionarPelaJanela.current = false;
+                                  event.preventDefault();
+                                }}
                                 aria-label={t("shopLanding.slotsOf", { name: member.name })}
                                 className={cn(
                                   "shop-landing public-page max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-[var(--panel-radius)]",
@@ -787,7 +817,6 @@ export function ShopLandingView({
                               cantos={shop.corner_style}
                             />
                           )}
-                          {fichaDetalhada && horarios}
                         </div>
                         {bookable && (
                           <div className="agenda-ficha-profissional">

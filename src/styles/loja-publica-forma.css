@@ -25,11 +25,16 @@
   border-radius: max(0px, calc(var(--panel-radius) - 1px)) max(0px, calc(var(--panel-radius) - 1px))
     0 0;
 }
+.cartao-profissional button.perfil-ficha-profissional {
+  inline-size: 100%;
+  text-align: start;
+}
 .cartao-profissional .perfil-ficha-profissional:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -3px;
 }
 .foto-ficha-profissional {
+  container-type: size;
   position: relative;
   display: grid;
   inline-size: 100%;
@@ -86,6 +91,7 @@
 }
 .shop-landing .shop-acao-profissional {
   display: flex;
+  inline-size: 100%;
   align-items: center;
   justify-content: center;
   gap: 0.4375rem;
@@ -107,7 +113,6 @@
     --recuo-cartao-publico: clamp(0.5rem, 2.5vw, 0.75rem);
   }
   .grade-equipe-profissionais .foto-ficha-profissional {
-    container-type: size;
     aspect-ratio: 4 / 3;
   }
   .grade-equipe-profissionais .nome-ficha-profissional {
@@ -127,26 +132,29 @@
     padding-inline: 0.375rem;
   }
 }
-@media (max-width: 767.98px), (min-width: 1024px) {
-  /* Somente a margem externa de 6% se estende até a moldura. O centro mantém a proporção. */
-  .grade-equipe-profissionais .foto-ficha-profissional:has(img)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    --proporcao: var(--proporcao-retrato, 1);
-    --largura-foto: min(100cqw, calc(100cqh * var(--proporcao)));
-    --altura-foto: min(100cqh, calc(100cqw / var(--proporcao)));
-    border: 0 solid transparent;
-    border-image-source: var(--imagem-retrato, none);
-    border-image-slice: 6%;
-    border-image-width: calc((100cqh - var(--altura-foto)) / 2 + 0.06 * var(--altura-foto))
-      calc((100cqw - var(--largura-foto)) / 2 + 0.06 * var(--largura-foto));
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .grade-equipe-profissionais .foto-ficha-profissional {
+    aspect-ratio: 16 / 10;
   }
-  .grade-equipe-profissionais .foto-ficha-profissional img {
-    aspect-ratio: auto;
-    object-fit: contain;
-  }
+}
+/* Somente a margem externa de 6% se estende até a moldura. O centro mantém a proporção. */
+.grade-equipe-profissionais .foto-ficha-profissional:has(img)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --proporcao: var(--proporcao-retrato, 1);
+  --largura-foto: min(100cqw, calc(100cqh * var(--proporcao)));
+  --altura-foto: min(100cqh, calc(100cqw / var(--proporcao)));
+  border: 0 solid transparent;
+  border-image-source: var(--imagem-retrato, none);
+  border-image-slice: 6%;
+  border-image-width: calc((100cqh - var(--altura-foto)) / 2 + 0.06 * var(--altura-foto))
+    calc((100cqw - var(--largura-foto)) / 2 + 0.06 * var(--largura-foto));
+}
+.grade-equipe-profissionais .foto-ficha-profissional img {
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 /* No computador a equipe ocupa duas colunas. A foto cede altura à ficha e à ação. */
 @media (min-width: 1024px) {
@@ -174,7 +182,6 @@
     min-block-size: 0;
   }
   .grade-equipe-profissionais .foto-ficha-profissional {
-    container-type: size;
     min-block-size: 0;
     aspect-ratio: auto;
     block-size: min(
@@ -621,5 +628,16 @@
     inline-size: fit-content;
     min-inline-size: min(15rem, 100%);
     max-inline-size: 100%;
+  }
+}
+
+/* A agenda incorporada acompanha a largura útil da vitrine. Os cartões precisam
+   acomodar imagem, descrição, duração e preço antes de abrir mais uma coluna. */
+.shop-landing .agenda-na-pagina.booking-flow {
+  max-inline-size: none;
+}
+@media (min-width: 768px) {
+  .agenda-na-pagina .booking-step .grade-servicos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   }
 }

@@ -5008,6 +5008,7 @@ export const es: Record<MessageKey, string> = {
   "shopLanding.todayTitle": "Libres hoy",
   "shopLanding.slotsOf": "Horarios libres con {name}",
   "shopLanding.staffTitle": "Nuestro equipo",
+  "shopLanding.selectStaff": "Elegir a {name} para reservar",
   "shopLanding.bookCta": "Reservar cita",
   "shopLanding.todayCard": "Hoy",
   "shopLanding.nextFree": "Próximo horario libre",

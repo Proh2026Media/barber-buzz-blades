@@ -70,8 +70,14 @@ export function AgendamentoNaPagina({
   host,
   lojaId,
   catalogoAlternativo,
+  revisaoEscolha,
   ...contexto
-}: Contexto & { host: string; lojaId: string; catalogoAlternativo?: ReactNode }) {
+}: Contexto & {
+  host: string;
+  lojaId: string;
+  catalogoAlternativo?: ReactNode;
+  revisaoEscolha?: number;
+}) {
   const { t } = useI18n();
   const { session } = useAuthSession();
   const catalogo = useCatalogoAgendaPublica(host, contexto.loja);
@@ -84,7 +90,7 @@ export function AgendamentoNaPagina({
       <div className="workspace-section-title app-section-title">
         <WorkspaceHeading>
           <Calendar />
-          <h2 id="agenda-na-pagina-titulo" tabIndex={-1} className="scroll-mt-24">
+          <h2 id="agenda-na-pagina-titulo" tabIndex={-1} className="scroll-mt-6">
             {t("booking.title")}
           </h2>
         </WorkspaceHeading>
@@ -133,6 +139,7 @@ export function AgendamentoNaPagina({
           host={host}
           catalogo={catalogo.data}
           naPagina
+          revisaoEscolha={revisaoEscolha}
           comSessao={Boolean(session)}
         />
       ) : (
@@ -166,7 +173,14 @@ function AgendaDaLoja({
   catalogo,
   naPagina = false,
   comSessao = false,
-}: Contexto & { host: string; catalogo: Catalogo; naPagina?: boolean; comSessao?: boolean }) {
+  revisaoEscolha,
+}: Contexto & {
+  host: string;
+  catalogo: Catalogo;
+  naPagina?: boolean;
+  comSessao?: boolean;
+  revisaoEscolha?: number;
+}) {
   const { t, intlLocale } = useI18n();
   const navigate = useNavigate();
   const expandida = useDevice() !== "celular";
@@ -203,6 +217,8 @@ function AgendaDaLoja({
   const [hora, definirHora] = useState(
     retorno ? retorno.hora : diaInicial === day && idServico && escolhido ? time : undefined,
   );
+  const [revisaoAplicada, setRevisaoAplicada] = useState(revisaoEscolha);
+  const novaEscolha = revisaoAplicada !== revisaoEscolha;
   const regras = useRegrasAgenda(marca.id, escolhido?.slug);
   const permite = regras.data?.manual === false;
   const vez = useVezAgenda(marca.id, idServico, dia, permite && !direto && !escolhido);
@@ -289,6 +305,26 @@ function AgendaDaLoja({
   };
   const acesso = acessoAoAgendamento(selecaoNoDestino);
   const [entrando, setEntrando] = useState(false);
+
+  if (novaEscolha) {
+    // Aplica o clique na vitrine sem remontar a agenda nem perder escolhas compatíveis.
+    setRevisaoAplicada(revisaoEscolha);
+    const compativeis = opcoes.filter((opcao) => opcao.profissional === barber);
+    if (barber && compativeis.length && day && time && datas.includes(day)) {
+      const maisCurto = compativeis.reduce((menor, atual) =>
+        atual.duracao < menor.duracao ? atual : menor,
+      );
+      escolherProfissional({ slug: barber });
+      escolherServico(maisCurto.servico);
+      definirDia(day);
+      definirHora(time);
+    } else if (barber !== escolhido?.slug) {
+      escolherProfissional(barber && compativeis.length ? { slug: barber } : null);
+      if (!compativeis.some((opcao) => opcao.servico === idServico)) escolherServico(undefined);
+      definirHora(undefined);
+    }
+    etapas.advance(false);
+  }
 
   async function continuar() {
     if (entrando) return;
