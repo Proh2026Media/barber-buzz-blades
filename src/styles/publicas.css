@@ -275,16 +275,14 @@
   grid-template-areas:
     "marca"
     "apresentacao"
-    "contatos"
-    "agenda";
+    "paineis";
 }
 .shop-hero-body-com-capa {
   grid-template-areas:
     "marca"
     "apresentacao"
     "capa"
-    "contatos"
-    "agenda";
+    "paineis";
 }
 .shop-hero-topo {
   grid-area: marca;
@@ -292,11 +290,58 @@
 .shop-hero-apresentacao {
   grid-area: apresentacao;
 }
-.shop-hero-contatos {
-  grid-area: contatos;
+/* O maior dos painéis reserva a altura da área, inclusive quando recolhido. */
+.shop-hero-paineis {
+  grid-area: paineis;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.shop-hero-paineis > .shop-contatos {
+  grid-area: 1 / 1;
+}
+.shop-hero-paineis > :is(.shop-hero-detalhe, .shop-hero-agenda) {
+  grid-area: 2 / 1;
+}
+.shop-hero-paineis:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
+  padding-block-end: 3.75rem;
+}
+.shop-hero-detalhe[inert] {
+  visibility: hidden;
 }
 .shop-hero-agenda {
-  grid-area: agenda;
+  position: relative;
+  align-self: stretch;
+}
+.shop-hero-agenda[data-hoje="acao"] {
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+.shop-hero-agenda[data-hoje="acao"] .shop-hero-cta:not([hidden]) > .shop-cta {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  visibility: visible;
+  pointer-events: auto;
+}
+.shop-hero-agenda[data-hoje="recolhido"] .shop-today-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.shop-hero-agenda[data-hoje="recolhido"] .shop-hero-hoje-detalhe {
+  visibility: hidden;
+}
+.shop-hero-agenda[data-hoje="recolhido"] .shop-hero-cta:not([hidden]) > .shop-cta {
+  position: absolute;
+  inset-inline: 1rem;
+  inset-block-start: 4.5rem;
+  width: auto;
+}
+.shop-hero-cta:not([hidden]) {
+  min-block-size: 3rem;
 }
 .shop-hero-capa {
   grid-area: capa;
@@ -315,34 +360,39 @@
 }
 @media (min-width: 768px) {
   .shop-hero-amplo .shop-hero-body {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 34%);
-    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 44%);
+    grid-template-rows: auto auto;
     grid-template-areas:
       "marca marca"
-      "apresentacao agenda"
-      "contatos agenda";
+      "apresentacao paineis";
   }
   .shop-hero-amplo .shop-hero-body-com-capa {
-    grid-template-columns: minmax(0, 1fr) minmax(14rem, 38%);
+    grid-template-columns: minmax(0, 1fr) 50%;
+    grid-template-rows: repeat(3, auto);
     grid-template-areas:
-      "marca marca"
+      "marca capa"
       "apresentacao capa"
-      "contatos capa"
-      "agenda capa";
-    grid-template-rows: auto auto auto 1fr;
+      "paineis capa";
   }
+  /* A coluna de informações define a altura e a largura disponível limita a capa. */
   .shop-hero-amplo .shop-hero-capa {
-    aspect-ratio: 1;
+    align-self: stretch;
+    min-block-size: 0;
+    aspect-ratio: auto;
+    container-type: size;
+    border: 0;
+    background: transparent;
+  }
+  .shop-hero-amplo .shop-hero-capa > img {
+    width: 100%;
+    width: min(100%, 100cqb);
+    border: 1px solid var(--border);
+    border-radius: inherit;
   }
 }
 @media (min-width: 1024px) {
   .shop-hero-amplo .shop-hero-body-com-capa {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 36%);
-    grid-template-areas:
-      "marca capa"
-      "apresentacao capa"
-      "contatos capa"
-      "agenda capa";
+    grid-template-columns: minmax(0, 1fr) 42%;
   }
   .shop-hero-amplo > .shop-hero-ring {
     display: none;
@@ -368,15 +418,13 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.marca-vitrine {
-  max-inline-size: min(70%, 44rem);
-}
 .marca-vitrine .shop-hero-title {
-  max-inline-size: 28ch;
+  --tamanho-nome: clamp(1.5rem, 1.1rem + 1.5vw, 2.375rem);
+  max-inline-size: none;
   font-family: var(--brand-font, var(--font-sans));
   font-weight: var(--brand-header-font-weight, 700);
   font-style: var(--brand-header-font-style, normal);
-  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.375rem);
+  font-size: calc(0.75 * var(--tamanho-nome));
   line-height: 1.1;
   text-wrap: wrap;
 }
@@ -385,8 +433,8 @@
   .shop-hero:has(.marca-vitrine) .shop-hero-quarter {
     width: min(32%, 10rem);
   }
-  .marca-vitrine {
-    max-inline-size: 66%;
+  .marca-vitrine .shop-hero-title {
+    font-size: max(0.75rem, calc(0.5 * var(--tamanho-nome)));
   }
 }
 @media (max-width: 379px) {
@@ -402,7 +450,7 @@
     block-size: 2.5rem;
   }
   .marca-vitrine .shop-hero-title {
-    font-size: 1.25rem;
+    --tamanho-nome: 1.25rem;
   }
 }
 .shop-hero-logo {
@@ -434,10 +482,30 @@
 .shop-contatos {
   container-type: inline-size;
 }
-.shop-opening-action .shop-opening-badge {
+.shop-contact-actions {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.shop-contact-actions > li {
+  display: flex;
+  min-inline-size: 0;
+  flex: 1 1 0;
+}
+.shop-contact-actions > li:first-child {
+  flex-grow: 1.35;
+}
+.shop-contact-actions :is(.hero-quick-action, .shop-opening-action, .shop-opening-badge) {
+  width: 100%;
+  justify-content: center;
+}
+.shop-contact-actions .shop-opening-badge {
   min-block-size: 2.75rem;
-  padding-inline-end: 2rem;
+  text-align: center;
   overflow-wrap: anywhere;
+}
+.shop-opening-action .shop-opening-badge {
+  align-self: stretch;
+  padding-inline-end: 2rem;
 }
 .shop-landing .hero-quick-action[aria-expanded="true"] {
   background: var(--card);
@@ -445,12 +513,7 @@
 }
 @container (max-width: 38rem) {
   .shop-contact-actions {
-    flex-wrap: nowrap;
-    align-items: stretch;
     gap: 0.375rem;
-  }
-  .shop-contact-actions > li {
-    display: flex;
   }
   .hero-directions .hero-quick-action {
     padding-inline: 0.625rem;
@@ -458,19 +521,16 @@
   .hero-directions .hero-direction-chevron {
     display: none;
   }
-  .shop-contact-actions > li:not(:first-child) {
-    flex: none;
+  .shop-contact-actions .hero-social {
+    flex: 0 0 2.75rem;
   }
   .hero-social .hero-quick-action {
-    inline-size: 2.75rem;
-    justify-content: center;
     padding-inline: 0;
   }
   .hero-social .hero-quick-action-label {
     display: none;
   }
   .shop-opening-action .shop-opening-badge {
-    align-self: stretch;
     padding-inline-start: 0.625rem;
     padding-inline-end: 1.625rem;
     font-size: 0.8125rem;
@@ -481,9 +541,10 @@
   }
 }
 @container (max-width: 21rem) {
+  .shop-contact-actions .hero-directions {
+    flex: 0 0 2.75rem;
+  }
   .hero-directions .hero-quick-action {
-    inline-size: 2.75rem;
-    justify-content: center;
     padding-inline: 0;
   }
   .hero-directions .hero-quick-action-label {

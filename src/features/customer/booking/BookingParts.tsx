@@ -57,7 +57,7 @@ import {
   shopHour,
   weekdayForDateKey,
 } from "@/lib/shop/appointments";
-import { useI18n, type Locale } from "@/lib/i18n";
+import { useI18n, type Locale, type MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AppointmentTicket, type TicketData } from "./ticket";
 import { focarNaAgenda } from "./foco";
@@ -99,6 +99,18 @@ function StepMarker({ index, state }: { index: number; state: StepState }) {
 const BOOKING_STEPS = ["staff", "service", "when", "review"] as const;
 type BookingStep = (typeof BOOKING_STEPS)[number];
 const SERVICE_FIRST_STEPS: readonly BookingStep[] = ["service", "staff", "when", "review"];
+const BOOKING_GUIDANCE: Partial<Record<BookingStep, MessageKey>> = {
+  staff: "booking.guide.staff",
+  service: "booking.guide.service",
+  when: "booking.guide.when",
+};
+
+function focusBookingStep(group: HTMLElement | null, anchor: boolean) {
+  const opened = group?.querySelector<HTMLElement>("[data-booking-open]");
+  if (!opened) return;
+  const trigger = opened.querySelector<HTMLElement>("[data-booking-trigger]");
+  if (trigger) focarNaAgenda(trigger, anchor ? "start" : "nearest", anchor ? opened : undefined);
+}
 
 /** O próximo passo acompanha as escolhas. O cliente também pode abrir ou recolher um passo alcançado. */
 export function useBookingSteps({
@@ -108,6 +120,7 @@ export function useBookingSteps({
   fixedStaff = false,
   serviceFirst = false,
   busy = false,
+  entry,
 }: {
   staff: boolean;
   service: boolean;
@@ -115,9 +128,11 @@ export function useBookingSteps({
   fixedStaff?: boolean;
   serviceFirst?: boolean;
   busy?: boolean;
+  entry?: string;
 }) {
   const [editing, setEditing] = useState<BookingStep | "closed" | null>(null);
-  const groupRef = useRef<HTMLDivElement>(null);
+  const [guidedStep, setGuidedStep] = useState<BookingStep | null>(null);
+  const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const steps = fixedStaff
     ? BOOKING_STEPS.slice(1)
     : serviceFirst
@@ -129,24 +144,30 @@ export function useBookingSteps({
   const canOpen = (step: BookingStep) =>
     steps.includes(step) && steps.indexOf(step) <= currentIndex;
   const openStep = editing === "closed" ? null : editing && canOpen(editing) ? editing : next;
+  const guide =
+    next === "staff" && service ? "booking.guide.staffAfterService" : BOOKING_GUIDANCE[next];
 
-  function focusOpenStep() {
-    window.requestAnimationFrame(() => {
-      const opened = groupRef.current?.querySelector<HTMLElement>("[data-booking-open]");
-      const trigger = opened?.querySelector<HTMLElement>("[data-booking-trigger]");
-      if (trigger) focarNaAgenda(trigger, "nearest");
-    });
+  useEffect(() => {
+    if (!group || entry === undefined || busy || openStep !== next) return;
+    const frame = window.requestAnimationFrame(() => focusBookingStep(group, true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [group, entry, busy, next, openStep]);
+
+  function focusOpenStep(anchor = false) {
+    window.requestAnimationFrame(() => focusBookingStep(group, anchor));
   }
 
   return {
-    groupRef,
-    advance(focus = true) {
+    groupRef: setGroup,
+    advance(focus = true, guideNext?: BookingStep) {
       setEditing(null);
-      if (focus) focusOpenStep();
+      setGuidedStep(guideNext ?? null);
+      if (focus) focusOpenStep(Boolean(guideNext));
     },
     open(step: BookingStep) {
       if (!canOpen(step) || busy) return;
       setEditing(step);
+      setGuidedStep(null);
       focusOpenStep();
     },
     card(step: BookingStep): BookingStepCardProps {
@@ -157,8 +178,17 @@ export function useBookingSteps({
         index: index + 1,
         state: index < currentIndex ? "done" : index === currentIndex ? "current" : "upcoming",
         open,
-        disabled: busy || !canOpen(step),
+        disabled: busy,
+        guidance:
+          open && step === next && (guidedStep === next || entry !== undefined) ? guide : undefined,
         onToggle: () => {
+          if (!canOpen(step)) {
+            setEditing(next);
+            setGuidedStep(next);
+            focusOpenStep(true);
+            return;
+          }
+          setGuidedStep(null);
           setEditing(open ? "closed" : step);
           if (!open) focusOpenStep();
         },
@@ -173,6 +203,7 @@ type BookingStepCardProps = {
   state: StepState;
   open: boolean;
   disabled: boolean;
+  guidance?: MessageKey;
   onToggle: () => void;
 };
 
@@ -184,6 +215,7 @@ export function StepCard({
   state,
   open,
   disabled,
+  guidance,
   onToggle,
   summary,
   children,
@@ -192,6 +224,8 @@ export function StepCard({
   summary?: ReactNode;
   children?: ReactNode;
 }) {
+  const { t } = useI18n();
+  const guidanceId = guidance ? `${id}-guidance` : undefined;
   const label = (
     <>
       <StepMarker index={index} state={state} />
@@ -221,6 +255,7 @@ export function StepCard({
           data-booking-trigger
           aria-expanded={open}
           aria-controls={`${id}-panel`}
+          aria-describedby={guidanceId}
           disabled={disabled}
           onClick={onToggle}
           className="booking-step-trigger w-full text-start focus-visible:outline-2 focus-visible:outline-ring"
@@ -229,6 +264,7 @@ export function StepCard({
         </button>
       </h3>
       <div id={`${id}-panel`} hidden={!open} className="booking-step-content min-w-0 space-y-3">
+        {guidance && <Notice id={guidanceId} tone="info" title={t(guidance)} />}
         {open ? children : null}
       </div>
     </section>

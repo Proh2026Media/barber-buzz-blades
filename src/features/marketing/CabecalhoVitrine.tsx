@@ -1,10 +1,46 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarCheck, ChevronDown } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SeloBarbearia, type TemaDoSelo } from "@/components/SeloBarbearia";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
+
+type PainelContato = "horarios" | "endereco";
+export type ControleContatosVitrine = {
+  aberto: PainelContato | null;
+  alternar: (alvo: PainelContato) => void;
+};
+export type ControleHojeVitrine = { aberto: boolean; alternar: () => void };
+
+const TEMPO_ABERTO_MS = 30_000;
+
+export function TituloHojeVitrine({
+  id,
+  titulo,
+  hoje,
+}: {
+  id: string;
+  titulo: string;
+  hoje: ControleHojeVitrine;
+}) {
+  return (
+    <h2 id={id}>
+      <button
+        type="button"
+        aria-controls={id + "-detalhes"}
+        aria-expanded={hoje.aberto}
+        onClick={hoje.alternar}
+        className="shop-hero-hoje-botao shop-hero-focus inline-flex min-h-11 items-center gap-1.5 rounded-[var(--control-radius)] text-xs font-bold uppercase tracking-wide text-muted-foreground"
+      >
+        <CalendarCheck className="public-accent size-4 shrink-0" aria-hidden />
+        {titulo}
+        <ChevronDown className={cn("size-3.5 shrink-0", hoje.aberto && "rotate-180")} aria-hidden />
+      </button>
+    </h2>
+  );
+}
 
 export function CabecalhoVitrine({
   identidade,
@@ -18,15 +54,39 @@ export function CabecalhoVitrine({
 }: {
   identidade: ReactNode;
   apresentacao: ReactNode;
-  children: ReactNode;
-  painel: ReactNode;
+  children: (contatos: ControleContatosVitrine) => ReactNode;
+  painel: (hoje: ControleHojeVitrine) => ReactNode;
   foto?: string | null;
   topBar?: ReactNode;
   mostrarControles?: boolean;
   amplo?: boolean;
 }) {
+  const elemento = useRef<HTMLElement>(null);
+  const [contato, setContato] = useState<PainelContato | null>(null);
+  const [hojeAberto, setHojeAberto] = useState(true);
+
+  useEffect(() => {
+    if (contato === null && !hojeAberto) return;
+    const timer = window.setTimeout(() => {
+      const cabecalho = elemento.current;
+      if (contato) {
+        const painel = cabecalho?.querySelector(`[data-painel-contato="${contato}"]`);
+        if (painel?.contains(document.activeElement)) {
+          cabecalho?.querySelector<HTMLElement>(`[data-abre-contato="${contato}"]`)?.focus();
+        }
+        setContato(null);
+      } else {
+        if (cabecalho?.querySelector(".shop-hero-hoje-detalhe:focus-within")) {
+          cabecalho.querySelector<HTMLElement>(".shop-hero-hoje-botao")?.focus();
+        }
+        setHojeAberto(false);
+      }
+    }, TEMPO_ABERTO_MS);
+    return () => window.clearTimeout(timer);
+  }, [contato, hojeAberto]);
+
   return (
-    <header className={cn("shop-hero", amplo && "shop-hero-amplo")}>
+    <header ref={elemento} className={cn("shop-hero", amplo && "shop-hero-amplo")}>
       {!foto && <span className="shop-hero-quarter" aria-hidden />}
       <span className="shop-hero-ring" aria-hidden />
       {topBar}
@@ -41,7 +101,11 @@ export function CabecalhoVitrine({
           {identidade}
           {mostrarControles && (
             <div className="flex shrink-0 items-center gap-2">
-              <LanguageSwitcher showCode buttonClassName="app-icon-button hero-icon-button" />
+              <LanguageSwitcher
+                showCode
+                fecharDepoisMs={TEMPO_ABERTO_MS}
+                buttonClassName="app-icon-button hero-icon-button"
+              />
               <ThemeToggle buttonClassName="app-icon-button hero-icon-button" />
             </div>
           )}
@@ -52,8 +116,21 @@ export function CabecalhoVitrine({
             <img src={foto} alt="" decoding="async" />
           </figure>
         )}
-        <div className="shop-hero-contatos min-w-0">{children}</div>
-        <div className="shop-hero-agenda min-w-0">{painel}</div>
+        <div className="shop-hero-paineis min-w-0">
+          {children({
+            aberto: contato,
+            alternar: (alvo) => setContato((anterior) => (anterior === alvo ? null : alvo)),
+          })}
+          <div
+            className="shop-hero-agenda min-w-0"
+            data-hoje={contato ? "acao" : hojeAberto ? "aberto" : "recolhido"}
+          >
+            {painel({
+              aberto: !contato && hojeAberto,
+              alternar: () => setHojeAberto((anterior) => !anterior),
+            })}
+          </div>
+        </div>
       </div>
     </header>
   );

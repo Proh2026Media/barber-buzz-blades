@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { brandCornerClass, brandVariables } from "@/lib/shop/branding";
 import { useShopFavicon } from "@/lib/shop/favicon";
-import { CabecalhoVitrine, MarcaDaVitrine } from "./CabecalhoVitrine";
+import { CabecalhoVitrine, MarcaDaVitrine, TituloHojeVitrine } from "./CabecalhoVitrine";
 import { ServiceRow } from "./ShopLandingParts";
 import { VitrineContatos } from "./VitrineContatos";
 import { formatClock, parseLandingData } from "./shop-landing";
@@ -171,38 +171,40 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
             </div>
           </div>
         }
-        painel={
+        painel={(hoje) => (
           <section
             aria-labelledby="perfil-agenda"
             className="public-card shop-today-card space-y-3 rounded-[var(--panel-radius)] border border-border p-4"
             hidden={agendaAberta && !proximaVaga}
           >
-            <h2
+            <TituloHojeVitrine
               id="perfil-agenda"
-              className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground"
-            >
-              <CalendarDays className="public-accent size-4 shrink-0" aria-hidden />
-              {t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
-            </h2>
-            {proximaVaga && (
-              <p className="text-sm">
-                {t("shopLanding.nextFree")} <strong>{formatClock(proximaVaga, intlLocale)}</strong>
-              </p>
-            )}
-            <button
-              ref={cta}
-              type="button"
-              className="shop-cta w-full"
-              hidden={agendaAberta}
-              onClick={(event) => abrirAgenda(event.currentTarget)}
-            >
-              <CalendarDays aria-hidden />
-              {t("shopLanding.bookCta")}
-            </button>
+              titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
+              hoje={hoje}
+            />
+            <div id="perfil-agenda-detalhes" className="shop-hero-hoje-detalhe empty:hidden">
+              {proximaVaga && (
+                <p className="text-sm">
+                  {t("shopLanding.nextFree")}{" "}
+                  <strong>{formatClock(proximaVaga, intlLocale)}</strong>
+                </p>
+              )}
+            </div>
+            <div className="shop-hero-cta" hidden={agendaAberta}>
+              <button
+                ref={cta}
+                type="button"
+                className="shop-cta w-full"
+                onClick={(event) => abrirAgenda(event.currentTarget)}
+              >
+                <CalendarDays aria-hidden />
+                {t("shopLanding.bookCta")}
+              </button>
+            </div>
           </section>
-        }
+        )}
       >
-        {data && <VitrineContatos data={data} hora={hora} />}
+        {(controle) => data && <VitrineContatos data={data} hora={hora} controle={controle} />}
       </CabecalhoVitrine>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:max-w-6xl lg:pb-12">

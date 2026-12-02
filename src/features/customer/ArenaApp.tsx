@@ -177,28 +177,6 @@ type CustomerAppointment = Tables<"appointments"> & {
 import { ShopJoinDialog } from "./ShopJoinDialog";
 
 /**
- * Serviço mais curto do profissional (empate: o mais antigo, a ordem da lista). É a mesma regra
- * da página pública (`get_public_shop_landing`), então o horário tocado lá é conferido aqui com
- * o mesmo serviço. A lista já vem em `created_at`.
- */
-function shortestServiceIndex(
-  list: Pick<Tables<"services">, "id" | "duration_minutes" | "price_cents">[],
-  terms: ServiceTerms[] | null,
-  staffId: string,
-) {
-  let best = -1;
-  let bestMinutes = Infinity;
-  list.forEach((service, index) => {
-    const minutes = termsFor(terms, staffId, service)?.duration_minutes;
-    if (minutes != null && minutes < bestMinutes) {
-      best = index;
-      bestMinutes = minutes;
-    }
-  });
-  return best;
-}
-
-/**
  * Demonstração: horários livres de um profissional, com as regras da tela de Agendar
  * (atendimentos com preparo, bloqueios da loja e dele, vagas guardadas da lista de espera).
  * "Qualquer profissional" junta a grade de cada um, como `get_available_slots` com
@@ -349,8 +327,6 @@ function ArenaApp({
   const { isDark: isDarkMode } = useTheme();
   const [showVipInfo, setShowVipInfo] = useState(false);
   const [serviceIdx, setServiceIdx] = useState(-1);
-  // Veio de um horário tocado na página pública: o serviço sugerido é o mais curto do profissional.
-  const fromPublicSlot = useRef(Boolean(initialSlot));
   const servicoInicialIndisponivel = useRef(false);
   // Horário do link que não dá para manter (dia que já passou ou fora do prazo de agendamento).
   const [pickedSlotLost, setPickedSlotLost] = useState<"past" | "far" | null>(null);
@@ -704,7 +680,13 @@ function ArenaApp({
       : selectedService;
   const staffChoices = staff
     .map((m, i) => ({ m, i }))
-    .filter(({ m }) => services.some((s) => termsFor(serviceTerms, m.id, s)));
+    .filter(({ m }) =>
+      services.some(
+        (s) =>
+          (staffChosen || !serviceChosen || s.id === selectedService?.id) &&
+          termsFor(serviceTerms, m.id, s),
+      ),
+    );
   const selectedServiceId = selectedService?.id;
   const selectedServiceDuration = bookingService?.duration_minutes;
   const selectedStaffId = anyAvailable ? null : selectedStaff?.id;
@@ -728,9 +710,8 @@ function ArenaApp({
     setSelectedDay(shopDateKey(demo?.now ?? new Date(), shopTimeZone));
   }, [demo, shopId, shopTimeZone]);
   /**
-   * Horário vindo da página pública: abre o dia e marca o horário, que só fica escolhido se
-   * ainda estiver livre (senão a grade mostra o aviso "não está mais livre" e as outras opções).
-   * Roda depois do acerto de fuso acima e só até a pessoa mexer na escolha.
+   * Horário vindo da página pública: guarda o dia e a hora até que a grade da combinação escolhida
+   * confirme a disponibilidade. Roda depois do acerto de fuso acima.
    */
   const initialSlotFor = useRef<string | null>(null);
   const initialSlotIso = useRef<string | null>(null);
@@ -950,11 +931,7 @@ function ArenaApp({
       const titular = demoStaff.find((m) => m.booking_slug === directBarberSlug);
       const predefinido = titular ?? demoStaff.find((m) => m.booking_slug === initialStaffSlug);
       const ativos = demo.services.filter((row) => row.active);
-      const indice = initialService
-        ? ativos.findIndex((item) => item.id === initialService)
-        : predefinido && fromPublicSlot.current
-          ? shortestServiceIndex(ativos, demoBookingTerms(demo), predefinido.id)
-          : -1;
+      const indice = ativos.findIndex((item) => item.id === initialService);
       setServiceIdx(indice);
       setServiceChosen(indice >= 0);
       setStaffIdx(predefinido ? demoStaff.indexOf(predefinido) : -1);
@@ -1289,9 +1266,7 @@ function ArenaApp({
             ? availableServices.findIndex(
                 (s) => s.id === initialService && (!alvo || termsFor(terms, alvo, s)),
               )
-            : alvo && fromPublicSlot.current
-              ? shortestServiceIndex(availableServices, terms, alvo)
-              : -1;
+            : -1;
           setServiceIdx(indice);
           setServiceChosen(indice >= 0);
           servicoInicialIndisponivel.current = Boolean(initialService && indice < 0);
@@ -1956,7 +1931,8 @@ function ArenaApp({
   };
   const pickService = (index: number) => {
     if (index < 0) return;
-    if (services[index]?.id !== selectedService?.id) setSelectedSlotAt(null);
+    const guardouHorario = !serviceChosen && selectedSlotAt === initialSlotIso.current;
+    if (services[index]?.id !== selectedService?.id && !guardouHorario) setSelectedSlotAt(null);
     setServiceIdx(index);
     setServiceChosen(true);
     setAgainMissing((prev) => (prev?.staff !== undefined ? { staff: prev.staff } : null));
@@ -1968,7 +1944,8 @@ function ArenaApp({
     const member = staff[index];
     if (!member) return;
     setAceite(sugerirEquipe && member.booking_slug === turno?.barber ? turno : null);
-    if (pickedStaff?.id !== member.id) setSelectedSlotAt(null);
+    const guardouHorario = !staffChosen && selectedSlotAt === initialSlotIso.current;
+    if (pickedStaff?.id !== member.id && !guardouHorario) setSelectedSlotAt(null);
     if (selectedService && !termsFor(serviceTerms, member.id, selectedService)) {
       setServiceIdx(-1);
       setServiceChosen(false);
@@ -2001,7 +1978,7 @@ function ArenaApp({
   const pickAnyStaff = () => {
     if (manual) return;
     setAceite(null);
-    setSelectedSlotAt(null);
+    if (staffChosen || selectedSlotAt !== initialSlotIso.current) setSelectedSlotAt(null);
     setAnyAvailable(true);
     setStaffChosen(true);
     etapas.advance();
@@ -2093,12 +2070,19 @@ function ArenaApp({
     selectedService && serviceChosen && selectedService.id === services[serviceIdx]?.id,
   );
   const revisaoPronta = Boolean(selectedSlot && equipeConfirmada && servicoConfirmado);
+  const entradaPendente =
+    tab === "agenda" &&
+    !catalogLoading &&
+    !catalogError &&
+    ((initialService && servicoConfirmado && !equipeConfirmada && !profissionalFixo) ||
+      (initialSlot && (!equipeConfirmada || !servicoConfirmado)));
   const etapas = useBookingSteps({
     staff: equipeConfirmada,
     service: servicoConfirmado,
     when: revisaoPronta,
     fixedStaff: profissionalFixo,
     busy: bookingBusy || catalogLoading,
+    entry: entradaPendente ? (initialSlot?.time ?? initialService) : undefined,
   });
   const repeatChoice: RepeatChoice = !repeatEnabled
     ? "once"

@@ -1,7 +1,11 @@
-export function focarNaAgenda(elemento: HTMLElement, bloco: ScrollLogicalPosition) {
+export function focarNaAgenda(
+  elemento: HTMLElement,
+  bloco: ScrollLogicalPosition,
+  destino = elemento,
+) {
   const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   elemento.focus({ preventScroll: true });
-  elemento.scrollIntoView({ block: bloco, behavior: reduzir ? "auto" : "smooth" });
+  destino.scrollIntoView({ block: bloco, behavior: reduzir ? "auto" : "smooth" });
 }
 
 export function focarAgendaNaPagina() {

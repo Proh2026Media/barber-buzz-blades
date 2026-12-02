@@ -462,8 +462,9 @@ export function ShopLandingView({
           />
         }
         apresentacao={<p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>}
-        painel={
+        painel={(hoje) => (
           <TodayCard
+            hoje={hoje}
             slug={shop.slug}
             preview={preview}
             signedIn={signedIn}
@@ -478,9 +479,11 @@ export function ShopLandingView({
             ctaRef={ctaRef}
             agendaAberta={agendaAberta}
           />
-        }
+        )}
       >
-        <VitrineContatos data={data} hora={nowHHMM} preview={preview} />
+        {(controle) => (
+          <VitrineContatos data={data} hora={nowHHMM} controle={controle} preview={preview} />
+        )}
       </CabecalhoVitrine>
 
       <div

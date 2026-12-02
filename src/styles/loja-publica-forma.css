@@ -521,14 +521,13 @@
   align-self: stretch;
   flex: none;
 }
-/* A miniatura pública mantém o enquadramento mesmo com descrições longas. */
+/* A miniatura pública tem altura mínima quadrada e acompanha o texto se o cartão crescer. */
 :is(.shop-landing, .agenda-visitante) .linha-servico {
   --largura-foto-servico: 4rem;
   row-gap: 0;
 }
 :is(.shop-landing, .agenda-visitante) .linha-servico > .foto-servico-catalogo {
-  aspect-ratio: 1;
-  align-self: start;
+  min-block-size: var(--largura-foto-servico);
 }
 :is(.shop-landing, .agenda-visitante) .linha-servico :is(.brand-content-title, strong) {
   font-size: 0.9375rem;

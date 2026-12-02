@@ -218,16 +218,13 @@ function AgendaDaLoja({
   const [idServico, escolherServico] = useState(() => {
     if (retorno) return retorno.servico;
     const compativeis = opcoes.filter((o) => !barber || o.profissional === barber);
-    if (service) return compativeis.find((o) => o.servico === service)?.servico;
-    // A vitrine publica as vagas para o serviço mais curto do profissional escolhido.
-    if (escolhido && time) return compativeis.sort((a, b) => a.duracao - b.duracao)[0]?.servico;
-    return undefined;
+    return compativeis.find((o) => o.servico === service)?.servico;
   });
   const diaInicial =
     retorno?.dia ?? (day && day >= catalogo.inicio && day <= catalogo.fim ? day : catalogo.inicio);
   const [dia, definirDia] = useState(diaInicial);
   const [hora, definirHora] = useState(
-    retorno ? retorno.hora : diaInicial === day && idServico && escolhido ? time : undefined,
+    retorno ? retorno.hora : diaInicial === day ? time : undefined,
   );
   const [revisaoAplicada, setRevisaoAplicada] = useState(revisaoEscolha);
   const novaEscolha = revisaoAplicada !== revisaoEscolha;
@@ -297,12 +294,18 @@ function AgendaDaLoja({
   const gradeConferida = equipeDefinida && servicoDefinido && grade.isSuccess && !conferindoHorario;
   const posicao = gradeConferida ? grade.data.indexOf(hora ?? "") : -1;
   const horario = horarios[posicao];
+  const entradaPendente =
+    ((service && servicoDefinido && !equipeDefinida && !direto) ||
+      (time && (!equipeDefinida || !servicoDefinido))) &&
+    opcoes.length > 0;
+  const horarioDaEntradaConferido = Boolean(time && hora === time && horario);
   const etapas = useBookingSteps({
     staff: equipeDefinida,
     service: servicoDefinido,
     when: Boolean(horario),
     fixedStaff: Boolean(direto),
     serviceFirst: porServico,
+    entry: entradaPendente || horarioDaEntradaConferido ? String(revisaoEscolha ?? 0) : undefined,
   });
   const selecaoNoDestino = {
     loja,
@@ -324,15 +327,17 @@ function AgendaDaLoja({
       const id = opcoes.some((opcao) => opcao.servico === service) ? service : undefined;
       if (id !== idServico) {
         escolherServico(id);
-        if (!direto) escolherProfissional(null);
+        if (
+          escolhido &&
+          !opcoes.some((opcao) => opcao.profissional === escolhido.slug && opcao.servico === id)
+        ) {
+          escolherProfissional(null);
+        }
         definirHora(undefined);
       }
     } else if (barber && compativeis.length && day && time && datas.includes(day)) {
-      const maisCurto = compativeis.reduce((menor, atual) =>
-        atual.duracao < menor.duracao ? atual : menor,
-      );
       escolherProfissional({ slug: barber });
-      escolherServico(maisCurto.servico);
+      if (!compativeis.some((opcao) => opcao.servico === idServico)) escolherServico(undefined);
       definirDia(day);
       definirHora(time);
     } else if (barber !== escolhido?.slug) {
@@ -419,7 +424,7 @@ function AgendaDaLoja({
         suggested={Boolean(turnoAtual)}
         onPick={(i) => {
           const slug = equipe[i].profissional;
-          if (slug !== escolhido?.slug) definirHora(undefined);
+          if (escolhido && slug !== escolhido.slug) definirHora(undefined);
           escolherProfissional({
             slug,
             turno: slug === profissional ? turnoAtual : undefined,
@@ -446,16 +451,15 @@ function AgendaDaLoja({
         suggested={sugerirServico}
         onPick={(i) => {
           const id = servicos[i].id;
-          if (id !== idServico) definirHora(undefined);
-          if (
-            porServico &&
+          if (idServico && id !== idServico) definirHora(undefined);
+          const atendeServico =
             escolhido &&
-            !opcoes.some((opcao) => opcao.profissional === escolhido.slug && opcao.servico === id)
-          ) {
+            opcoes.some((opcao) => opcao.profissional === escolhido.slug && opcao.servico === id);
+          if (porServico && escolhido && !atendeServico) {
             escolherProfissional(null);
           }
           escolherServico(id);
-          etapas.advance();
+          etapas.advance(true, porServico && !direto && !atendeServico ? "staff" : undefined);
         }}
       />
     </StepCard>

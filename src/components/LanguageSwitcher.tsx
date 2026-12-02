@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, Languages } from "lucide-react";
 import {
@@ -21,6 +21,7 @@ type LanguageSwitcherProps = {
   locale?: Locale;
   /** Mostra a sigla do idioma atual ao lado do ícone ("PT", "EN", "ES"). */
   showCode?: boolean;
+  fecharDepoisMs?: number;
 };
 
 /** Sigla curta do idioma, para o botão. */
@@ -34,9 +35,16 @@ export function LanguageSwitcher({
   buttonClassName = "app-icon-button",
   locale: shownLocale,
   showCode = false,
+  fecharDepoisMs,
 }: LanguageSwitcherProps) {
   const app = useI18n();
   const [loading, setLoading] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => {
+    if (!aberto || !fecharDepoisMs) return;
+    const prazo = window.setTimeout(() => setAberto(false), fecharDepoisMs);
+    return () => window.clearTimeout(prazo);
+  }, [aberto, fecharDepoisMs]);
   const { setLocale } = app;
   const locale = shownLocale ?? app.locale;
   const t = (key: "language.button" | "language.title", vars?: Record<string, string>) =>
@@ -44,7 +52,7 @@ export function LanguageSwitcher({
   const current = LOCALE_NATIVE_NAMES[locale];
   return (
     <div className={className}>
-      <DropdownMenu>
+      <DropdownMenu open={aberto} onOpenChange={setAberto}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
