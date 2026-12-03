@@ -45,6 +45,7 @@ export function TituloHojeVitrine({
 export function CabecalhoVitrine({
   identidade,
   apresentacao,
+  slogan,
   children,
   painel,
   foto,
@@ -53,7 +54,8 @@ export function CabecalhoVitrine({
   amplo = true,
 }: {
   identidade: ReactNode;
-  apresentacao: ReactNode;
+  apresentacao?: ReactNode;
+  slogan?: string;
   children: (contatos: ControleContatosVitrine) => ReactNode;
   painel: (hoje: ControleHojeVitrine) => ReactNode;
   foto?: string | null;
@@ -157,10 +159,21 @@ export function CabecalhoVitrine({
             </div>
           )}
         </div>
-        <div className="shop-hero-apresentacao min-w-0">{apresentacao}</div>
+        {(apresentacao || (slogan && !foto)) && (
+          <div className="shop-hero-apresentacao min-w-0">
+            {apresentacao ?? (
+              <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{slogan}</p>
+            )}
+          </div>
+        )}
         {foto && (
-          <figure className="shop-hero-capa" aria-hidden>
+          <figure className="shop-hero-capa">
             <img src={foto} alt="" decoding="async" />
+            {slogan && (
+              <figcaption className="shop-hero-legenda">
+                <span>{slogan}</span>
+              </figcaption>
+            )}
           </figure>
         )}
         <div className="shop-hero-paineis min-w-0">

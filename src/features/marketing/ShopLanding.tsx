@@ -461,7 +461,7 @@ export function ShopLandingView({
             tema={shop}
           />
         }
-        apresentacao={<p className="shop-hero-chamada max-w-xl text-lg leading-snug">{headline}</p>}
+        slogan={headline}
         painel={(hoje) => (
           <TodayCard
             hoje={hoje}
