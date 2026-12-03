@@ -411,13 +411,8 @@ export function TodayCard({
         {noneToday && nextDayLabel && (
           <p className="text-sm font-semibold text-muted-foreground">{nextDayLabel}</p>
         )}
+        {!agendaAberta && !signedIn && <BookingSteps className="pt-1" />}
       </div>
-
-      {!agendaAberta && !signedIn && (
-        <div className="shop-hero-hoje-detalhe" inert={!hoje.aberto}>
-          <BookingSteps className="pt-1" />
-        </div>
-      )}
 
       <div ref={ctaRef} className="shop-hero-cta" hidden={agendaAberta}>
         <BookLink

@@ -345,30 +345,64 @@
   box-shadow: none;
 }
 .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
-  opacity: 0;
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo) {
-    translate: 0 0;
+  .shop-hero-paineis {
+    --duracao-sanfona-vitrine: var(--dur-ui-overlay);
+  }
+  /* O recorte abre pelo topo enquanto a grade continua reservando a altura do painel. */
+  .shop-hero-detalhe {
+    transition: visibility 0s;
+  }
+  .shop-hero-detalhe[inert] {
+    transition-delay: var(--duracao-sanfona-vitrine);
+  }
+  .shop-hero-detalhe > .public-card {
+    clip-path: inset(0 round var(--panel-radius));
+    transition: clip-path var(--duracao-sanfona-vitrine) var(--ease-troca);
+  }
+  .shop-hero-detalhe[inert] > .public-card {
+    clip-path: inset(0 0 100% round var(--panel-radius));
+  }
+  .shop-hero-paineis :is(.shop-hero-hoje-detalhe, .shop-hero-hoje-titulo) {
+    clip-path: inset(-0.25rem);
     transition:
-      opacity var(--dur-ui-rapido) var(--ease-troca),
-      translate var(--dur-ui-rapido) var(--ease-entrada),
+      clip-path var(--duracao-sanfona-vitrine) var(--ease-troca),
       visibility 0s;
   }
-  .shop-hero-paineis
-    :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
-    translate: 0 -0.375rem;
-    transition-delay: 0s, 0s, var(--dur-ui-rapido);
+  .shop-hero-paineis :is(.shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
+    clip-path: inset(-0.25rem -0.25rem calc(100% + 0.25rem));
+    transition-delay: 0s, var(--duracao-sanfona-vitrine);
   }
+  /* A superfície de Hoje se expande sem deslocar o botão de agendamento que fica sobre ela. */
   .shop-hero-paineis .shop-today-card {
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .shop-hero-paineis .shop-today-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    border: 1px solid var(--border);
+    border-radius: inherit;
+    background-color: var(--card);
+    box-shadow: 0 18px 40px -14px color-mix(in oklab, var(--loja-chao) 55%, transparent);
     transition:
-      background-color var(--dur-ui-rapido) var(--ease-troca),
-      border-color var(--dur-ui-rapido) var(--ease-troca),
-      box-shadow var(--dur-ui-rapido) var(--ease-troca);
+      inset-block-end var(--duracao-sanfona-vitrine) var(--ease-troca),
+      visibility 0s;
+  }
+  .shop-hero-agenda:not([data-hoje="aberto"]) .shop-today-card::before {
+    inset-block-end: calc(100% + 1px);
+    visibility: hidden;
+    transition-delay: 0s, var(--duracao-sanfona-vitrine);
   }
   .shop-hero-seta {
-    transition: rotate var(--dur-ui-rapido) var(--ease-entrada);
+    transition: rotate var(--duracao-sanfona-vitrine) var(--ease-entrada);
   }
 }
 .shop-hero-capa {
