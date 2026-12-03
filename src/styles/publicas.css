@@ -293,6 +293,7 @@
 /* O maior dos painéis reserva a altura da área, inclusive quando recolhido. */
 .shop-hero-paineis {
   --respiro-hoje: calc(1rem + 1px);
+  --recuo-cta-externo: var(--respiro-hoje);
   --intervalo-paineis: 0.75rem;
   --altura-cta-vitrine: 3rem;
   grid-area: paineis;
@@ -327,7 +328,7 @@
 }
 .shop-hero-paineis:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
   padding-block-end: calc(
-    var(--altura-cta-vitrine) + var(--intervalo-paineis) + var(--respiro-hoje)
+    var(--altura-cta-vitrine) + var(--intervalo-paineis) + var(--recuo-cta-externo)
   );
 }
 .shop-hero-agenda {
@@ -349,34 +350,45 @@
 }
 .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
   margin-inline: calc(-1 * var(--respiro-hoje));
+  translate: 0
+    calc(var(--respiro-hoje) - var(--recuo-cta-externo) + var(--impulso-cta-vitrine, 0px));
   pointer-events: auto;
 }
 .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta > .shop-cta {
   border-radius: var(--button-radius);
 }
+.shop-hero-paineis :is(.shop-hero-detalhe > .public-card, .shop-today-card) {
+  border-color: transparent;
+}
 .shop-hero-agenda:not([data-hoje="aberto"]) .shop-today-card {
   background-color: transparent;
-  border-color: transparent;
   box-shadow: none;
 }
 .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .shop-hero-paineis {
+    --duracao-painel-entrada: 260ms;
+    --duracao-painel-saida: 180ms;
+    --ritmo-painel-entrada: cubic-bezier(0.25, 0.65, 0.35, 1);
+    --ritmo-painel-saida: ease-in-out;
+    --curso-painel-vitrine: 0.375rem;
+    --acabamento-painel-vitrine: 40ms;
+  }
   .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-agenda) {
-    --duracao-painel-vitrine: var(--dur-ui-rapido);
-    --ritmo-painel-vitrine: var(--ease-entrada);
+    --duracao-painel-vitrine: var(--duracao-painel-entrada);
+    --ritmo-painel-vitrine: var(--ritmo-painel-entrada);
   }
-  .shop-hero-paineis :is(.shop-hero-detalhe[inert], .shop-hero-agenda:not([data-hoje="aberto"])) {
-    --duracao-painel-vitrine: var(--dur-ui-micro);
-    --ritmo-painel-vitrine: var(--ease-troca);
+  .shop-hero-paineis :is(.shop-hero-detalhe[inert], .shop-hero-agenda[data-hoje="acao"]) {
+    --duracao-painel-vitrine: var(--duracao-painel-saida);
+    --ritmo-painel-vitrine: var(--ritmo-painel-saida);
   }
-  /* O contorno cresce dentro da área reservada. O recorte fica restrito ao conteúdo. */
+  /* A superfície cresce dentro da área reservada. O recorte fica restrito ao conteúdo. */
   .shop-hero-paineis :is(.shop-hero-detalhe > .public-card, .shop-today-card) {
     position: relative;
     isolation: isolate;
     background-color: transparent;
-    border-color: transparent;
     box-shadow: none;
   }
   .shop-hero-paineis :is(.shop-hero-detalhe > .public-card, .shop-today-card)::before {
@@ -385,21 +397,39 @@
     z-index: -1;
     inset: -1px;
     pointer-events: none;
-    border: 1px solid var(--border);
     border-radius: inherit;
     background-color: var(--card);
     transition:
-      inset-block-end var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine),
+      var(--aresta-painel-vitrine, inset-block-end) var(--duracao-painel-vitrine)
+        var(--ritmo-painel-vitrine),
+      opacity var(--acabamento-painel-vitrine) cubic-bezier(0.15, 0.7, 0.2, 1),
       visibility 0s;
   }
-  .shop-hero-paineis .shop-today-card::before {
+  .shop-hero-paineis .shop-today-card {
+    --aresta-painel-vitrine: inset-block-start;
+    --distancia-base-hoje: var(--respiro-hoje);
+  }
+  .shop-today-card:has(> .shop-hero-cta:not([hidden])) {
+    --distancia-base-hoje: calc(
+      var(--respiro-hoje) + var(--intervalo-paineis) + var(--altura-cta-vitrine)
+    );
+  }
+  .shop-hero-paineis .shop-hero-agenda .shop-today-card::before {
     box-shadow: 0 18px 40px -14px color-mix(in oklab, var(--loja-chao) 55%, transparent);
   }
   .shop-hero-detalhe[inert] > .public-card::before,
-  .shop-hero-agenda:not([data-hoje="aberto"]) .shop-today-card::before {
-    inset-block-end: calc(100% + 1px);
+  .shop-hero-agenda[data-hoje="acao"] .shop-today-card::before {
     visibility: hidden;
-    transition-delay: 0s, var(--duracao-painel-vitrine);
+    opacity: 0;
+    transition-delay:
+      0s, calc(var(--duracao-painel-vitrine) - var(--acabamento-painel-vitrine)),
+      var(--duracao-painel-vitrine);
+  }
+  .shop-hero-detalhe[inert] > .public-card::before {
+    inset-block-end: calc(100% + 1px);
+  }
+  .shop-hero-agenda[data-hoje="acao"] .shop-today-card::before {
+    inset-block-start: calc(100% + 1px);
   }
   .shop-hero-detalhe,
   .shop-hero-hoje-detalhe,
@@ -411,25 +441,45 @@
     transition-delay: var(--duracao-painel-vitrine);
   }
   .shop-hero-paineis :is(.shop-hero-contato-corpo, .shop-hero-hoje-corpo) {
-    clip-path: inset(-0.25rem);
-    transition: clip-path var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
+    translate: 0 0;
+    transition:
+      clip-path var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine),
+      translate var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
   .shop-hero-paineis .shop-hero-contato-corpo {
     clip-path: inset(0 0 2px round var(--panel-radius));
   }
   .shop-hero-detalhe[inert] .shop-hero-contato-corpo {
     clip-path: inset(0 0 calc(100% + 2px) round var(--panel-radius));
+    translate: 0 calc(-1 * var(--curso-painel-vitrine));
+  }
+  .shop-hero-paineis .shop-hero-hoje-corpo {
+    clip-path: inset(calc(-1 * var(--respiro-hoje)) -0.25rem -0.25rem);
   }
   .shop-hero-agenda[data-hoje="acao"] .shop-hero-hoje-corpo {
-    clip-path: inset(-0.25rem -0.25rem calc(100% + 0.25rem));
+    clip-path: inset(calc(100% + var(--distancia-base-hoje)) -0.25rem -0.25rem);
+    translate: 0 var(--curso-painel-vitrine);
   }
   .shop-hero-agenda .shop-hero-cta {
-    transition: margin-inline var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
+    --duracao-cta-vitrine: var(--duracao-painel-vitrine);
+    --ritmo-cta-vitrine: var(--ritmo-painel-vitrine);
+    transition:
+      margin-inline var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine),
+      translate var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine);
+  }
+  /* O botão acompanha o recolhimento e cede espaço à próxima superfície. */
+  .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
+    --impulso-cta-vitrine: calc(-1 * var(--curso-painel-vitrine));
+  }
+  .shop-hero-paineis:has(> .shop-hero-detalhe:not([inert])) > .shop-hero-agenda .shop-hero-cta {
+    --impulso-cta-vitrine: 0px;
+    --duracao-cta-vitrine: var(--duracao-painel-entrada);
+    --ritmo-cta-vitrine: var(--ritmo-painel-entrada);
   }
   .shop-hero-agenda .shop-hero-cta > .shop-cta {
     transition:
       transform var(--dur-ui-micro) var(--ease-entrada),
-      border-radius var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
+      border-radius var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine);
   }
   .shop-hero-hoje-status {
     transition:
@@ -440,11 +490,22 @@
     opacity: 0;
     transition-delay: 0s, var(--duracao-painel-vitrine);
   }
-  .shop-hero-seta {
-    transition: rotate var(--dur-ui-rapido) var(--ease-entrada);
+  .shop-hero-paineis :is(button.hero-quick-action, .shop-hero-seta) {
+    --duracao-controle-vitrine: var(--duracao-painel-entrada);
+    --ritmo-controle-vitrine: var(--ritmo-painel-entrada);
   }
-  .shop-hero [aria-expanded="false"] > .shop-hero-seta {
-    transition-duration: var(--dur-ui-micro);
+  .shop-hero-paineis button.hero-quick-action[aria-expanded="false"],
+  .shop-hero-paineis [aria-expanded="false"] > .shop-hero-seta {
+    --duracao-controle-vitrine: var(--duracao-painel-saida);
+    --ritmo-controle-vitrine: var(--ritmo-painel-saida);
+  }
+  .shop-hero-paineis button.hero-quick-action {
+    transition:
+      background-color var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine),
+      border-color var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine);
+  }
+  .shop-hero-seta {
+    transition: rotate var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine);
   }
 }
 .shop-hero-capa {
@@ -477,6 +538,9 @@
       "marca capa"
       "apresentacao capa"
       "paineis capa";
+  }
+  .shop-hero-amplo .shop-hero-body-com-capa .shop-hero-paineis {
+    --recuo-cta-externo: 0px;
   }
   /* A coluna de informações define a altura e a largura disponível limita a capa. */
   .shop-hero-amplo .shop-hero-capa {
