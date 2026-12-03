@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarCheck, ChevronDown } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SeloBarbearia, type TemaDoSelo } from "@/components/SeloBarbearia";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
@@ -17,7 +17,6 @@ export type ControleContatosVitrine = {
 export type ControleHojeVitrine = {
   aberto: boolean;
   somenteAcao: boolean;
-  alternar: () => void;
 };
 
 const TEMPO_ABERTO_MS = 30_000;
@@ -32,21 +31,13 @@ export function TituloHojeVitrine({
   hoje: ControleHojeVitrine;
 }) {
   return (
-    <h2 id={id} className="shop-hero-hoje-titulo" inert={hoje.somenteAcao}>
-      <button
-        type="button"
-        aria-controls={id + "-detalhes"}
-        aria-expanded={hoje.aberto}
-        onClick={hoje.alternar}
-        className="shop-hero-hoje-botao shop-hero-focus inline-flex min-h-11 items-center gap-1.5 rounded-[var(--control-radius)] text-xs font-bold uppercase tracking-wide text-muted-foreground"
-      >
-        <CalendarCheck className="public-accent size-4 shrink-0" aria-hidden />
-        {titulo}
-        <ChevronDown
-          className={cn("shop-hero-seta size-3.5 shrink-0", hoje.aberto && "rotate-180")}
-          aria-hidden
-        />
-      </button>
+    <h2
+      id={id}
+      className="shop-hero-hoje-titulo flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+      inert={hoje.somenteAcao}
+    >
+      <CalendarCheck className="public-accent size-4 shrink-0" aria-hidden />
+      {titulo}
     </h2>
   );
 }
@@ -72,15 +63,12 @@ export function CabecalhoVitrine({
 }) {
   const elemento = useRef<HTMLElement>(null);
   const [contato, setContato] = useState<PainelContato | null>(null);
-  const [hojeAberto, setHojeAberto] = useState(true);
   const [{ exibido, fechando }, setPainel] = useState<{
     exibido: PainelVitrine | null;
     fechando: boolean;
   }>({ exibido: "hoje", fechando: false });
-  const solicitado = contato ?? (hojeAberto ? "hoje" : null);
+  const solicitado = contato ?? "hoje";
   const aberto = fechando ? null : exibido;
-  const soAgendamento = exibido && exibido !== "hoje";
-  const somenteAcao = Boolean(soAgendamento || (aberto === null && contato));
   const mostrarHoje = aberto === "hoje";
 
   useEffect(() => {
@@ -117,25 +105,16 @@ export function CabecalhoVitrine({
   }, [exibido, fechando]);
 
   useEffect(() => {
-    if (!aberto || aberto !== solicitado) return;
+    if (!aberto || aberto === "hoje" || aberto !== solicitado) return;
     const timer = window.setTimeout(() => {
       const cabecalho = elemento.current;
-      if (aberto !== "hoje") {
-        const painel = cabecalho?.querySelector(`[data-painel-contato="${aberto}"]`);
-        if (painel?.contains(document.activeElement)) {
-          cabecalho
-            ?.querySelector<HTMLElement>(`[data-abre-contato="${aberto}"]`)
-            ?.focus({ preventScroll: true });
-        }
-        setContato(null);
-      } else {
-        if (cabecalho?.querySelector(".shop-hero-hoje-detalhe:focus-within")) {
-          cabecalho
-            .querySelector<HTMLElement>(".shop-hero-hoje-botao")
-            ?.focus({ preventScroll: true });
-        }
-        setHojeAberto(false);
+      const painel = cabecalho?.querySelector(`[data-painel-contato="${aberto}"]`);
+      if (painel?.contains(document.activeElement)) {
+        cabecalho
+          ?.querySelector<HTMLElement>(`[data-abre-contato="${aberto}"]`)
+          ?.focus({ preventScroll: true });
       }
+      setContato(null);
     }, TEMPO_ABERTO_MS);
     return () => window.clearTimeout(timer);
   }, [aberto, solicitado]);
@@ -177,14 +156,10 @@ export function CabecalhoVitrine({
             selecionado: contato,
             alternar: (alvo) => setContato((anterior) => (anterior === alvo ? null : alvo)),
           })}
-          <div
-            className="shop-hero-agenda min-w-0"
-            data-hoje={somenteAcao ? "acao" : mostrarHoje ? "aberto" : "recolhido"}
-          >
+          <div className="shop-hero-agenda min-w-0" data-hoje={mostrarHoje ? "aberto" : "acao"}>
             {painel({
               aberto: mostrarHoje,
-              somenteAcao,
-              alternar: () => setHojeAberto((anterior) => !anterior),
+              somenteAcao: !mostrarHoje,
             })}
           </div>
         </div>

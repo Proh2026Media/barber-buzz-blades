@@ -348,7 +348,11 @@
   pointer-events: none;
 }
 .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
+  margin-inline: calc(-1 * var(--respiro-hoje));
   pointer-events: auto;
+}
+.shop-hero-agenda[data-hoje="acao"] .shop-hero-cta > .shop-cta {
+  border-radius: var(--button-radius);
 }
 .shop-hero-agenda:not([data-hoje="aberto"]) .shop-today-card {
   background-color: transparent;
@@ -419,8 +423,13 @@
   .shop-hero-agenda[data-hoje="acao"] .shop-hero-hoje-corpo {
     clip-path: inset(-0.25rem -0.25rem calc(100% + 0.25rem));
   }
-  .shop-hero-agenda[data-hoje="recolhido"] .shop-hero-hoje-corpo {
-    clip-path: inset(-0.25rem -0.25rem calc(100% - 3rem));
+  .shop-hero-agenda .shop-hero-cta {
+    transition: margin-inline var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
+  }
+  .shop-hero-agenda .shop-hero-cta > .shop-cta {
+    transition:
+      transform var(--dur-ui-micro) var(--ease-entrada),
+      border-radius var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
   .shop-hero-hoje-status {
     transition:
