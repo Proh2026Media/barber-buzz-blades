@@ -1880,6 +1880,10 @@ export type Database = {
         Args: { p_staff_id: string; p_starts_at: string; p_ends_at: string };
         Returns: { starts_at: string; ends_at: string }[];
       };
+      ler_manual_da_marca: {
+        Args: { p_capitulo: string };
+        Returns: string;
+      };
       is_platform_admin: {
         Args: Record<string, never>;
         Returns: boolean;

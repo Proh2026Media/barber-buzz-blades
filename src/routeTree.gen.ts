@@ -15,6 +15,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as PrevisaoWhatsappRouteImport } from './routes/previsao-whatsapp'
 import { Route as PoliticaRouteImport } from './routes/politica'
 import { Route as PlatformRouteImport } from './routes/platform'
+import { Route as KitDaMarcaRouteImport } from './routes/kit-da-marca'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as CadastrarRouteImport } from './routes/cadastrar'
@@ -58,6 +59,11 @@ const PoliticaRoute = PoliticaRouteImport.update({
 const PlatformRoute = PlatformRouteImport.update({
   id: '/platform',
   path: '/platform',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitDaMarcaRoute = KitDaMarcaRouteImport.update({
+  id: '/kit-da-marca',
+  path: '/kit-da-marca',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoRoute = DemoRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/cadastrar': typeof CadastrarRoute
   '/convite': typeof ConviteRoute
   '/demo': typeof DemoRoute
+  '/kit-da-marca': typeof KitDaMarcaRoute
   '/platform': typeof PlatformRoute
   '/politica': typeof PoliticaRoute
   '/previsao-whatsapp': typeof PrevisaoWhatsappRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/cadastrar': typeof CadastrarRoute
   '/convite': typeof ConviteRoute
   '/demo': typeof DemoRoute
+  '/kit-da-marca': typeof KitDaMarcaRoute
   '/platform': typeof PlatformRoute
   '/politica': typeof PoliticaRoute
   '/previsao-whatsapp': typeof PrevisaoWhatsappRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/cadastrar': typeof CadastrarRoute
   '/convite': typeof ConviteRoute
   '/demo': typeof DemoRoute
+  '/kit-da-marca': typeof KitDaMarcaRoute
   '/platform': typeof PlatformRoute
   '/politica': typeof PoliticaRoute
   '/previsao-whatsapp': typeof PrevisaoWhatsappRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/cadastrar'
     | '/convite'
     | '/demo'
+    | '/kit-da-marca'
     | '/platform'
     | '/politica'
     | '/previsao-whatsapp'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/cadastrar'
     | '/convite'
     | '/demo'
+    | '/kit-da-marca'
     | '/platform'
     | '/politica'
     | '/previsao-whatsapp'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/cadastrar'
     | '/convite'
     | '/demo'
+    | '/kit-da-marca'
     | '/platform'
     | '/politica'
     | '/previsao-whatsapp'
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   CadastrarRoute: typeof CadastrarRoute
   ConviteRoute: typeof ConviteRoute
   DemoRoute: typeof DemoRoute
+  KitDaMarcaRoute: typeof KitDaMarcaRoute
   PlatformRoute: typeof PlatformRoute
   PoliticaRoute: typeof PoliticaRoute
   PrevisaoWhatsappRoute: typeof PrevisaoWhatsappRoute
@@ -333,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/platform'
       fullPath: '/platform'
       preLoaderRoute: typeof PlatformRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kit-da-marca': {
+      id: '/kit-da-marca'
+      path: '/kit-da-marca'
+      fullPath: '/kit-da-marca'
+      preLoaderRoute: typeof KitDaMarcaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo': {
@@ -445,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastrarRoute: CadastrarRoute,
   ConviteRoute: ConviteRoute,
   DemoRoute: DemoRoute,
+  KitDaMarcaRoute: KitDaMarcaRoute,
   PlatformRoute: PlatformRoute,
   PoliticaRoute: PoliticaRoute,
   PrevisaoWhatsappRoute: PrevisaoWhatsappRoute,
