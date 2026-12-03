@@ -512,6 +512,61 @@
     transition: rotate var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
 }
+/* A foto fica acima dos painéis no celular. Só o conteúdo em uso define a altura
+   da segunda linha; suas duas superfícies mantêm as direções de abertura comuns. */
+@media (width < 768px) {
+  .shop-hero-paineis {
+    --recuo-cta-externo: 0px;
+    --espaco-acao: 0px;
+    --altura-hoje: calc(2 * var(--respiro-hoje) + var(--corpo-hoje) + var(--espaco-acao));
+    --altura-contato: calc(2px + var(--corpo-contato) + var(--espaco-acao));
+    grid-template-rows: auto var(--altura-hoje);
+  }
+  .shop-hero-paineis:has(.shop-hero-cta:not([hidden])) {
+    --espaco-acao: calc(var(--intervalo-paineis) + var(--altura-acao));
+  }
+  .shop-hero-paineis[data-alturas-medidas]:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
+    padding-block-end: var(--espaco-acao);
+  }
+  .shop-hero-paineis:has(.shop-today-card[hidden]) {
+    --altura-hoje: 0px;
+  }
+  .shop-hero-paineis:has(.shop-hero-agenda[data-hoje="aberto"] > [hidden]) {
+    row-gap: 0;
+  }
+  .shop-hero-paineis:has(.shop-hero-agenda[data-hoje="acao"]) {
+    grid-template-rows: auto var(--altura-contato);
+  }
+  .shop-hero-detalhe,
+  .shop-hero-agenda {
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+  .shop-hero-detalhe > .public-card {
+    min-block-size: 0;
+    overflow: clip;
+  }
+  .shop-hero-contato-corpo {
+    align-self: start;
+  }
+  .shop-hero-hoje-corpo {
+    flex: none;
+  }
+  .shop-hero-paineis[data-alturas-medidas] .shop-today-card {
+    position: relative;
+    min-block-size: 0;
+  }
+  .shop-hero-paineis[data-alturas-medidas] .shop-hero-cta {
+    position: absolute;
+    inset-inline: 1rem;
+    inset-block-end: 1rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .shop-hero-paineis {
+      transition: grid-template-rows var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
+    }
+  }
+}
 .shop-hero-capa {
   grid-area: capa;
   width: 100%;

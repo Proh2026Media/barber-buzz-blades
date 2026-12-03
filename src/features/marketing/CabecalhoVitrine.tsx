@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarCheck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { SeloBarbearia, type TemaDoSelo } from "@/components/SeloBarbearia";
@@ -69,6 +69,41 @@ export function CabecalhoVitrine({
   }>({ aberto: false, selecionado: null, substituindo: false });
   const contatoAberto = contato.aberto ? contato.selecionado : null;
   const mostrarHoje = contatoAberto === null;
+
+  useLayoutEffect(() => {
+    const paineis = elemento.current?.querySelector<HTMLElement>(".shop-hero-paineis");
+    const janela = paineis?.ownerDocument.defaultView;
+    if (!paineis || !janela?.ResizeObserver) return;
+    const celular = janela.matchMedia("(width < 768px)");
+    const partes = [
+      ["--corpo-hoje", ".shop-hero-hoje-corpo"],
+      ["--corpo-contato", ".shop-hero-contato-corpo"],
+      ["--altura-acao", ".shop-hero-cta"],
+    ].map(([altura, seletor]) => ({ altura, alvo: paineis.querySelector<HTMLElement>(seletor) }));
+
+    const medir = () => {
+      // A altura de layout ignora a translação durante a abertura e não reinicia a animação.
+      for (const { altura, alvo } of partes) {
+        paineis.style.setProperty(altura, `${alvo?.offsetHeight ?? 0}px`);
+      }
+      paineis.dataset.alturasMedidas = "";
+    };
+    const observador = new janela.ResizeObserver(medir);
+    function acompanhar() {
+      observador.disconnect();
+      if (!celular.matches) return;
+      medir();
+      for (const { alvo } of partes) {
+        if (alvo) observador.observe(alvo, { box: "border-box" });
+      }
+    }
+    acompanhar();
+    celular.addEventListener("change", acompanhar);
+    return () => {
+      observador.disconnect();
+      celular.removeEventListener("change", acompanhar);
+    };
+  }, [children, painel]);
 
   function alternarContato(selecionado: PainelContato) {
     setContato((anterior) => ({
