@@ -177,22 +177,24 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
             className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
             hidden={agendaAberta && !proximaVaga}
           >
-            <TituloHojeVitrine
-              id="perfil-agenda"
-              titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
-              hoje={hoje}
-            />
-            <div
-              id="perfil-agenda-detalhes"
-              className="shop-hero-hoje-detalhe empty:hidden"
-              inert={!hoje.aberto}
-            >
-              {proximaVaga && (
-                <p className="text-sm">
-                  {t("shopLanding.nextFree")}{" "}
-                  <strong>{formatClock(proximaVaga, intlLocale)}</strong>
-                </p>
-              )}
+            <div className="shop-hero-hoje-corpo">
+              <TituloHojeVitrine
+                id="perfil-agenda"
+                titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
+                hoje={hoje}
+              />
+              <div
+                id="perfil-agenda-detalhes"
+                className="shop-hero-hoje-detalhe empty:hidden"
+                inert={!hoje.aberto}
+              >
+                {proximaVaga && (
+                  <p className="text-sm">
+                    {t("shopLanding.nextFree")}{" "}
+                    <strong>{formatClock(proximaVaga, intlLocale)}</strong>
+                  </p>
+                )}
+              </div>
             </div>
             <div className="shop-hero-cta" hidden={agendaAberta}>
               <button

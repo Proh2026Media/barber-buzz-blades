@@ -92,15 +92,25 @@ export function CabecalhoVitrine({
     if (!fechando) return;
     const seletor = exibido === "hoje" ? ".shop-today-card" : `[data-painel-contato="${exibido}"]`;
     const anterior = elemento.current?.querySelector(seletor);
-    const animacoes =
-      anterior?.getAnimations?.({ subtree: true }).filter((animacao) => {
-        return Number.isFinite(animacao.effect?.getComputedTiming().endTime);
-      }) ?? [];
-    // A escolha mais recente pode mudar durante o fechamento. Só libera a área ao terminar.
+    // A seleção pode mudar durante o recolhimento e prolongar a animação atual.
     let vigente = true;
-    void Promise.allSettled(animacoes.map((animacao) => animacao.finished)).then(() => {
-      if (vigente) setPainel({ exibido: null, fechando: false });
-    });
+    async function terminarFechamento() {
+      while (vigente) {
+        const animacoes =
+          anterior?.getAnimations?.({ subtree: true }).filter((animacao) => {
+            return (
+              (animacao.pending || animacao.playState === "running") &&
+              Number.isFinite(animacao.effect?.getComputedTiming().endTime)
+            );
+          }) ?? [];
+        if (!animacoes.length) {
+          setPainel({ exibido: null, fechando: false });
+          return;
+        }
+        await Promise.allSettled(animacoes.map((animacao) => animacao.finished));
+      }
+    }
+    void terminarFechamento();
     return () => {
       vigente = false;
     };

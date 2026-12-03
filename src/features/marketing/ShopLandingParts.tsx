@@ -324,94 +324,99 @@ export function TodayCard({
       aria-labelledby="landing-today"
       className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TituloHojeVitrine id="landing-today" titulo={t("shopLanding.todayCard")} hoje={hoje} />
-        <div className="shop-hero-hoje-detalhe empty:hidden" inert={!hoje.aberto}>
-          {showToday && next ? (
-            <StatusBadge
-              className="shop-badge"
-              tone="success"
-              icon={CalendarCheck}
-              size="sm"
-              label={
-                freeCount === 1
-                  ? t("shopLanding.staffFreeOne")
-                  : t("shopLanding.staffFreeMany", { n: freeCount })
-              }
-            />
-          ) : noneToday && dayState ? (
-            <MemberDayBadge state={dayState} />
-          ) : null}
-        </div>
-      </div>
-
-      <div
-        id="landing-today-detalhes"
-        className="shop-hero-hoje-detalhe space-y-3 empty:hidden"
-        inert={!hoje.aberto}
-      >
-        {showToday && next && escolhaLivre && (
-          <p className="flex items-center gap-2">
-            <CalendarCheck className="size-4" aria-hidden />
-            {t("shopLanding.nextFree")} <strong>{formatClock(next.time, intlLocale)}</strong>
-          </p>
-        )}
-        {showToday && next && !escolhaLivre && !agendaAberta && (
-          <BookLink
-            slug={slug}
-            preview={preview}
-            signedIn={signedIn}
-            onStart={onStart}
-            barber={next.member.booking_slug}
-            slot={pickedSlot(day, next.time, next.member)}
-            ariaLabel={`${t("shopLanding.nextFree")}: ${t("shopLanding.slotPickAria", {
-              time: formatClock(next.time, intlLocale),
-              name: next.member.name,
-            })}`}
-            className="flex min-h-16 items-center gap-3 shop-inner-card border-2 border-foreground/80 bg-background p-3 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <div className="shop-hero-hoje-corpo">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TituloHojeVitrine id="landing-today" titulo={t("shopLanding.todayCard")} hoje={hoje} />
+          <div
+            className="shop-hero-hoje-detalhe shop-hero-hoje-status empty:hidden"
+            inert={!hoje.aberto}
           >
-            <StaffPhoto
-              src={next.member.avatar_url}
-              className="size-11 retrato-profissional"
-              fallback={
-                <span
-                  className="flex size-11 shrink-0 items-center justify-center retrato-profissional bg-muted text-base font-bold"
-                  aria-hidden
-                >
-                  {next.member.name.slice(0, 1).toUpperCase()}
-                </span>
-              }
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-semibold text-muted-foreground">
-                {t("shopLanding.nextFree")}
-              </span>
-              <span className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-2xl font-extrabold leading-tight tabular-nums">
-                  {formatClock(next.time, intlLocale)}
-                </span>
-                <span className="min-w-0 truncate text-sm font-semibold">
-                  {t("shopLanding.nextWith", { name: next.member.name.split(" ")[0] })}
-                </span>
-              </span>
-              {/* O toque leva o horário escolhido ao app; a reserva só vale depois de confirmar. */}
-              {!preview && (
-                <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                  <Pointer className="size-3.5 shrink-0" aria-hidden />
-                  {day
-                    ? pickHint
-                    : t("shopLanding.seeAgendaOf", { name: next.member.name.split(" ")[0] })}
-                </span>
-              )}
-            </span>
-            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          </BookLink>
-        )}
+            {showToday && next ? (
+              <StatusBadge
+                className="shop-badge"
+                tone="success"
+                icon={CalendarCheck}
+                size="sm"
+                label={
+                  freeCount === 1
+                    ? t("shopLanding.staffFreeOne")
+                    : t("shopLanding.staffFreeMany", { n: freeCount })
+                }
+              />
+            ) : noneToday && dayState ? (
+              <MemberDayBadge state={dayState} />
+            ) : null}
+          </div>
+        </div>
 
-        {noneToday && nextDayLabel && (
-          <p className="text-sm font-semibold text-muted-foreground">{nextDayLabel}</p>
-        )}
-        {!agendaAberta && !signedIn && <BookingSteps className="pt-1" />}
+        <div
+          id="landing-today-detalhes"
+          className="shop-hero-hoje-detalhe space-y-3 empty:hidden"
+          inert={!hoje.aberto}
+        >
+          {showToday && next && escolhaLivre && (
+            <p className="flex items-center gap-2">
+              <CalendarCheck className="size-4" aria-hidden />
+              {t("shopLanding.nextFree")} <strong>{formatClock(next.time, intlLocale)}</strong>
+            </p>
+          )}
+          {showToday && next && !escolhaLivre && !agendaAberta && (
+            <BookLink
+              slug={slug}
+              preview={preview}
+              signedIn={signedIn}
+              onStart={onStart}
+              barber={next.member.booking_slug}
+              slot={pickedSlot(day, next.time, next.member)}
+              ariaLabel={`${t("shopLanding.nextFree")}: ${t("shopLanding.slotPickAria", {
+                time: formatClock(next.time, intlLocale),
+                name: next.member.name,
+              })}`}
+              className="flex min-h-16 items-center gap-3 shop-inner-card border-2 border-foreground/80 bg-background p-3 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <StaffPhoto
+                src={next.member.avatar_url}
+                className="size-11 retrato-profissional"
+                fallback={
+                  <span
+                    className="flex size-11 shrink-0 items-center justify-center retrato-profissional bg-muted text-base font-bold"
+                    aria-hidden
+                  >
+                    {next.member.name.slice(0, 1).toUpperCase()}
+                  </span>
+                }
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-semibold text-muted-foreground">
+                  {t("shopLanding.nextFree")}
+                </span>
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-2xl font-extrabold leading-tight tabular-nums">
+                    {formatClock(next.time, intlLocale)}
+                  </span>
+                  <span className="min-w-0 truncate text-sm font-semibold">
+                    {t("shopLanding.nextWith", { name: next.member.name.split(" ")[0] })}
+                  </span>
+                </span>
+                {/* O toque leva o horário escolhido ao app; a reserva só vale depois de confirmar. */}
+                {!preview && (
+                  <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <Pointer className="size-3.5 shrink-0" aria-hidden />
+                    {day
+                      ? pickHint
+                      : t("shopLanding.seeAgendaOf", { name: next.member.name.split(" ")[0] })}
+                  </span>
+                )}
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+            </BookLink>
+          )}
+
+          {noneToday && nextDayLabel && (
+            <p className="text-sm font-semibold text-muted-foreground">{nextDayLabel}</p>
+          )}
+          {!agendaAberta && !signedIn && <BookingSteps className="pt-1" />}
+        </div>
       </div>
 
       <div ref={ctaRef} className="shop-hero-cta" hidden={agendaAberta}>
