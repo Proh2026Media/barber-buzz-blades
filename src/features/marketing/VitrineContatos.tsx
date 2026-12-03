@@ -90,7 +90,7 @@ export function VitrineContatos({
 
   function alternarEndereco() {
     alternar("endereco");
-    if (!enderecoAberto) void copiarEndereco();
+    if (controle.selecionado !== "endereco") void copiarEndereco();
   }
 
   return (
