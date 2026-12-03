@@ -8,10 +8,10 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 type PainelContato = "horarios" | "endereco";
-type PainelVitrine = PainelContato | "hoje";
 export type ControleContatosVitrine = {
   aberto: PainelContato | null;
   selecionado: PainelContato | null;
+  substituindo: boolean;
   alternar: (alvo: PainelContato) => void;
 };
 export type ControleHojeVitrine = {
@@ -62,62 +62,40 @@ export function CabecalhoVitrine({
   amplo?: boolean;
 }) {
   const elemento = useRef<HTMLElement>(null);
-  const [contato, setContato] = useState<PainelContato | null>(null);
-  const [{ exibido, fechando }, setPainel] = useState<{
-    exibido: PainelVitrine | null;
-    fechando: boolean;
-  }>({ exibido: "hoje", fechando: false });
-  const solicitado = contato ?? "hoje";
-  const aberto = fechando ? null : exibido;
-  const mostrarHoje = aberto === "hoje";
+  const [contato, setContato] = useState<{
+    aberto: boolean;
+    selecionado: PainelContato | null;
+    substituindo: boolean;
+  }>({ aberto: false, selecionado: null, substituindo: false });
+  const contatoAberto = contato.aberto ? contato.selecionado : null;
+  const mostrarHoje = contatoAberto === null;
+
+  function alternarContato(selecionado: PainelContato) {
+    setContato((anterior) => ({
+      aberto: !anterior.aberto || anterior.selecionado !== selecionado,
+      selecionado,
+      substituindo: anterior.aberto && anterior.selecionado !== selecionado,
+    }));
+  }
 
   useEffect(() => {
-    if (fechando || exibido === solicitado) return;
-    setPainel(exibido ? { exibido, fechando: true } : { exibido: solicitado, fechando: false });
-  }, [exibido, fechando, solicitado]);
-
-  useEffect(() => {
-    if (!fechando) return;
-    const seletor = exibido === "hoje" ? ".shop-today-card" : `[data-painel-contato="${exibido}"]`;
-    const anterior = elemento.current?.querySelector(seletor);
-    // A seleção pode mudar durante o recolhimento e prolongar a animação atual.
-    let vigente = true;
-    async function terminarFechamento() {
-      while (vigente) {
-        const animacoes =
-          anterior?.getAnimations?.({ subtree: true }).filter((animacao) => {
-            return (
-              (animacao.pending || animacao.playState === "running") &&
-              Number.isFinite(animacao.effect?.getComputedTiming().endTime)
-            );
-          }) ?? [];
-        if (!animacoes.length) {
-          setPainel({ exibido: null, fechando: false });
-          return;
-        }
-        await Promise.allSettled(animacoes.map((animacao) => animacao.finished));
-      }
-    }
-    void terminarFechamento();
-    return () => {
-      vigente = false;
-    };
-  }, [exibido, fechando]);
-
-  useEffect(() => {
-    if (!aberto || aberto === "hoje" || aberto !== solicitado) return;
+    if (!contatoAberto) return;
     const timer = window.setTimeout(() => {
       const cabecalho = elemento.current;
-      const painel = cabecalho?.querySelector(`[data-painel-contato="${aberto}"]`);
+      const painel = cabecalho?.querySelector(`[data-painel-contato="${contatoAberto}"]`);
       if (painel?.contains(document.activeElement)) {
         cabecalho
-          ?.querySelector<HTMLElement>(`[data-abre-contato="${aberto}"]`)
+          ?.querySelector<HTMLElement>(`[data-abre-contato="${contatoAberto}"]`)
           ?.focus({ preventScroll: true });
       }
-      setContato(null);
+      setContato((anterior) =>
+        anterior.aberto && anterior.selecionado === contatoAberto
+          ? { ...anterior, aberto: false, substituindo: false }
+          : anterior,
+      );
     }, TEMPO_ABERTO_MS);
     return () => window.clearTimeout(timer);
-  }, [aberto, solicitado]);
+  }, [contatoAberto]);
 
   return (
     <header ref={elemento} className={cn("shop-hero", amplo && "shop-hero-amplo")}>
@@ -152,9 +130,10 @@ export function CabecalhoVitrine({
         )}
         <div className="shop-hero-paineis min-w-0">
           {children({
-            aberto: aberto === "hoje" ? null : aberto,
-            selecionado: contato,
-            alternar: (alvo) => setContato((anterior) => (anterior === alvo ? null : alvo)),
+            aberto: contatoAberto,
+            selecionado: contato.selecionado,
+            substituindo: contato.substituindo,
+            alternar: alternarContato,
           })}
           <div className="shop-hero-agenda min-w-0" data-hoje={mostrarHoje ? "aberto" : "acao"}>
             {painel({

@@ -72,7 +72,7 @@ export function VitrineContatos({
 
   function alternar(painel: "horarios" | "endereco") {
     tentativaCopia.current += 1;
-    setCopia(null);
+    if (painel !== expandido) setCopia(null);
     controle.alternar(painel);
   }
 
@@ -90,7 +90,7 @@ export function VitrineContatos({
 
   function alternarEndereco() {
     alternar("endereco");
-    if (controle.selecionado !== "endereco") void copiarEndereco();
+    if (!enderecoAberto) void copiarEndereco();
   }
 
   return (
@@ -132,99 +132,103 @@ export function VitrineContatos({
           }
         />
       </div>
-      {mostrarHorarios && (
-        <section
-          id={id + "-horarios"}
-          data-painel-contato="horarios"
-          inert={expandido !== "horarios"}
-          aria-labelledby={id + "-titulo-horarios"}
+      {(mostrarHorarios || endereco) && (
+        <div
           className="shop-hero-detalhe min-w-0"
+          inert={expandido === null}
+          data-substituindo={controle.substituindo && expandido !== null}
         >
           <div className="public-card rounded-[var(--panel-radius)] border border-border">
             <div className="shop-hero-contato-corpo">
-              <h2
-                id={id + "-titulo-horarios"}
-                className="shop-section-title px-3 pb-2 pt-3 text-base sm:px-4 sm:pt-4"
-              >
-                {t("shopLanding.hoursTitle")}
-              </h2>
-              <WeekHours
-                groups={splitClosedToday(groupHours(hours), today.weekday, today.is_open)}
-                todayWeekday={today.weekday}
-                dayName={nomeDia}
-              />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {endereco && (
-        <section
-          id={id + "-endereco"}
-          data-painel-contato="endereco"
-          inert={!enderecoAberto}
-          aria-labelledby={id + "-titulo-endereco"}
-          className="shop-hero-detalhe min-w-0"
-        >
-          <div className="public-card rounded-[var(--panel-radius)] border border-border">
-            <div className="shop-hero-contato-corpo p-3 sm:p-4">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                <div className="min-w-0 space-y-1">
-                  <h2 id={id + "-titulo-endereco"} className="shop-section-title text-base">
-                    {t("shopLanding.address")}
-                  </h2>
-                  <p
-                    dir="auto"
-                    className="select-text text-sm leading-relaxed [overflow-wrap:anywhere]"
-                  >
-                    {endereco}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={preview}
-                  aria-label={t("visual.copy")}
-                  title={t("visual.copy")}
-                  onClick={() => void copiarEndereco()}
-                  className="shop-hero-focus grid size-11 shrink-0 place-items-center rounded-[var(--control-radius)] border border-border bg-muted/60 hover:bg-muted"
+              {mostrarHorarios && (
+                <section
+                  id={id + "-horarios"}
+                  data-painel-contato="horarios"
+                  inert={controle.selecionado !== "horarios"}
+                  aria-labelledby={id + "-titulo-horarios"}
+                  className="shop-hero-contato-opcao min-w-0"
                 >
-                  <Copy className="size-4" aria-hidden />
-                </button>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4">
-                {mapa && !preview && (
-                  <a
-                    href={mapa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shop-hero-focus inline-flex min-h-11 items-center gap-1.5 rounded-[var(--control-radius)] text-sm font-semibold underline underline-offset-4"
-                    aria-label={`${t("shopLanding.openMap")} (${t("shopLanding.externalHint")})`}
+                  <h2
+                    id={id + "-titulo-horarios"}
+                    className="shop-section-title px-3 pb-2 pt-3 text-base sm:px-4 sm:pt-4"
                   >
-                    {t("shopLanding.openMap")}
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
-                )}
-                {!preview && (
-                  <p role="status" className="grid max-w-full text-xs text-muted-foreground">
-                    <span aria-hidden className="invisible [grid-area:1/1]">
-                      {t("shopLanding.addressCopied")}
-                    </span>
-                    <span aria-hidden className="invisible [grid-area:1/1]">
-                      {t("shopLanding.addressCopyError")}
-                    </span>
-                    <span className="[grid-area:1/1]">
-                      {copia === "copiado"
-                        ? t("shopLanding.addressCopied")
-                        : copia === "erro"
-                          ? t("shopLanding.addressCopyError")
-                          : null}
-                    </span>
-                  </p>
-                )}
-              </div>
+                    {t("shopLanding.hoursTitle")}
+                  </h2>
+                  <WeekHours
+                    groups={splitClosedToday(groupHours(hours), today.weekday, today.is_open)}
+                    todayWeekday={today.weekday}
+                    dayName={nomeDia}
+                  />
+                </section>
+              )}
+
+              {endereco && (
+                <section
+                  id={id + "-endereco"}
+                  data-painel-contato="endereco"
+                  inert={controle.selecionado !== "endereco"}
+                  aria-labelledby={id + "-titulo-endereco"}
+                  className="shop-hero-contato-opcao min-w-0 p-3 sm:p-4"
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <h2 id={id + "-titulo-endereco"} className="shop-section-title text-base">
+                        {t("shopLanding.address")}
+                      </h2>
+                      <p
+                        dir="auto"
+                        className="select-text text-sm leading-relaxed [overflow-wrap:anywhere]"
+                      >
+                        {endereco}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={preview}
+                      aria-label={t("visual.copy")}
+                      title={t("visual.copy")}
+                      onClick={() => void copiarEndereco()}
+                      className="shop-hero-focus grid size-11 shrink-0 place-items-center rounded-[var(--control-radius)] border border-border bg-muted/60 hover:bg-muted"
+                    >
+                      <Copy className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                    {mapa && !preview && (
+                      <a
+                        href={mapa}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shop-hero-focus inline-flex min-h-11 items-center gap-1.5 rounded-[var(--control-radius)] text-sm font-semibold underline underline-offset-4"
+                        aria-label={`${t("shopLanding.openMap")} (${t("shopLanding.externalHint")})`}
+                      >
+                        {t("shopLanding.openMap")}
+                        <ExternalLink className="size-3.5" aria-hidden />
+                      </a>
+                    )}
+                    {!preview && (
+                      <p role="status" className="grid max-w-full text-xs text-muted-foreground">
+                        <span aria-hidden className="invisible [grid-area:1/1]">
+                          {t("shopLanding.addressCopied")}
+                        </span>
+                        <span aria-hidden className="invisible [grid-area:1/1]">
+                          {t("shopLanding.addressCopyError")}
+                        </span>
+                        <span className="[grid-area:1/1]">
+                          {copia === "copiado"
+                            ? t("shopLanding.addressCopied")
+                            : copia === "erro"
+                              ? t("shopLanding.addressCopyError")
+                              : null}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
-        </section>
+        </div>
       )}
     </>
   );

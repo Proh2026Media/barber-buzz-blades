@@ -315,15 +315,24 @@
 }
 .shop-hero-contato-corpo,
 .shop-hero-hoje-corpo {
-  display: flex;
   min-width: 0;
   flex: 1 1 auto;
-  flex-direction: column;
 }
 .shop-hero-contato-corpo {
-  justify-content: center;
+  display: grid;
+  grid-template: "conteudo" / minmax(0, 1fr);
+  align-items: center;
+}
+.shop-hero-contato-opcao {
+  grid-area: conteudo;
+  min-width: 0;
+}
+.shop-hero-contato-opcao[inert] {
+  visibility: hidden;
 }
 .shop-hero-hoje-corpo {
+  display: flex;
+  flex-direction: column;
   gap: var(--intervalo-paineis);
 }
 .shop-hero-paineis:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
@@ -350,8 +359,7 @@
 }
 .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
   margin-inline: calc(-1 * var(--respiro-hoje));
-  translate: 0
-    calc(var(--respiro-hoje) - var(--recuo-cta-externo) + var(--impulso-cta-vitrine, 0px));
+  translate: 0 calc(var(--respiro-hoje) - var(--recuo-cta-externo));
   pointer-events: auto;
 }
 .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta > .shop-cta {
@@ -369,20 +377,33 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .shop-hero-paineis {
-    --duracao-painel-entrada: 260ms;
-    --duracao-painel-saida: 180ms;
-    --ritmo-painel-entrada: cubic-bezier(0.25, 0.65, 0.35, 1);
-    --ritmo-painel-saida: ease-in-out;
+    --duracao-painel-vitrine: 280ms;
+    --ritmo-painel-vitrine: cubic-bezier(0.36, 0.08, 0.32, 1);
     --curso-painel-vitrine: 0.375rem;
     --acabamento-painel-vitrine: 40ms;
+    --duracao-troca-contato: 160ms;
+    --espera-entrada-contato: 45ms;
   }
-  .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-agenda) {
-    --duracao-painel-vitrine: var(--duracao-painel-entrada);
-    --ritmo-painel-vitrine: var(--ritmo-painel-entrada);
+  .shop-hero-contato-opcao {
+    opacity: 1;
+    filter: blur(0);
   }
-  .shop-hero-paineis :is(.shop-hero-detalhe[inert], .shop-hero-agenda[data-hoje="acao"]) {
-    --duracao-painel-vitrine: var(--duracao-painel-saida);
-    --ritmo-painel-vitrine: var(--ritmo-painel-saida);
+  .shop-hero-contato-opcao[inert] {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  /* Na troca entre contatos, os dois conteúdos ocupam a mesma moldura. */
+  .shop-hero-detalhe[data-substituindo="true"] .shop-hero-contato-opcao {
+    transition:
+      opacity var(--duracao-troca-contato) var(--ease-troca),
+      filter var(--duracao-troca-contato) var(--ease-troca),
+      visibility 0s;
+  }
+  .shop-hero-detalhe[data-substituindo="true"] .shop-hero-contato-opcao:not([inert]) {
+    transition-delay: var(--espera-entrada-contato), var(--espera-entrada-contato), 0s;
+  }
+  .shop-hero-detalhe[data-substituindo="true"] .shop-hero-contato-opcao[inert] {
+    transition-delay: 0s, 0s, var(--duracao-troca-contato);
   }
   /* A superfície cresce dentro da área reservada. O recorte fica restrito ao conteúdo. */
   .shop-hero-paineis :is(.shop-hero-detalhe > .public-card, .shop-today-card) {
@@ -425,11 +446,12 @@
       0s, calc(var(--duracao-painel-vitrine) - var(--acabamento-painel-vitrine)),
       var(--duracao-painel-vitrine);
   }
+  /* O trecho além da borda conserva o mesmo respiro entre as duas superfícies em movimento. */
   .shop-hero-detalhe[inert] > .public-card::before {
-    inset-block-end: calc(100% + 1px);
+    inset-block-end: calc(100% + 1px + var(--intervalo-paineis));
   }
   .shop-hero-agenda[data-hoje="acao"] .shop-today-card::before {
-    inset-block-start: calc(100% + 1px);
+    inset-block-start: calc(100% + 1px + var(--intervalo-paineis));
   }
   .shop-hero-detalhe,
   .shop-hero-hoje-detalhe,
@@ -450,36 +472,27 @@
     clip-path: inset(0 0 2px round var(--panel-radius));
   }
   .shop-hero-detalhe[inert] .shop-hero-contato-corpo {
-    clip-path: inset(0 0 calc(100% + 2px) round var(--panel-radius));
+    clip-path: inset(0 0 calc(100% + 2px + var(--intervalo-paineis)) round var(--panel-radius));
     translate: 0 calc(-1 * var(--curso-painel-vitrine));
   }
   .shop-hero-paineis .shop-hero-hoje-corpo {
     clip-path: inset(calc(-1 * var(--respiro-hoje)) -0.25rem -0.25rem);
   }
   .shop-hero-agenda[data-hoje="acao"] .shop-hero-hoje-corpo {
-    clip-path: inset(calc(100% + var(--distancia-base-hoje)) -0.25rem -0.25rem);
+    clip-path: inset(
+      calc(100% + var(--distancia-base-hoje) + var(--intervalo-paineis)) -0.25rem -0.25rem
+    );
     translate: 0 var(--curso-painel-vitrine);
   }
   .shop-hero-agenda .shop-hero-cta {
-    --duracao-cta-vitrine: var(--duracao-painel-vitrine);
-    --ritmo-cta-vitrine: var(--ritmo-painel-vitrine);
     transition:
-      margin-inline var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine),
-      translate var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine);
-  }
-  /* O botão acompanha o recolhimento e cede espaço à próxima superfície. */
-  .shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
-    --impulso-cta-vitrine: calc(-1 * var(--curso-painel-vitrine));
-  }
-  .shop-hero-paineis:has(> .shop-hero-detalhe:not([inert])) > .shop-hero-agenda .shop-hero-cta {
-    --impulso-cta-vitrine: 0px;
-    --duracao-cta-vitrine: var(--duracao-painel-entrada);
-    --ritmo-cta-vitrine: var(--ritmo-painel-entrada);
+      margin-inline var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine),
+      translate var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
   .shop-hero-agenda .shop-hero-cta > .shop-cta {
     transition:
       transform var(--dur-ui-micro) var(--ease-entrada),
-      border-radius var(--duracao-cta-vitrine) var(--ritmo-cta-vitrine);
+      border-radius var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
   .shop-hero-hoje-status {
     transition:
@@ -490,22 +503,13 @@
     opacity: 0;
     transition-delay: 0s, var(--duracao-painel-vitrine);
   }
-  .shop-hero-paineis :is(button.hero-quick-action, .shop-hero-seta) {
-    --duracao-controle-vitrine: var(--duracao-painel-entrada);
-    --ritmo-controle-vitrine: var(--ritmo-painel-entrada);
-  }
-  .shop-hero-paineis button.hero-quick-action[aria-expanded="false"],
-  .shop-hero-paineis [aria-expanded="false"] > .shop-hero-seta {
-    --duracao-controle-vitrine: var(--duracao-painel-saida);
-    --ritmo-controle-vitrine: var(--ritmo-painel-saida);
-  }
   .shop-hero-paineis button.hero-quick-action {
     transition:
-      background-color var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine),
-      border-color var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine);
+      background-color var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine),
+      border-color var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
   .shop-hero-seta {
-    transition: rotate var(--duracao-controle-vitrine) var(--ritmo-controle-vitrine);
+    transition: rotate var(--duracao-painel-vitrine) var(--ritmo-painel-vitrine);
   }
 }
 .shop-hero-capa {
