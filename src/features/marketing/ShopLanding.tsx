@@ -266,7 +266,7 @@ export function ShopLandingView({
       selecionarPelaJanela.current = true;
       setVagasAbertas(null);
     }
-    focarAgendaNaPagina();
+    focarAgendaNaPagina(!escolha.barber && !escolha.service && !escolha.time);
   }
   function voltarAVitrine() {
     setVendoVitrine(true);

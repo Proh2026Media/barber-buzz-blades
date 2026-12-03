@@ -12,7 +12,11 @@ export type ControleContatosVitrine = {
   aberto: PainelContato | null;
   alternar: (alvo: PainelContato) => void;
 };
-export type ControleHojeVitrine = { aberto: boolean; alternar: () => void };
+export type ControleHojeVitrine = {
+  aberto: boolean;
+  somenteAcao: boolean;
+  alternar: () => void;
+};
 
 const TEMPO_ABERTO_MS = 30_000;
 
@@ -26,7 +30,7 @@ export function TituloHojeVitrine({
   hoje: ControleHojeVitrine;
 }) {
   return (
-    <h2 id={id}>
+    <h2 id={id} className="shop-hero-hoje-titulo" inert={hoje.somenteAcao}>
       <button
         type="button"
         aria-controls={id + "-detalhes"}
@@ -36,7 +40,10 @@ export function TituloHojeVitrine({
       >
         <CalendarCheck className="public-accent size-4 shrink-0" aria-hidden />
         {titulo}
-        <ChevronDown className={cn("size-3.5 shrink-0", hoje.aberto && "rotate-180")} aria-hidden />
+        <ChevronDown
+          className={cn("shop-hero-seta size-3.5 shrink-0", hoje.aberto && "rotate-180")}
+          aria-hidden
+        />
       </button>
     </h2>
   );
@@ -72,12 +79,16 @@ export function CabecalhoVitrine({
       if (contato) {
         const painel = cabecalho?.querySelector(`[data-painel-contato="${contato}"]`);
         if (painel?.contains(document.activeElement)) {
-          cabecalho?.querySelector<HTMLElement>(`[data-abre-contato="${contato}"]`)?.focus();
+          cabecalho
+            ?.querySelector<HTMLElement>(`[data-abre-contato="${contato}"]`)
+            ?.focus({ preventScroll: true });
         }
         setContato(null);
       } else {
         if (cabecalho?.querySelector(".shop-hero-hoje-detalhe:focus-within")) {
-          cabecalho.querySelector<HTMLElement>(".shop-hero-hoje-botao")?.focus();
+          cabecalho
+            .querySelector<HTMLElement>(".shop-hero-hoje-botao")
+            ?.focus({ preventScroll: true });
         }
         setHojeAberto(false);
       }
@@ -127,6 +138,7 @@ export function CabecalhoVitrine({
           >
             {painel({
               aberto: !contato && hojeAberto,
+              somenteAcao: contato !== null,
               alternar: () => setHojeAberto((anterior) => !anterior),
             })}
           </div>

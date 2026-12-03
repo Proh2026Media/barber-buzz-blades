@@ -99,7 +99,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
     setAbertura((anterior) =>
       servico ? { servico, versao: (anterior?.versao ?? 0) + 1 } : (anterior ?? { versao: 0 }),
     );
-    focarAgendaNaPagina();
+    focarAgendaNaPagina(!servico);
   }
 
   function voltarAosServicos() {
@@ -174,7 +174,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         painel={(hoje) => (
           <section
             aria-labelledby="perfil-agenda"
-            className="public-card shop-today-card space-y-3 rounded-[var(--panel-radius)] border border-border p-4"
+            className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
             hidden={agendaAberta && !proximaVaga}
           >
             <TituloHojeVitrine
@@ -182,7 +182,11 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
               titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
               hoje={hoje}
             />
-            <div id="perfil-agenda-detalhes" className="shop-hero-hoje-detalhe empty:hidden">
+            <div
+              id="perfil-agenda-detalhes"
+              className="shop-hero-hoje-detalhe empty:hidden"
+              inert={!hoje.aberto}
+            >
               {proximaVaga && (
                 <p className="text-sm">
                   {t("shopLanding.nextFree")}{" "}

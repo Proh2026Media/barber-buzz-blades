@@ -751,12 +751,6 @@ function ArenaApp({
     if (lost) {
       setPickedSlotLost(lost);
       if (inRange) setSelectedDay(day);
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.setTimeout(() => {
-        document
-          .getElementById("booking-step-when")
-          ?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-      }, 50);
       return;
     }
     const iso = at.toISOString();
@@ -2008,21 +2002,11 @@ function ArenaApp({
     slotsFor === selectionKey &&
     !slotsLoading &&
     !bookingBusy;
-  // Horário da página pública: livre, recolhe serviço e profissional como um toque no horário e
-  // leva à conferência; ocupado, leva ao aviso e às outras opções do dia.
+  // O horário da página pública só é mantido até a grade confirmar a disponibilidade.
   useEffect(() => {
     const iso = initialSlotIso.current;
     if (!iso || selectedSlotAt !== iso || (!selectedSlot && !slotGone)) return;
     initialSlotIso.current = null;
-    // Só rola (sem foco): a página acabou de abrir e o anel de foco no título distrairia.
-    const target = selectedSlot ? "booking-step-review" : "booking-step-when";
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => {
-      document
-        .getElementById(target)
-        ?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-    }, 50);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- só a primeira resposta da grade
   }, [selectedSlot, slotGone, selectedSlotAt]);
   const gridState: "needChoice" | "loading" | "error" | "empty" | "ready" =
     !selectedService || (!selectedStaff && !anyAvailable)
@@ -2082,7 +2066,7 @@ function ArenaApp({
     when: revisaoPronta,
     fixedStaff: profissionalFixo,
     busy: bookingBusy || catalogLoading,
-    entry: entradaPendente ? (initialSlot?.time ?? initialService) : undefined,
+    orientarNaEntrada: Boolean(entradaPendente),
   });
   const repeatChoice: RepeatChoice = !repeatEnabled
     ? "once"
@@ -3441,7 +3425,7 @@ function ArenaApp({
           )}
 
           {tab === "agenda" && (
-            <div ref={etapas.groupRef} className="booking-flow space-y-4">
+            <div className="booking-flow space-y-4">
               <div className="workspace-section-title app-section-title">
                 <WorkspaceHeading>
                   {rescheduleTitle ? <CalendarClock /> : <Calendar />}

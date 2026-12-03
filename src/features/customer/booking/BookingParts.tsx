@@ -60,7 +60,6 @@ import {
 import { useI18n, type Locale, type MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AppointmentTicket, type TicketData } from "./ticket";
-import { focarNaAgenda } from "./foco";
 
 /* -------------------------------------------------------------------------------------------- */
 /* Passos                                                                                        */
@@ -105,11 +104,11 @@ const BOOKING_GUIDANCE: Partial<Record<BookingStep, MessageKey>> = {
   when: "booking.guide.when",
 };
 
-function focusBookingStep(group: HTMLElement | null, anchor: boolean) {
-  const opened = group?.querySelector<HTMLElement>("[data-booking-open]");
-  if (!opened) return;
-  const trigger = opened.querySelector<HTMLElement>("[data-booking-trigger]");
-  if (trigger) focarNaAgenda(trigger, anchor ? "start" : "nearest", anchor ? opened : undefined);
+// O título continua disponível para o teclado quando a escolha recolhe o conteúdo.
+function preservarFocoDoPasso() {
+  const conteudo = document.activeElement?.closest(".booking-step-content");
+  const passo = conteudo?.closest("[data-booking-open]");
+  passo?.querySelector<HTMLElement>("[data-booking-trigger]")?.focus({ preventScroll: true });
 }
 
 /** O próximo passo acompanha as escolhas. O cliente também pode abrir ou recolher um passo alcançado. */
@@ -120,7 +119,7 @@ export function useBookingSteps({
   fixedStaff = false,
   serviceFirst = false,
   busy = false,
-  entry,
+  orientarNaEntrada = false,
 }: {
   staff: boolean;
   service: boolean;
@@ -128,11 +127,10 @@ export function useBookingSteps({
   fixedStaff?: boolean;
   serviceFirst?: boolean;
   busy?: boolean;
-  entry?: string;
+  orientarNaEntrada?: boolean;
 }) {
   const [editing, setEditing] = useState<BookingStep | "closed" | null>(null);
   const [guidedStep, setGuidedStep] = useState<BookingStep | null>(null);
-  const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const steps = fixedStaff
     ? BOOKING_STEPS.slice(1)
     : serviceFirst
@@ -147,28 +145,17 @@ export function useBookingSteps({
   const guide =
     next === "staff" && service ? "booking.guide.staffAfterService" : BOOKING_GUIDANCE[next];
 
-  useEffect(() => {
-    if (!group || entry === undefined || busy || openStep !== next) return;
-    const frame = window.requestAnimationFrame(() => focusBookingStep(group, true));
-    return () => window.cancelAnimationFrame(frame);
-  }, [group, entry, busy, next, openStep]);
-
-  function focusOpenStep(anchor = false) {
-    window.requestAnimationFrame(() => focusBookingStep(group, anchor));
-  }
-
   return {
-    groupRef: setGroup,
-    advance(focus = true, guideNext?: BookingStep) {
+    advance(preservarFoco = true, guideNext?: BookingStep) {
+      if (preservarFoco) preservarFocoDoPasso();
       setEditing(null);
       setGuidedStep(guideNext ?? null);
-      if (focus) focusOpenStep(Boolean(guideNext));
     },
     open(step: BookingStep) {
       if (!canOpen(step) || busy) return;
+      preservarFocoDoPasso();
       setEditing(step);
       setGuidedStep(null);
-      focusOpenStep();
     },
     card(step: BookingStep): BookingStepCardProps {
       const index = steps.indexOf(step);
@@ -180,17 +167,16 @@ export function useBookingSteps({
         open,
         disabled: busy,
         guidance:
-          open && step === next && (guidedStep === next || entry !== undefined) ? guide : undefined,
+          open && step === next && (guidedStep === next || orientarNaEntrada) ? guide : undefined,
         onToggle: () => {
+          preservarFocoDoPasso();
           if (!canOpen(step)) {
             setEditing(next);
             setGuidedStep(next);
-            focusOpenStep(true);
             return;
           }
           setGuidedStep(null);
           setEditing(open ? "closed" : step);
-          if (!open) focusOpenStep();
         },
       };
     },

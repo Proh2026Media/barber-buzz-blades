@@ -322,11 +322,11 @@ export function TodayCard({
   return (
     <section
       aria-labelledby="landing-today"
-      className="public-card shop-today-card space-y-3 rounded-[var(--panel-radius)] border border-border p-4"
+      className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TituloHojeVitrine id="landing-today" titulo={t("shopLanding.todayCard")} hoje={hoje} />
-        <div className="shop-hero-hoje-detalhe empty:hidden">
+        <div className="shop-hero-hoje-detalhe empty:hidden" inert={!hoje.aberto}>
           {showToday && next ? (
             <StatusBadge
               className="shop-badge"
@@ -345,7 +345,11 @@ export function TodayCard({
         </div>
       </div>
 
-      <div id="landing-today-detalhes" className="shop-hero-hoje-detalhe space-y-3 empty:hidden">
+      <div
+        id="landing-today-detalhes"
+        className="shop-hero-hoje-detalhe space-y-3 empty:hidden"
+        inert={!hoje.aberto}
+      >
         {showToday && next && escolhaLivre && (
           <p className="flex items-center gap-2">
             <CalendarCheck className="size-4" aria-hidden />
@@ -409,6 +413,12 @@ export function TodayCard({
         )}
       </div>
 
+      {!agendaAberta && !signedIn && (
+        <div className="shop-hero-hoje-detalhe" inert={!hoje.aberto}>
+          <BookingSteps className="pt-1" />
+        </div>
+      )}
+
       <div ref={ctaRef} className="shop-hero-cta" hidden={agendaAberta}>
         <BookLink
           slug={slug}
@@ -421,8 +431,6 @@ export function TodayCard({
           {noneToday ? t("shopLanding.otherDays") : t("shopLanding.bookCta")}
         </BookLink>
       </div>
-
-      {!agendaAberta && !signedIn && <BookingSteps className="shop-hero-hoje-detalhe pt-1" />}
     </section>
   );
 }
@@ -725,7 +733,7 @@ export function QuickActions({
             <span className="hero-quick-action-label">{t("shopLanding.directions")}</span>
             <ChevronDown
               className={cn(
-                "hero-quick-action-label hero-direction-chevron size-3.5 shrink-0",
+                "shop-hero-seta hero-quick-action-label hero-direction-chevron size-3.5 shrink-0",
                 endereco.aberto && "rotate-180",
               )}
               aria-hidden

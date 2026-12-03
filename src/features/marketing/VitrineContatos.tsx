@@ -120,7 +120,7 @@ export function VitrineContatos({
                 {situacaoVisivel}
                 <ChevronDown
                   className={cn(
-                    "pointer-events-none absolute end-2 size-4",
+                    "shop-hero-seta pointer-events-none absolute end-2 size-4",
                     expandido === "horarios" && "rotate-180",
                   )}
                   aria-hidden

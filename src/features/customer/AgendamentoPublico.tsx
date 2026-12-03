@@ -298,14 +298,13 @@ function AgendaDaLoja({
     ((service && servicoDefinido && !equipeDefinida && !direto) ||
       (time && (!equipeDefinida || !servicoDefinido))) &&
     opcoes.length > 0;
-  const horarioDaEntradaConferido = Boolean(time && hora === time && horario);
   const etapas = useBookingSteps({
     staff: equipeDefinida,
     service: servicoDefinido,
     when: Boolean(horario),
     fixedStaff: Boolean(direto),
     serviceFirst: porServico,
-    entry: entradaPendente || horarioDaEntradaConferido ? String(revisaoEscolha ?? 0) : undefined,
+    orientarNaEntrada: Boolean(entradaPendente),
   });
   const selecaoNoDestino = {
     loja,
@@ -465,7 +464,7 @@ function AgendaDaLoja({
     </StepCard>
   );
   const passos = (
-    <div ref={etapas.groupRef} className="space-y-3">
+    <div className="space-y-3">
       {!opcoes.length ? (
         <EmptyState
           variant="plain"

@@ -292,11 +292,13 @@
 }
 /* O maior dos painéis reserva a altura da área, inclusive quando recolhido. */
 .shop-hero-paineis {
+  --respiro-hoje: calc(1rem + 1px);
+  --intervalo-paineis: 0.75rem;
+  --altura-cta-vitrine: 3rem;
   grid-area: paineis;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
+  gap: var(--intervalo-paineis);
 }
 .shop-hero-paineis > .shop-contatos {
   grid-area: 1 / 1;
@@ -304,44 +306,70 @@
 .shop-hero-paineis > :is(.shop-hero-detalhe, .shop-hero-agenda) {
   grid-area: 2 / 1;
 }
-.shop-hero-paineis:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
-  padding-block-end: 3.75rem;
+.shop-hero-detalhe {
+  display: grid;
 }
-.shop-hero-detalhe[inert] {
-  visibility: hidden;
+.shop-hero-detalhe > .public-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.shop-hero-paineis:has(.shop-hero-cta:not([hidden])) > .shop-hero-detalhe {
+  padding-block-end: calc(
+    var(--altura-cta-vitrine) + var(--intervalo-paineis) + var(--respiro-hoje)
+  );
 }
 .shop-hero-agenda {
   position: relative;
-  align-self: stretch;
+  display: grid;
+}
+.shop-hero-agenda > .shop-today-card:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--intervalo-paineis);
+}
+.shop-hero-agenda .shop-hero-cta:not([hidden]) {
+  min-block-size: var(--altura-cta-vitrine);
+  margin-block-start: auto;
 }
 .shop-hero-agenda[data-hoje="acao"] {
   z-index: 1;
-  visibility: hidden;
   pointer-events: none;
 }
-.shop-hero-agenda[data-hoje="acao"] .shop-hero-cta:not([hidden]) > .shop-cta {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  visibility: visible;
+.shop-hero-agenda[data-hoje="acao"] .shop-hero-cta {
   pointer-events: auto;
 }
-.shop-hero-agenda[data-hoje="recolhido"] .shop-today-card {
-  background: transparent;
+.shop-hero-agenda:not([data-hoje="aberto"]) .shop-today-card {
+  background-color: transparent;
   border-color: transparent;
   box-shadow: none;
 }
-.shop-hero-agenda[data-hoje="recolhido"] .shop-hero-hoje-detalhe {
+.shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
+  opacity: 0;
   visibility: hidden;
 }
-.shop-hero-agenda[data-hoje="recolhido"] .shop-hero-cta:not([hidden]) > .shop-cta {
-  position: absolute;
-  inset-inline: 1rem;
-  inset-block-start: 4.5rem;
-  width: auto;
-}
-.shop-hero-cta:not([hidden]) {
-  min-block-size: 3rem;
+@media (prefers-reduced-motion: no-preference) {
+  .shop-hero-paineis :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo) {
+    translate: 0 0;
+    transition:
+      opacity var(--dur-ui-rapido) var(--ease-troca),
+      translate var(--dur-ui-rapido) var(--ease-entrada),
+      visibility 0s;
+  }
+  .shop-hero-paineis
+    :is(.shop-hero-detalhe, .shop-hero-hoje-detalhe, .shop-hero-hoje-titulo)[inert] {
+    translate: 0 -0.375rem;
+    transition-delay: 0s, 0s, var(--dur-ui-rapido);
+  }
+  .shop-hero-paineis .shop-today-card {
+    transition:
+      background-color var(--dur-ui-rapido) var(--ease-troca),
+      border-color var(--dur-ui-rapido) var(--ease-troca),
+      box-shadow var(--dur-ui-rapido) var(--ease-troca);
+  }
+  .shop-hero-seta {
+    transition: rotate var(--dur-ui-rapido) var(--ease-entrada);
+  }
 }
 .shop-hero-capa {
   grid-area: capa;
@@ -386,6 +414,7 @@
   .shop-hero-amplo .shop-hero-capa > img {
     width: 100%;
     width: min(100%, 100cqb);
+    margin-inline-start: auto;
     border: 1px solid var(--border);
     border-radius: inherit;
   }
