@@ -199,6 +199,39 @@ export function MarcaDaVitrine({
   voltar?: string;
   slogan?: string;
 }) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const frase = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const nomeVisivel = titulo.current;
+    const legenda = frase.current;
+    if (!nomeVisivel || !legenda || !slogan) return;
+    const doc = legenda.ownerDocument;
+    const janela = doc.defaultView;
+    const medida = doc.createElement("canvas").getContext("2d");
+    if (!janela || !medida) return;
+
+    function ajustar() {
+      if (!nomeVisivel || !legenda || !janela || !medida || !slogan) return;
+      const faixa = doc.createRange();
+      faixa.selectNodeContents(nomeVisivel);
+      const ultima = Array.from(faixa.getClientRects()).at(-1);
+      if (!ultima?.width) return;
+      const estilo = janela.getComputedStyle(legenda);
+      medida.font = estilo.fontStyle + " " + estilo.fontWeight + " 100px " + estilo.fontFamily;
+      const natural = medida.measureText(slogan).width;
+      if (!natural) return;
+      legenda.style.setProperty("--largura-ultima-linha", ultima.width + "px");
+      legenda.style.setProperty("--fonte-ajustada", (100 * ultima.width) / natural + "px");
+    }
+    ajustar();
+    const observador = new ResizeObserver(ajustar);
+    observador.observe(nomeVisivel);
+    doc.fonts.addEventListener("loadingdone", ajustar);
+    return () => {
+      observador.disconnect();
+      doc.fonts.removeEventListener("loadingdone", ajustar);
+    };
+  }, [nome, slogan, voltar]);
   const classe = "marca-da-barbearia marca-vitrine";
   const imagem = (
     <span
@@ -225,8 +258,14 @@ export function MarcaDaVitrine({
     <div className={classe}>
       {imagem}
       <div className="shop-hero-texto-marca">
-        <h1 className="nome-da-barbearia shop-hero-title">{nome}</h1>
-        {slogan && <p className="shop-hero-slogan">{slogan}</p>}
+        <h1 ref={titulo} className="nome-da-barbearia shop-hero-title">
+          {nome}
+        </h1>
+        {slogan && (
+          <p ref={frase} className="shop-hero-slogan">
+            {slogan}
+          </p>
+        )}
       </div>
     </div>
   );
