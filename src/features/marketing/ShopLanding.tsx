@@ -455,13 +455,13 @@ export function ShopLandingView({
         identidade={
           <MarcaDaVitrine
             lojaId={shop.id}
+            slogan={headline}
             nome={name}
             logo={shop.logo_url}
             fundo={shop.logo_background_color}
             tema={shop}
           />
         }
-        slogan={headline}
         painel={(hoje) => (
           <TodayCard
             hoje={hoje}

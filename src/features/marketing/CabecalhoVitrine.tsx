@@ -45,7 +45,6 @@ export function TituloHojeVitrine({
 export function CabecalhoVitrine({
   identidade,
   apresentacao,
-  slogan,
   children,
   painel,
   foto,
@@ -55,7 +54,6 @@ export function CabecalhoVitrine({
 }: {
   identidade: ReactNode;
   apresentacao?: ReactNode;
-  slogan?: string;
   children: (contatos: ControleContatosVitrine) => ReactNode;
   painel: (hoje: ControleHojeVitrine) => ReactNode;
   foto?: string | null;
@@ -159,21 +157,10 @@ export function CabecalhoVitrine({
             </div>
           )}
         </div>
-        {(apresentacao || (slogan && !foto)) && (
-          <div className="shop-hero-apresentacao min-w-0">
-            {apresentacao ?? (
-              <p className="shop-hero-chamada max-w-xl text-lg leading-snug">{slogan}</p>
-            )}
-          </div>
-        )}
+        {apresentacao && <div className="shop-hero-apresentacao min-w-0">{apresentacao}</div>}
         {foto && (
           <figure className="shop-hero-capa">
             <img src={foto} alt="" decoding="async" />
-            {slogan && (
-              <figcaption className="shop-hero-legenda">
-                <span>{slogan}</span>
-              </figcaption>
-            )}
           </figure>
         )}
         <div className="shop-hero-paineis min-w-0">
@@ -202,6 +189,7 @@ export function MarcaDaVitrine({
   fundo,
   tema,
   voltar,
+  slogan,
 }: {
   lojaId: string;
   nome: string;
@@ -209,6 +197,7 @@ export function MarcaDaVitrine({
   fundo?: string | null;
   tema: TemaDoSelo;
   voltar?: string;
+  slogan?: string;
 }) {
   const classe = "marca-da-barbearia marca-vitrine";
   const imagem = (
@@ -235,7 +224,10 @@ export function MarcaDaVitrine({
   ) : (
     <div className={classe}>
       {imagem}
-      <h1 className="nome-da-barbearia shop-hero-title">{nome}</h1>
+      <div className="shop-hero-texto-marca">
+        <h1 className="nome-da-barbearia shop-hero-title">{nome}</h1>
+        {slogan && <p className="shop-hero-slogan">{slogan}</p>}
+      </div>
     </div>
   );
 }
