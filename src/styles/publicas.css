@@ -679,6 +679,20 @@
   text-wrap: wrap;
 }
 @media (max-width: 767px) {
+  .shop-hero-topo:has(.shop-hero-slogan) {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .shop-hero-topo:has(.shop-hero-slogan) > .marca-vitrine {
+    flex: 1 1 max-content;
+    max-inline-size: 100%;
+  }
+  .shop-hero-topo:has(.shop-hero-slogan) > .marca-vitrine + div {
+    margin-inline-start: auto;
+  }
+  .shop-hero-slogan {
+    text-wrap: balance;
+  }
   /* Contém a forma decorativa nas vitrines sem foto. */
   .shop-hero:has(.marca-vitrine) .shop-hero-quarter {
     width: min(32%, 10rem);
