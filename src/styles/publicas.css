@@ -587,9 +587,8 @@
   contain: inline-size;
   max-inline-size: var(--largura-ultima-linha, 100%);
   font-size: clamp(0.75rem, var(--fonte-ajustada, 0.875rem), 1rem);
-  text-align-last: justify;
   line-height: 1.35;
-  text-align: justify;
+  text-align: left;
   overflow-wrap: anywhere;
 }
 @media (min-width: 768px) {
