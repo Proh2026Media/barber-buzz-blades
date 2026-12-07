@@ -655,7 +655,7 @@ export function ShopDepartureCard({
         <button
           type="button"
           onClick={startDeparture}
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-dashed border-border px-3 py-2 text-left transition hover:border-destructive/50"
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border px-3 py-2 text-left transition hover:border-destructive/50"
         >
           <IconTile icon={DoorOpen} tone="danger" size="sm" />
           <span className="min-w-0 flex-1">
@@ -797,7 +797,7 @@ export function ShopDepartureCard({
                   ) : (
                     <p className="text-sm font-bold">{t("eq.leave.destQuestion")}</p>
                   )}
-                  <div className="space-y-2 rounded-2xl border border-dashed border-border p-3">
+                  <div className="space-y-2 rounded-2xl border border-border p-3">
                     <p className="flex items-center gap-2 text-sm font-bold">
                       <Plus className="size-4 text-gold" aria-hidden />
                       {t("eq.leave.createTitle")}

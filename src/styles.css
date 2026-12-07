@@ -2434,10 +2434,21 @@ body:has(.arena-workspace) :is(input, textarea, select):focus-visible {
     border-color var(--duration-fast) var(--ease-soft),
     transform var(--duration-fast) var(--ease-out);
 }
-.app-day-chip:hover {
+.app-day-chip:disabled[data-closed],
+.booking-closed-day[data-disabled] > button {
+  border: 1px dashed var(--muted-foreground);
+  background: transparent;
+  color: var(--muted-foreground);
+  box-shadow: none;
+  opacity: 1;
+}
+.booking-closed-day[data-disabled] {
+  opacity: 1;
+}
+.app-day-chip:enabled:hover {
   border-color: color-mix(in oklab, var(--primary) 50%, var(--border));
 }
-.app-day-chip:active {
+.app-day-chip:enabled:active {
   transform: scale(0.97);
 }
 .app-day-chip-selected {

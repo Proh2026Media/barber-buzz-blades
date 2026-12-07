@@ -233,6 +233,8 @@ Antes de alterar uma regra de negócio que gere confusão, registrar a regra atu
 
 ### Critérios de escolha dos controles
 
+Escolhas disponíveis e ações que o usuário pode executar usam contorno contínuo quando têm borda. A seleção ganha preenchimento ou destaque sólido. Reserve o contorno tracejado para estados indisponíveis, identificados também por texto ou ícone, como um dia fechado ou um horário ocupado. Quando há uma alternativa, como consultar outros horários ou entrar na lista de espera, o botão da ação usa contorno contínuo.
+
 | Necessidade                                             | Controle preferencial                                                  | Condições de uso                                                                                   |
 | ------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Executar uma ação                                       | Botão com verbo e objeto.                                              | Informar efeito: “Confirmar agendamento”, “Salvar alterações”.                                     |

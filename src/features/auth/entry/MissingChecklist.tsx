@@ -69,7 +69,7 @@ export function MissingChecklist({
             <button
               type="button"
               onClick={() => goTo(item.targetId)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-border bg-background/60 px-3 text-xs font-semibold text-foreground transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-background/60 px-3 text-xs font-semibold text-foreground transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               <Circle className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               {item.label}

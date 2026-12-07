@@ -340,7 +340,7 @@ export function WeekCard<Row extends HoursRow>({
                           invalid
                             ? "tone-danger border-[color:var(--tone-line)]"
                             : changedSet.has(weekday)
-                              ? "tone-pending border-dashed border-[color:var(--tone-line)]"
+                              ? "tone-pending border-[color:var(--tone-line)]"
                               : "border-border",
                         )}
                       >
@@ -535,7 +535,7 @@ function DayHoursDialog({
               openOthers.every((weekday) => current.includes(weekday)) ? [] : openOthers,
             )
           }
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-border px-3 text-sm font-semibold hover:border-primary/50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold hover:border-primary/50"
         >
           <Copy className="size-4 text-gold" aria-hidden />
           {openOthers.every((weekday) => copyTo.includes(weekday))

@@ -442,7 +442,7 @@ export function TeamDayBoard({
                                 row.status === "completed" && "opacity-80",
                                 isNext && "outline-2 -outline-offset-2 outline-gold",
                                 state === "unresolved" &&
-                                  "outline-2 -outline-offset-2 outline-dashed outline-[color:var(--tone-line)]",
+                                  "outline-2 -outline-offset-2 outline-solid outline-[color:var(--tone-line)]",
                               )}
                             >
                               <span className="flex min-w-0 items-center gap-1">

@@ -579,7 +579,7 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
 
           {/* Só a marca: blocos, textos e contato recolhidos numa linha com o caminho de volta. */}
           {!showFullOnly && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-border bg-background/60 p-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-background/60 p-3">
               <span
                 aria-hidden
                 className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"

@@ -971,7 +971,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               }}
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
-              className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-3 text-center transition ${
+              className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-3 text-center transition ${
                 dragging ? "border-primary bg-primary/5" : "border-border bg-background/60"
               }`}
             >

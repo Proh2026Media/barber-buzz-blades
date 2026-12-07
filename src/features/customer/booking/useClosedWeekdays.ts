@@ -15,25 +15,27 @@ function closedFrom(rows: HourRow[] | null | undefined) {
  * da página pública); sem resposta, devolve `null` e a tela segue sem essa marcação.
  */
 export function useClosedWeekdays(shopId: string | null, demoHours?: HourRow[] | null) {
-  const [closed, setClosed] = useState<Set<number> | null>(null);
+  const [result, setResult] = useState<{ shopId: string | null; days: Set<number> | null } | null>(
+    null,
+  );
   const demoKey = demoHours
     ? demoHours.map((row) => `${row.weekday}:${row.is_open}`).join("|")
     : null;
 
   useEffect(() => {
     if (demoHours) {
-      setClosed(closedFrom(demoHours));
+      setResult({ shopId, days: closedFrom(demoHours) });
       return;
     }
     if (!shopId) {
-      setClosed(null);
+      setResult(null);
       return;
     }
     let cancelled = false;
     void supabase.rpc("get_public_shop_landing", { p_shop_ref: shopId }).then(({ data, error }) => {
       if (cancelled || error) return;
       const hours = (data as { hours?: HourRow[] } | null)?.hours;
-      setClosed(closedFrom(Array.isArray(hours) ? hours : null));
+      setResult({ shopId, days: closedFrom(Array.isArray(hours) ? hours : null) });
     });
     return () => {
       cancelled = true;
@@ -42,5 +44,5 @@ export function useClosedWeekdays(shopId: string | null, demoHours?: HourRow[] |
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shopId, demoKey]);
 
-  return closed;
+  return result?.shopId === shopId ? result.days : null;
 }

@@ -171,7 +171,7 @@ export function NewShopDialog({
                 />
               )}
             </Field>
-            <div className="space-y-2 rounded-2xl border border-dashed border-border bg-background p-3">
+            <div className="space-y-2 rounded-2xl border border-border bg-background p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-muted-foreground">
                   {t("plat.shop.link")}

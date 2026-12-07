@@ -707,7 +707,12 @@ export function ShopTeamAccessCard({
                   member.active ? (
                     <StatusBadge {...STATE.active} variant="dot" label={t("eq.people.active")} />
                   ) : (
-                    <StatusBadge {...STATE.paused} size="sm" label={t("eq.people.paused")} />
+                    <StatusBadge
+                      {...STATE.paused}
+                      size="sm"
+                      className="border-dashed"
+                      label={t("eq.people.paused")}
+                    />
                   ),
               },
               ...(canEditSociety
@@ -747,7 +752,7 @@ export function ShopTeamAccessCard({
                 <div
                   className={cn(
                     "flex items-start gap-3 rounded-2xl border border-border bg-background/80 p-3",
-                    !member.active && "border-dashed bg-muted/40",
+                    !member.active && "bg-muted/40",
                   )}
                 >
                   <PersonAvatar
@@ -786,7 +791,12 @@ export function ShopTeamAccessCard({
                           label={t("eq.people.active")}
                         />
                       ) : (
-                        <StatusBadge {...STATE.paused} size="sm" label={t("eq.people.paused")} />
+                        <StatusBadge
+                          {...STATE.paused}
+                          size="sm"
+                          className="border-dashed"
+                          label={t("eq.people.paused")}
+                        />
                       )}
                     </div>
                     {/* Celular: "Gerenciar" com texto numa linha própria, abaixo dos selos. */}

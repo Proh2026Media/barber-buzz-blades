@@ -337,7 +337,7 @@ function FullCard({
             {cancellation.reason ? ` · ${cancellationReasonLabel(cancellation.reason)}` : ""}
           </Tag>
         )}
-      {withAccount && <AppointmentNotices id={row.id} />}
+        {withAccount && <AppointmentNotices id={row.id} />}
       </article>
     );
   }
@@ -515,7 +515,7 @@ function FullCard({
         row.status === "completed" && "shadow-none",
         nextMinutes !== undefined && "outline-2 -outline-offset-2 outline-gold",
         state === "unresolved" &&
-          "tone-warning outline-2 -outline-offset-2 outline-dashed outline-[color:var(--tone-line)]",
+          "tone-warning outline-2 -outline-offset-2 outline-solid outline-[color:var(--tone-line)]",
       )}
       style={stripe ? { borderLeft: `4px solid ${stripe}` } : undefined}
     >
@@ -692,7 +692,7 @@ function FullCard({
           onSaved={handlers.onChanged}
         />
       )}
-    {withAccount && <AppointmentNotices id={row.id} />}
-      </article>
+      {withAccount && <AppointmentNotices id={row.id} />}
+    </article>
   );
 }

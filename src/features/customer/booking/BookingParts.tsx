@@ -612,24 +612,22 @@ export function DayStrip({
             <button
               key={key}
               type="button"
-              disabled={disabled}
+              disabled={disabled || closed}
+              data-closed={closed || undefined}
               onClick={() => onSelect(key)}
-              aria-pressed={isSelected}
+              aria-pressed={isSelected && !closed}
               aria-label={[index <= 1 ? top : null, full, closed ? t("booking.closed") : null]
                 .filter(Boolean)
                 .join(", ")}
               className={cn(
                 "app-day-chip shrink-0",
-                isSelected && "app-day-chip-selected",
-                // Fechado: borda tracejada e texto apagado com contraste AA (sem opacidade, que
-                // derrubava o "FECHADO" para ~3:1). O "!" vence a borda sólida do .app-day-chip.
-                closed && !isSelected && "border-dashed! border-muted-foreground/60!",
+                isSelected && !closed && "app-day-chip-selected",
               )}
             >
               <span
                 className={cn(
                   "block text-[10px] font-bold uppercase tracking-wide",
-                  closed && !isSelected ? "text-muted-foreground" : "opacity-80",
+                  closed ? "text-muted-foreground" : "opacity-80",
                 )}
               >
                 {top}
@@ -637,7 +635,7 @@ export function DayStrip({
               <span
                 className={cn(
                   "mt-0.5 block text-xl font-black leading-none tabular-nums",
-                  closed && !isSelected && "text-muted-foreground",
+                  closed && "text-muted-foreground",
                 )}
               >
                 {fmt(key, { day: "2-digit" })}
@@ -645,7 +643,7 @@ export function DayStrip({
               <span
                 className={cn(
                   "mt-0.5 block text-[10px] font-semibold uppercase",
-                  closed && !isSelected ? "text-muted-foreground" : "opacity-80",
+                  closed ? "text-muted-foreground" : "opacity-80",
                 )}
               >
                 {closed ? t("booking.closed") : fmt(key, { month: "short" }).replace(".", "")}
@@ -655,7 +653,7 @@ export function DayStrip({
         })}
         {last && (
           <span
-            className="flex min-w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-[var(--control-radius)] border border-dashed border-border px-2 text-center text-[11px] font-semibold leading-tight text-muted-foreground"
+            className="flex min-w-[5.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-[var(--control-radius)] border border-border px-2 text-center text-[11px] font-semibold leading-tight text-muted-foreground"
             aria-hidden
           >
             <CalendarRange className="size-4 text-gold" />
@@ -683,10 +681,18 @@ const CALENDAR_LOCALE = {
 
 /** Dia com a lua dos dias fechados (o mesmo sinal do "Mais datas" e da Agenda). */
 function ClosedMarkedDayButton({ children, modifiers, className, ...props }: DayButtonProps) {
+  const { t } = useI18n();
   // A lua fica sobreposta no canto da célula: empilhada abaixo do número ela deixava os
   // domingos mais altos que o resto da linha.
   return (
-    <CalendarDayButton modifiers={modifiers} {...props} className={cn("relative", className)}>
+    <CalendarDayButton
+      modifiers={modifiers}
+      {...props}
+      aria-label={[props["aria-label"], modifiers.closed && t("booking.closed")]
+        .filter(Boolean)
+        .join(", ")}
+      className={cn("relative", className)}
+    >
       {children}
       {modifiers.closed && (
         <Moon aria-hidden className="absolute bottom-0.5 right-0.5 size-2.5 shrink-0" />
@@ -719,6 +725,7 @@ export function DayCalendar({
   const last = keys[keys.length - 1];
   if (!first || !last) return null;
   const today = dateFromLocalKey(first);
+  const closed = (date: Date) => closedWeekdays?.has(date.getDay()) ?? false;
   return (
     <div className="booking-day-calendar space-y-2" role="group" aria-label={t("booking.date")}>
       <Calendar
@@ -730,7 +737,7 @@ export function DayCalendar({
         selected={dateFromLocalKey(selected)}
         defaultMonth={dateFromLocalKey(selected)}
         today={today}
-        disabled={[{ before: today }, { after: dateFromLocalKey(last) }]}
+        disabled={disabled || [{ before: today }, { after: dateFromLocalKey(last) }, closed]}
         onSelect={(date) => {
           if (!date || disabled) return;
           const key = localDateKey(date);
@@ -739,11 +746,11 @@ export function DayCalendar({
         className="bg-transparent p-0 [--cell-size:2.5rem]"
         components={closedWeekdays ? CLOSED_DAY_COMPONENTS : undefined}
         modifiers={{
-          ...(closedWeekdays ? { closed: (date: Date) => closedWeekdays.has(date.getDay()) } : {}),
+          closed,
           markedToday: today,
         }}
         modifiersClassNames={{
-          closed: "[&>button:not([data-selected-single=true])]:text-muted-foreground",
+          closed: "booking-closed-day",
           markedToday:
             "[&>button:not([data-selected-single=true])]:ring-2 [&>button:not([data-selected-single=true])]:ring-inset [&>button:not([data-selected-single=true])]:ring-gold [&>button[data-selected-single=true]]:shadow-[inset_0_0_0_2px_var(--gold),inset_0_0_0_4px_var(--accent)]",
         }}
@@ -847,6 +854,7 @@ export function BookingDateChoices({
             todayKey={bookingDayKeys[0]}
             todayLabel={t("booking.today")}
             closedDays={closedWeekdays ? (date) => closedWeekdays.has(date.getDay()) : undefined}
+            disableClosedDays
             closedLabel={t("booking.closed")}
           />
         }
@@ -1012,7 +1020,7 @@ export function TimeGrid({
           type="button"
           disabled={disabled}
           onClick={() => onSelect(firstFree.iso)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-gold/60 px-3 text-sm font-semibold"
+          className="action-button action-neutral"
         >
           <Clock3 className="size-4 text-gold" aria-hidden />
           {t("booking.firstFree", { time: label(firstFree.date) })}
@@ -1070,7 +1078,7 @@ export function TimeGrid({
                       aria-label={t("booking.slotMayOpenAria", { time })}
                       className={cn(
                         SLOT,
-                        "tone-pending border-dashed border-[color:var(--tone-line)] bg-[color:var(--tone-bg)] text-[color:var(--tone-ink)]",
+                        "tone-pending border-[color:var(--tone-line)] bg-[color:var(--tone-bg)] text-[color:var(--tone-ink)]",
                       )}
                     >
                       <span className="flex items-center gap-1">
@@ -1320,7 +1328,7 @@ export function RescheduleFromTo({
           />
         </p>
       ) : (
-        <p className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-muted-foreground/50 px-3 text-sm font-semibold text-muted-foreground">
+        <p className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold text-muted-foreground">
           <Clock3 className="size-4" aria-hidden />
           {t("booking.rescheduleChoose")}
         </p>

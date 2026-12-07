@@ -597,7 +597,7 @@ export function ShopLandingView({
                       key={chave}
                       className={cn(
                         "public-card cartao-profissional flex min-w-0 flex-col overflow-clip rounded-[var(--panel-radius)] border border-border",
-                        bookable ? "transition-colors hover:border-foreground/40" : "border-dashed",
+                        bookable && "transition-colors hover:border-foreground/40",
                       )}
                     >
                       <h3>

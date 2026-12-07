@@ -47,6 +47,7 @@ export function DatePicker({
   displayValue,
   dayMarks,
   closedDays,
+  disableClosedDays = false,
   closedLabel,
   todayLabel,
   todayKey,
@@ -55,9 +56,11 @@ export function DatePicker({
   max?: Date;
   /**
    * Dias em que a loja não abre: número esmaecido (contraste AA) com uma lua embaixo e, com
-   * `closedLabel`, legenda e nome do dia para leitor de tela. O dia continua tocável.
+   * `closedLabel`, legenda e nome do dia para leitor de tela. A agenda da equipe permite consultar esses dias.
    */
   closedDays?: (date: Date) => boolean;
+  /** Na escolha de uma data para agendar, dias fechados ficam indisponíveis. */
+  disableClosedDays?: boolean;
   closedLabel?: string;
   /**
    * Com um texto ("Hoje"), hoje ganha anel dourado — diferente do dia escolhido, que é
@@ -111,7 +114,11 @@ export function DatePicker({
       >
         <Calendar
           locale={CALENDAR_LOCALE[locale]}
-          disabled={[...(min ? [{ before: min }] : []), ...(max ? [{ after: max }] : [])]}
+          disabled={[
+            ...(min ? [{ before: min }] : []),
+            ...(max ? [{ after: max }] : []),
+            ...(disableClosedDays && closedDays ? [closedDays] : []),
+          ]}
           mode="single"
           selected={dateFromLocalKey(value)}
           defaultMonth={dateFromLocalKey(value)}
@@ -127,7 +134,9 @@ export function DatePicker({
           }}
           modifiersClassNames={{
             // Fechado: texto apagado (sem opacidade, que derrubaria o contraste) e a lua do botão.
-            closed: "[&>button:not([data-selected-single=true])]:text-muted-foreground",
+            closed: disableClosedDays
+              ? "booking-closed-day"
+              : "[&>button:not([data-selected-single=true])]:text-muted-foreground",
             // Hoje: anel dourado por dentro; o escolhido segue preenchido. Hoje escolhido: o anel
             // dourado fica na borda, separado do preenchimento por uma faixa na cor do fundo de
             // hoje (accent), para o dourado encostar só nele (contraste >= 3:1 no claro e no

@@ -54,7 +54,7 @@ export type CardState = AgendaGroup | "inProgress" | "noShow";
 export const AGENDA_STATE: Record<CardState, StatusMeta & { labelKey: MessageKey }> = {
   completed: { ...APPOINTMENT_STATUS.completed, labelKey: "agenda.state.completed" },
   // "Passou do horário" pede uma ação da barbearia (dar baixa): é o "Precisa de ação" do
-  // sistema (STATE.attention, ⚠ laranja) no selo, na pílula, no cartão (contorno tracejado) e
+  // sistema (STATE.attention, ⚠ laranja) no selo, na pílula, no cartão (contorno contínuo) e
   // em "Precisa da sua atenção". Fica distinto pela forma do "Cliente vai remarcar" (mesma
   // família laranja do sistema, ícone de calendário, a vez é do cliente) e do "Próximo"
   // (contorno dourado contínuo).

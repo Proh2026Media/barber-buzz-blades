@@ -115,7 +115,7 @@ export function AgendaMonth({
 /**
  * Troca de dia da Agenda: setas, calendário com o dia por extenso, o rótulo relativo
  * ("Amanhã") com o atalho de volta para hoje e a faixa da semana (hoje em anel, dia escolhido
- * preenchido, dias fechados com lua e contorno tracejado). Como no DatePicker, as 7 colunas
+ * preenchido, dias fechados com lua). Como no DatePicker, as 7 colunas
  * dividem a largura (44 px a 390, cerca de 35 px a 320, sempre com 48 px de altura): a semana
  * inteira cabe, sem rolagem escondida nem sábado cortado. Com `monthInline` (coluna do dia a
  * partir de 1024 px), o mês inteiro fica à vista no lugar da faixa da semana e do popover.
@@ -272,7 +272,7 @@ export function AgendaDayNav({
                       : "border-transparent hover:border-primary/30",
                     !selected && isToday && "border-gold ring-1 ring-gold",
                     !selected && closed && "text-muted-foreground",
-                    !selected && closed && !isToday && "border-dashed border-border",
+                    !selected && closed && !isToday && "border-border",
                   )}
                 >
                   <span aria-hidden className="text-[10px] font-bold uppercase leading-none">

@@ -182,7 +182,7 @@ export function MemberDayBadge({
       icon={meta.icon}
       label={t(meta.key as Parameters<typeof t>[0])}
       size={size}
-      className={cn("shop-badge", className)}
+      className={cn("shop-badge", state !== "free" && "border-dashed", className)}
     />
   );
 }
@@ -527,7 +527,7 @@ export function SlotPills({
                 setExpanded(true);
               }}
               aria-label={`+${hidden} · ${t("shopLanding.showMore", { n: hidden })}`}
-              className={cn(pill, "border-dashed text-muted-foreground")}
+              className={pill}
             >
               +{hidden}
             </button>
@@ -541,7 +541,7 @@ export function SlotPills({
               signedIn={signedIn}
               onStart={onStart}
               barber={member.booking_slug}
-              className={cn(pill, "flex-row gap-1 border-dashed text-muted-foreground")}
+              className={cn(pill, "flex-row gap-1")}
             >
               {t("shopLanding.allSlots")}
               <ChevronRight className="size-4" aria-hidden />
@@ -649,7 +649,7 @@ export function WeekHours({
                 ? "tone-highlight border-[color:var(--tone-border)] bg-[color:var(--tone-soft)]"
                 : "border-border",
               !isToday && group.is_open && "bg-muted/60",
-              !group.is_open && "text-muted-foreground",
+              !group.is_open && "border-dashed text-muted-foreground",
             )}
           >
             {!group.is_open && <Moon className="size-4 shrink-0" aria-hidden />}
