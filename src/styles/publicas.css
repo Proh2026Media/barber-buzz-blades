@@ -586,10 +586,13 @@
   margin-block-start: 0.375rem;
   contain: inline-size;
   max-inline-size: var(--largura-ultima-linha, 100%);
-  font-size: clamp(0.75rem, var(--fonte-ajustada, 0.875rem), 1rem);
+  font-size: var(--fonte-ajustada, 0.875rem);
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   line-height: 1.35;
   text-align: left;
-  overflow-wrap: anywhere;
 }
 @media (min-width: 768px) {
   .shop-hero-amplo .shop-hero-body-com-capa:not(:has(.shop-hero-apresentacao)) {
@@ -688,9 +691,6 @@
   }
   .shop-hero-topo:has(.shop-hero-slogan) > .marca-vitrine + div {
     margin-inline-start: auto;
-  }
-  .shop-hero-slogan {
-    text-wrap: balance;
   }
   /* Contém a forma decorativa nas vitrines sem foto. */
   .shop-hero:has(.marca-vitrine) .shop-hero-quarter {
