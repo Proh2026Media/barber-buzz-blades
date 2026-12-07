@@ -199,33 +199,54 @@ export function MarcaDaVitrine({
   voltar?: string;
   slogan?: string;
 }) {
-  const titulo = useRef<HTMLHeadingElement>(null);
+  const marca = useRef<HTMLDivElement>(null);
+  const quadro = useRef<HTMLSpanElement>(null);
   const frase = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    const nomeVisivel = titulo.current;
+    const bloco = marca.current;
+    const logoVisivel = quadro.current;
+    const nomeVisivel = bloco?.firstElementChild;
     const legenda = frase.current;
-    if (!nomeVisivel || !legenda || !slogan) return;
-    const doc = legenda.ownerDocument;
-    const janela = doc.defaultView;
+    if (!bloco || !logoVisivel || !nomeVisivel) return;
+    const doc = bloco.ownerDocument;
     const medida = doc.createElement("canvas").getContext("2d");
-    if (!janela || !medida) return;
+    const faixa = doc.createRange();
+    faixa.selectNodeContents(nomeVisivel);
 
     function ajustar() {
-      if (!nomeVisivel || !legenda || !janela || !medida || !slogan) return;
-      const faixa = doc.createRange();
-      faixa.selectNodeContents(nomeVisivel);
-      const ultima = Array.from(faixa.getClientRects()).at(-1);
-      if (!ultima?.width) return;
-      const estilo = janela.getComputedStyle(legenda);
-      medida.font = estilo.fontStyle + " " + estilo.fontWeight + " 100px " + estilo.fontFamily;
-      const natural = medida.measureText(slogan).width;
-      if (!natural) return;
-      legenda.style.setProperty("--largura-ultima-linha", ultima.width + "px");
-      legenda.style.setProperty("--fonte-ajustada", (100 * ultima.width) / natural + "px");
+      if (!bloco || !logoVisivel || !nomeVisivel) return;
+      const altura = Math.floor(logoVisivel.clientHeight * 0.7 * 64) / 64;
+      if (!altura) return;
+      bloco.style.minHeight = altura + "px";
+      let larguraNatural = 0;
+      if (legenda && medida && slogan) {
+        const estilo = getComputedStyle(legenda);
+        medida.font = estilo.fontStyle + " " + estilo.fontWeight + " 100px " + estilo.fontFamily;
+        larguraNatural = medida.measureText(slogan).width;
+      }
+      function aplicar(tamanho: number) {
+        bloco!.style.setProperty("--fonte-nome-ajustada", tamanho + "px");
+        if (legenda && larguraNatural) {
+          const largura = Array.from(faixa.getClientRects()).at(-1)?.width ?? 0;
+          legenda.style.setProperty("--largura-ultima-linha", largura + "px");
+          legenda.style.setProperty("--fonte-ajustada", (100 * largura) / larguraNatural + "px");
+        }
+      }
+      let minimo = 0;
+      let maximo = altura * 2;
+      for (let passo = 0; passo < 12; passo++) {
+        const tamanho = (minimo + maximo) / 2;
+        aplicar(tamanho);
+        if (bloco.getBoundingClientRect().height <= altura) minimo = tamanho;
+        else maximo = tamanho;
+      }
+      aplicar(minimo);
     }
     ajustar();
     const observador = new ResizeObserver(ajustar);
-    observador.observe(nomeVisivel);
+    observador.observe(logoVisivel);
+    observador.observe(bloco);
+    if (bloco.parentElement?.parentElement) observador.observe(bloco.parentElement.parentElement);
     doc.fonts.addEventListener("loadingdone", ajustar);
     return () => {
       observador.disconnect();
@@ -235,6 +256,7 @@ export function MarcaDaVitrine({
   const classe = "marca-da-barbearia marca-vitrine";
   const imagem = (
     <span
+      ref={quadro}
       className="quadro-logo-loja shop-hero-logo size-12 rounded-[var(--control-radius)]"
       style={{ backgroundColor: fundo ?? undefined }}
     >
@@ -252,15 +274,15 @@ export function MarcaDaVitrine({
       className={cn(classe, "shop-hero-focus rounded-[var(--control-radius)]")}
     >
       {imagem}
-      <span className="nome-da-barbearia shop-hero-title">{nome}</span>
+      <div ref={marca} className="shop-hero-texto-marca">
+        <span className="nome-da-barbearia shop-hero-title">{nome}</span>
+      </div>
     </Link>
   ) : (
     <div className={classe}>
       {imagem}
-      <div className="shop-hero-texto-marca">
-        <h1 ref={titulo} className="nome-da-barbearia shop-hero-title">
-          {nome}
-        </h1>
+      <div ref={marca} className="shop-hero-texto-marca">
+        <h1 className="nome-da-barbearia shop-hero-title">{nome}</h1>
         {slogan && (
           <p ref={frase} className="shop-hero-slogan">
             {slogan}
