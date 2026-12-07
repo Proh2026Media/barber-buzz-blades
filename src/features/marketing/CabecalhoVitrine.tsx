@@ -147,7 +147,7 @@ export function CabecalhoVitrine({
         <div className="shop-hero-topo flex min-w-0 items-center justify-between gap-3">
           {identidade}
           {mostrarControles && (
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="shop-hero-controles flex shrink-0 items-center gap-2">
               <LanguageSwitcher
                 showCode
                 fecharDepoisMs={TEMPO_ABERTO_MS}
