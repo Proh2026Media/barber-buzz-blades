@@ -1,3 +1,4 @@
+import manifestoDaPlataforma from "../../../public/manifest.webmanifest?raw";
 import { dominioDaPlataforma } from "./platform-domain";
 import { urlDaLogo, type MarcaPublica } from "./marca-da-pagina";
 
@@ -21,12 +22,16 @@ export async function shopIdentity(url: URL): Promise<Response> {
   const domain = (url.searchParams.get("dominio") || url.hostname).toLowerCase();
   if (!/^[a-z0-9.-]+$/.test(domain)) return new Response(null, { status: 400 });
   if ([platform, "localhost", "127.0.0.1"].includes(domain)) {
+    if (!icon) {
+      return new Response(manifestoDaPlataforma, {
+        headers: { "Content-Type": "application/manifest+json" },
+      });
+    }
     return new Response(null, {
       status: 302,
       headers: {
-        Location: !icon
-          ? "/manifest.webmanifest"
-          : marca || tamanho === 32
+        Location:
+          marca || tamanho === 32
             ? "/favicon.svg"
             : `/icons/icon-${tamanho}${mascaravel ? "-maskable" : ""}.png`,
       },

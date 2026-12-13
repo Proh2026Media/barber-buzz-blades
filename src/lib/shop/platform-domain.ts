@@ -1,8 +1,17 @@
 const dominioAnterior = "beauty.contheiner.digital";
-const configurado = import.meta.env.VITE_PLATFORM_BASE_HOST?.trim().toLowerCase();
+export const dominioPublicoDaPlataforma = "aurset.app";
+const configurado = import.meta.env.VITE_PLATFORM_BASE_HOST?.trim().toLowerCase().replace(/\.$/, "");
+
+export function isLegacyPlatformHost(host: string): boolean {
+  return host === dominioAnterior || host.endsWith(`.${dominioAnterior}`);
+}
 
 export const dominioDaPlataforma =
-  configurado && configurado !== dominioAnterior ? configurado : "aurset.app";
+  configurado &&
+  configurado !== `www.${dominioPublicoDaPlataforma}` &&
+  !isLegacyPlatformHost(configurado)
+    ? configurado
+    : dominioPublicoDaPlataforma;
 
 // Links já distribuídos mantêm loja, caminho, consulta e fragmento.
 export function redirecionarEnderecoAntigo() {

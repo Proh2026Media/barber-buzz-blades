@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, localeFromTag } from "@/lib/i18n/locale";
 import { translate, type MessageKey } from "@/lib/i18n/translate";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * `<head>` das páginas legais no idioma pedido por `?lang=`.
@@ -22,7 +23,7 @@ export function legalHead({
   const locale = localeFromTag(lang) ?? DEFAULT_LOCALE;
   return {
     meta: [
-      { title: `${translate(locale, titleKey)} — Barba & Cabelo` },
+      { title: `${translate(locale, titleKey)} — ${APP_NAME}` },
       { name: "description", content: translate(locale, descriptionKey) },
       { name: "robots", content: "index,follow" },
     ],

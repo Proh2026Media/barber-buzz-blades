@@ -1,6 +1,7 @@
 /** Auth no domínio da loja: Google via pop-up no apex (a aba principal não sai do domínio). */
 
 import { PLATFORM_BASE_HOST } from "@/lib/shop/host";
+import { dominioPublicoDaPlataforma, isLegacyPlatformHost } from "@/lib/shop/platform-domain";
 import { supabase } from "@/integrations/supabase/client";
 
 const BRIDGE_STORAGE_KEY = "mb_auth_bridge_v1";
@@ -26,8 +27,28 @@ export type AuthPopupMessage = {
 };
 
 export function platformAuthOrigin(): string {
-  const fromEnv = (import.meta.env.VITE_APP_ORIGIN as string | undefined)?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  const configured = import.meta.env.VITE_APP_ORIGIN?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (
+        (url.protocol === "https:" || url.protocol === "http:") &&
+        !url.username &&
+        !url.password &&
+        url.pathname === "/" &&
+        !url.search &&
+        !url.hash
+      ) {
+        const host = url.hostname.replace(/\.$/, "");
+        if (host === dominioPublicoDaPlataforma || host === `www.${dominioPublicoDaPlataforma}`) {
+          return `https://${dominioPublicoDaPlataforma}`;
+        }
+        if (!isLegacyPlatformHost(host)) return url.origin;
+      }
+    } catch {
+      // Configuração inválida: usa a origem local ou o domínio base.
+    }
+  }
   if (typeof window !== "undefined") {
     const host = window.location.hostname.toLowerCase();
     if (host === "localhost" || host === "127.0.0.1") {
