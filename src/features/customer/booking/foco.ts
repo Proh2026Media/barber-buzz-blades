@@ -11,3 +11,22 @@ export function focarAgendaNaPagina(rolar: boolean) {
     else titulo?.focus({ preventScroll: true });
   });
 }
+
+/** Mesma transição nas duas agendas. O foco só acompanha quem usava o teclado. */
+export function orientar(id: "va-equipe" | "va-servicos" | "va-dia" | "va-horas" | "va-resumo") {
+  requestAnimationFrame(() => {
+    const bloco = document.getElementById(id);
+    if (!bloco) return;
+    if (document.activeElement?.matches(":focus-visible")) {
+      bloco.setAttribute("tabindex", "-1");
+      bloco.focus({ preventScroll: true });
+    }
+    const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bloco.scrollIntoView({
+      block: bloco.clientHeight > innerHeight ? "start" : "center",
+      behavior: reduzir ? "instant" : "smooth",
+    });
+    bloco.setAttribute("data-realce", "");
+    window.setTimeout(() => bloco.removeAttribute("data-realce"), 1200);
+  });
+}

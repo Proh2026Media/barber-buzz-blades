@@ -1,7 +1,5 @@
-import { CalendarioVitrine } from "./CalendarioVitrine";
-import { ilustracaoDoServico } from "@/lib/shop/modelos-servico";
-import { ServiceIcon } from "@/components/ui/service-icon";
-import { StaffPhoto } from "@/components/ui/staff-photo";
+import { DatasAgenda, FichaAgenda, ServicosAgenda } from "./booking/AgendaVisual";
+import { orientar } from "./booking/foco";
 import { EquipeVitrine } from "@/features/marketing/EquipeVitrine";
 import type { LandingData } from "@/features/marketing/shop-landing";
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
@@ -15,12 +13,6 @@ import {
   Calendar,
   LogIn,
   RotateCcw,
-  Check,
-  ChevronRight,
-  Scissors,
-  Clock,
-  Tag,
-  Timer,
   Sunrise,
   Sun,
   Moon,
@@ -459,19 +451,6 @@ function AgendaDaLoja({
         intlLocale,
       )
     : undefined;
-  function orientar(id: string) {
-    requestAnimationFrame(() => {
-      const bloco = document.getElementById(id);
-      if (!bloco) return;
-      const reduzir = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      bloco.scrollIntoView({
-        block: bloco.clientHeight > innerHeight ? "start" : "center",
-        behavior: reduzir ? "instant" : "smooth",
-      });
-      bloco.setAttribute("data-realce", "");
-      window.setTimeout(() => bloco.removeAttribute("data-realce"), 1200);
-    });
-  }
   const passoEquipe = (
     <StepCard
       {...etapas.card("staff")}
@@ -616,19 +595,6 @@ function AgendaDaLoja({
       </div>
     );
   if (vitrine) {
-    const dataLocal = (d: string, op: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(intlLocale, { ...op, timeZone: "UTC" }).format(
-        new Date(d + "T12:00:00Z"),
-      );
-    const dias = datas.filter((d) => !fechados?.has(weekdayForDateKey(d)));
-    const inicio = Math.max(0, Math.min(Math.floor(dias.indexOf(dia) / 9) * 9, dias.length - 9));
-    const janela = dias.slice(inicio, inicio + 9);
-    const mes =
-      janela.length && janela[0].slice(0, 7) !== janela[janela.length - 1].slice(0, 7)
-        ? dataLocal(janela[0], { month: "short" }) +
-          " / " +
-          dataLocal(janela[janela.length - 1], { month: "short", year: "numeric" })
-        : dataLocal(janela[0] ?? dia, { month: "long", year: "numeric" });
     const mudarDia = (d: string) => {
       if (!datas.includes(d)) return;
       if (d !== dia) definirHora(undefined);
@@ -691,174 +657,86 @@ function AgendaDaLoja({
             orientar(equipeDefinida ? "va-servicos" : "va-equipe");
           }}
         />
-        <div className="escolhas">
-          <section className="servicos folha va-etapa" id="va-servicos">
-            <div className="linha">
-              <h2>
-                <Scissors />
-                {t("shopLanding.servicesTitle")}
-              </h2>
-            </div>
-            <div className="lista">
-              {servicos.map((item) => {
-                const preco = termos(item.id);
-                const ativo = idServico === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="servico"
-                    aria-pressed={ativo}
-                    onClick={() => {
-                      if (idServico && item.id !== idServico) definirHora(undefined);
-                      escolherServico(ativo ? undefined : item.id);
-                      if (ativo) {
-                        definirHora(undefined);
-                        return;
-                      }
-                      orientar(!equipeDefinida ? "va-equipe" : "va-dia");
-                    }}
-                  >
-                    <span className="arte">
-                      <ServiceIcon icon={ilustracaoDoServico(item.name, item.icon)} />
-                    </span>
-                    <span>
-                      <strong>{item.name}</strong>
-                      <small>{preco.duration_minutes} min</small>
-                    </span>
-                    <b>{dinheiro(preco.price_cents)}</b>
-                    {ativo ? <Check /> : <ChevronRight />}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-        <section className="agenda folha va-etapa" id="va-dia">
-          <div className="linha">
-            <h2>
-              <Calendar />
-              {t("booking.date")}
-            </h2>
-            <span>{mes}</span>
-          </div>
-          <div className="datas">
-            {janela.map((d) => (
-              <button
-                key={d}
-                type="button"
-                className="dia"
-                aria-label={dataLocal(d, { dateStyle: "full" })}
-                aria-pressed={dia === d}
-                onClick={() => mudarDia(d)}
-              >
-                <span>{dataLocal(d, { weekday: "short" })}</span>
-                <b>{d.slice(-2)}</b>
-              </button>
-            ))}
-          </div>
-          <div className="par">
-            <CalendarioVitrine dia={dia} dias={dias} mudarDia={mudarDia} />
-            <div>
-              <button type="button" className="sec w-full" onClick={limpar}>
-                <RotateCcw />
-                {t("agenda.limpar")}
-              </button>
-            </div>
-          </div>
-          <section id="va-horas" className="disponiveis va-etapa">
-            <div className="linha horaTop">
-              <h2>
-                <Clock />
-                {t("agenda.horarios")}
-              </h2>
-              <span>
-                {dia === vitrine.today.date
-                  ? t("booking.today")
-                  : dataLocal(dia, { day: "numeric", month: "short" })}
-              </span>
-            </div>
-            {!pronto ? (
-              <p>{t("booking.timesNeedChoice")}</p>
-            ) : grade.isError || grade.isPaused ? (
-              <button onClick={() => void grade.refetch()}>{t("booking.refreshTimes")}</button>
-            ) : grade.isPending || conferindoHorario ? (
-              <p role="status">{t("booking.loadingTimes")}</p>
-            ) : (
-              <>
-                {hora && !horario && (
-                  <p role="status">{t("booking.slotGoneAny", { time: hora })}</p>
-                )}
-                <div className="periodos">
-                  {faixas.map(([chave, Icon, de, ate]) => {
-                    const vagas = grade.data.filter(
-                      (h) => Number(h.slice(0, 2)) >= de && Number(h.slice(0, 2)) < ate,
-                    );
-                    return (
-                      <div className={vagas.length ? "faixa" : "faixa sem"} key={chave}>
-                        <h3>
-                          <Icon />
-                          {t(chave)}
-                        </h3>
-                        {vagas.length ? (
-                          <div className="horas">
-                            {vagas.map((h) => (
-                              <button
-                                key={h}
-                                className="hora"
-                                aria-pressed={hora === h}
-                                type="button"
-                                onClick={() => {
-                                  definirHora(h);
-                                  orientar("va-resumo");
-                                }}
-                              >
-                                {h.slice(0, 5)}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span>{t("agenda.sem")}</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </section>
-        </section>
-        {horario && escolha && servico && (
+        <ServicosAgenda
+          servicos={servicos.map((item) => ({ ...item, ...termos(item.id) }))}
+          selecionado={idServico}
+          dinheiro={dinheiro}
+          escolher={(id) => {
+            if (idServico && id !== idServico) definirHora(undefined);
+            escolherServico(id);
+            if (!id) {
+              definirHora(undefined);
+              return;
+            }
+            orientar(!equipeDefinida ? "va-equipe" : "va-dia");
+          }}
+        />
+        <DatasAgenda
+          datas={datas}
+          dia={dia}
+          hoje={vitrine.today.date}
+          fechados={fechados}
+          mudarDia={mudarDia}
+          limpar={limpar}
+        >
+          {!pronto ? (
+            <p>{t("booking.timesNeedChoice")}</p>
+          ) : grade.isError || grade.isPaused ? (
+            <button onClick={() => void grade.refetch()}>{t("booking.refreshTimes")}</button>
+          ) : grade.isPending || conferindoHorario ? (
+            <p role="status">{t("booking.loadingTimes")}</p>
+          ) : (
+            <>
+              {hora && !horario && <p role="status">{t("booking.slotGoneAny", { time: hora })}</p>}
+              <div className="periodos">
+                {faixas.map(([chave, Icon, de, ate]) => {
+                  const vagas = grade.data.filter(
+                    (h) => Number(h.slice(0, 2)) >= de && Number(h.slice(0, 2)) < ate,
+                  );
+                  return (
+                    <div className={vagas.length ? "faixa" : "faixa sem"} key={chave}>
+                      <h3>
+                        <Icon />
+                        {t(chave)}
+                      </h3>
+                      {vagas.length ? (
+                        <div className="horas">
+                          {vagas.map((h) => (
+                            <button
+                              key={h}
+                              className="hora"
+                              aria-pressed={hora === h}
+                              type="button"
+                              onClick={() => {
+                                definirHora(h);
+                                orientar("va-resumo");
+                              }}
+                            >
+                              {h.slice(0, 5)}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span>{t("agenda.sem")}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </DatasAgenda>
+        {hora && horario && escolha && servico && (
           <section className="final va-etapa" id="va-resumo" aria-label={t("booking.summaryAria")}>
-            <div className="ficha">
-              <div className="fichaTopo">
-                <span className="mini">
-                  <StaffPhoto src={escolha.foto} fallback={<Scissors />} />
-                </span>
-                <div className="fichaNome">
-                  <strong>{servico.name}</strong>
-                  <span>{escolha.pessoa}</span>
-                </div>
-                <b className="precoEscolha">
-                  <Tag />
-                  {dinheiro(escolha.preco)}
-                </b>
-              </div>
-              <div className="fichaQuando">
-                <span>
-                  <Calendar />
-                  {dataLocal(dia, { weekday: "short", day: "numeric", month: "short" })}
-                </span>
-                <b>
-                  <Clock />
-                  {hora}
-                </b>
-                <span>
-                  <Timer />
-                  {escolha.duracao} min
-                </span>
-              </div>
-            </div>
+            <FichaAgenda
+              foto={escolha.foto}
+              servico={servico.name}
+              profissional={escolha.pessoa}
+              preco={dinheiro(escolha.preco)}
+              dia={dia}
+              hora={hora}
+              duracao={escolha.duracao}
+            />
             <button
               type="button"
               className="principal"

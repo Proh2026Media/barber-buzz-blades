@@ -876,6 +876,7 @@ const TIME_COLUMNS =
   "grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 tablet:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]";
 
 export function TimeGrid({
+  visualAgenda = false,
   state,
   error,
   onRetry,
@@ -889,6 +890,7 @@ export function TimeGrid({
   empty,
   notice,
 }: {
+  visualAgenda?: boolean;
   state: "needChoice" | "loading" | "error" | "empty" | "ready";
   error?: string | null;
   onRetry: () => void;
@@ -914,6 +916,7 @@ export function TimeGrid({
     formatShopDate(date, timeZone, { hour: "2-digit", minute: "2-digit" }, intlLocale);
 
   if (state === "needChoice") {
+    if (visualAgenda) return <p>{t("booking.timesNeedChoice")}</p>;
     return (
       <Notice tone="neutral" icon={ListChecks} role="none" title={t("booking.timesNeedChoice")} />
     );
@@ -1011,7 +1014,8 @@ export function TimeGrid({
   }
 
   // Atalho só quando a grade é longa (com poucos horários, ele só repetiria o primeiro).
-  const firstFree = slots.length > 8 ? items.find((item) => item.kind === "free") : undefined;
+  const firstFree =
+    !visualAgenda && slots.length > 8 ? items.find((item) => item.kind === "free") : undefined;
   return (
     <div className="space-y-4">
       {notice}
@@ -1026,92 +1030,119 @@ export function TimeGrid({
           {t("booking.firstFree", { time: label(firstFree.date) })}
         </button>
       )}
-      {periods.map((period) => {
-        const inPeriod = items.filter((item) => {
-          const hour = shopHour(item.date, timeZone);
-          return hour >= period.from && hour < period.to;
-        });
-        if (!inPeriod.length) return null;
-        const free = inPeriod.filter((item) => item.kind === "free").length;
-        const Icon = period.key === "evening" && free === 0 ? Sunset : period.icon;
-        return (
-          <section key={period.key} aria-label={period.label} className="space-y-2">
-            <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <Icon className="size-4 text-gold" aria-hidden />
-              <span className="text-foreground">{period.label}</span>
-              <span aria-hidden>·</span>
-              <span>
-                {free === 1 ? t("booking.freeOne") : t("booking.freeCount", { count: free })}
-              </span>
-            </p>
-            <div className={TIME_COLUMNS}>
-              {inPeriod.map((item) => {
-                const time = label(item.date);
-                if (item.kind === "current") {
-                  return (
-                    // Sem papel, um aria-label em <span> é ignorado por muitos leitores: o texto
-                    // falado vai em sr-only e o visual fica escondido deles.
-                    <span
-                      key={`${item.kind}:${item.iso}`}
-                      className={cn(
-                        SLOT,
-                        "border-dashed border-muted-foreground/50 bg-muted/40 text-muted-foreground",
-                      )}
-                    >
-                      <span className="sr-only">{t("booking.slotCurrentAria", { time })}</span>
-                      <span aria-hidden className="line-through">
-                        {time}
+      <div className={visualAgenda ? "periodos" : "space-y-4"}>
+        {periods.map((period) => {
+          const inPeriod = items.filter((item) => {
+            const hour = shopHour(item.date, timeZone);
+            return hour >= period.from && hour < period.to;
+          });
+          if (!inPeriod.length)
+            return visualAgenda ? (
+              <div className="faixa sem" key={period.key}>
+                <h3>
+                  <period.icon />
+                  {period.label}
+                </h3>
+                <span>{t("agenda.sem")}</span>
+              </div>
+            ) : null;
+          const free = inPeriod.filter((item) => item.kind === "free").length;
+          const Icon = period.key === "evening" && free === 0 ? Sunset : period.icon;
+          return (
+            <section
+              key={period.key}
+              aria-label={period.label}
+              className={visualAgenda ? "faixa" : "space-y-2"}
+            >
+              {visualAgenda ? (
+                <h3>
+                  <Icon />
+                  {period.label}
+                </h3>
+              ) : (
+                <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <Icon className="size-4 text-gold" aria-hidden />
+                  <span className="text-foreground">{period.label}</span>
+                  <span aria-hidden>·</span>
+                  <span>
+                    {free === 1 ? t("booking.freeOne") : t("booking.freeCount", { count: free })}
+                  </span>
+                </p>
+              )}
+              <div className={visualAgenda ? "horas" : TIME_COLUMNS}>
+                {inPeriod.map((item) => {
+                  const time = label(item.date);
+                  if (item.kind === "current") {
+                    return (
+                      // Sem papel, um aria-label em <span> é ignorado por muitos leitores: o texto
+                      // falado vai em sr-only e o visual fica escondido deles.
+                      <span
+                        key={`${item.kind}:${item.iso}`}
+                        className={cn(
+                          SLOT,
+                          "border-dashed border-muted-foreground/50 bg-muted/40 text-muted-foreground",
+                        )}
+                      >
+                        <span className="sr-only">{t("booking.slotCurrentAria", { time })}</span>
+                        <span aria-hidden className="line-through">
+                          {time}
+                        </span>
+                        <span aria-hidden className="text-[10px] font-bold uppercase">
+                          {t("booking.slotCurrent")}
+                        </span>
                       </span>
-                      <span aria-hidden className="text-[10px] font-bold uppercase">
-                        {t("booking.slotCurrent")}
-                      </span>
-                    </span>
-                  );
-                }
-                if (item.kind === "mayOpen") {
+                    );
+                  }
+                  if (item.kind === "mayOpen") {
+                    return (
+                      <button
+                        key={`${item.kind}:${item.iso}`}
+                        type="button"
+                        disabled={disabled}
+                        onClick={item.onClick}
+                        aria-label={t("booking.slotMayOpenAria", { time })}
+                        className={cn(
+                          SLOT,
+                          visualAgenda && "hora-espera",
+                          "tone-pending border-[color:var(--tone-line)] bg-[color:var(--tone-bg)] text-[color:var(--tone-ink)]",
+                        )}
+                      >
+                        <span className="flex items-center gap-1">
+                          <Hourglass className="size-3" aria-hidden />
+                          {time}
+                        </span>
+                        <span className="text-[10px] font-bold">{t("booking.slotMayOpen")}</span>
+                      </button>
+                    );
+                  }
+                  const selected = item.iso === selectedIso;
                   return (
                     <button
                       key={`${item.kind}:${item.iso}`}
                       type="button"
                       disabled={disabled}
-                      onClick={item.onClick}
-                      aria-label={t("booking.slotMayOpenAria", { time })}
-                      className={cn(
-                        SLOT,
-                        "tone-pending border-[color:var(--tone-line)] bg-[color:var(--tone-bg)] text-[color:var(--tone-ink)]",
-                      )}
+                      onClick={() => onSelect(item.iso)}
+                      aria-pressed={selected}
+                      className={
+                        visualAgenda
+                          ? "hora"
+                          : cn(
+                              SLOT,
+                              selected
+                                ? "border-primary bg-primary text-primary-foreground shadow-md"
+                                : "border-border bg-card text-foreground hover:border-gold",
+                            )
+                      }
                     >
-                      <span className="flex items-center gap-1">
-                        <Hourglass className="size-3" aria-hidden />
-                        {time}
-                      </span>
-                      <span className="text-[10px] font-bold">{t("booking.slotMayOpen")}</span>
+                      {time}
                     </button>
                   );
-                }
-                const selected = item.iso === selectedIso;
-                return (
-                  <button
-                    key={`${item.kind}:${item.iso}`}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onSelect(item.iso)}
-                    aria-pressed={selected}
-                    className={cn(
-                      SLOT,
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground shadow-md"
-                        : "border-border bg-card text-foreground hover:border-gold",
-                    )}
-                  >
-                    {time}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

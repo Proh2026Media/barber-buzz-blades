@@ -1,4 +1,4 @@
-/* Composição da prévia agenda-iphone, limitada ao agendamento público. */
+/* Apresentação compartilhada da agenda na vitrine e na área do cliente. */
 .va .agenda-publica p,
 .va .agenda-publica h1,
 .va .agenda-publica h2,
@@ -908,6 +908,7 @@
     font-size: 1rem;
   }
 }
+.customer-workspace,
 .vitrine-livre {
   --papel: #f8f7f2;
   --letra: #1d1c18;
@@ -922,6 +923,8 @@
   background: var(--papel);
   color: var(--letra);
 }
+.dark .customer-workspace,
+.customer-workspace.dark,
 .dark .vitrine-livre,
 .vitrine-livre.dark {
   --papel: #151513;

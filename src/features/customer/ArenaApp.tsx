@@ -1,3 +1,12 @@
+import { ServicosAgenda, DatasAgenda, FichaAgenda } from "./booking/AgendaVisual";
+import { orientar } from "./booking/foco";
+import { vagasDoAtalho } from "./booking/atalho";
+import { Expediente } from "@/features/marketing/Expediente";
+import { PainelEquipe } from "@/features/marketing/EquipeVitrine";
+import { horarioPreferido } from "@/features/marketing/horario-preferido";
+import "@/features/marketing/vitrine-agenda.css";
+import "@/features/marketing/painel-publico.css";
+import "@/styles/agenda-cliente.css";
 import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
@@ -24,16 +33,10 @@ import { cancellationReasonLabel, type CancellationReason } from "@/features/ins
 import {
   BookingDone,
   BookingProfessionalCard,
-  BookingReview,
-  BookingDateChoices,
   RepeatPicker,
   RescheduleFromTo,
-  ServiceChoices,
-  StaffChoices,
-  StepCard,
   TimeGrid,
   type RepeatChoice,
-  useBookingSteps,
 } from "./booking/BookingParts";
 import { AppointmentTicket, ReservationStatusBadge, type TicketData } from "./booking/ticket";
 import { useGroupReservations, useShortSlot } from "./booking/format";
@@ -628,13 +631,17 @@ function ArenaApp({
       favorito ??
       (turno ? staff.find((m) => m.booking_slug === turno.barber) : null) ??
       null);
+  // Favorito e rodízio não escondem serviços antes da escolha explícita.
+  const profissionalDoCatalogo = staffChosen || profissionalFixo || aceite ? pickedStaff : null;
   const catalogoPessoal = new Map(
     (demo ? demo.staffServices.filter((s) => s.active) : midiaEquipe)
-      .filter((s) => s.staff_id === pickedStaff?.id)
+      .filter((s) => s.staff_id === profissionalDoCatalogo?.id)
       .map((s) => [s.service_id, s]),
   );
   const servicosVisiveis = (
-    pickedStaff ? services.filter((s) => termsFor(serviceTerms, pickedStaff.id, s)) : services
+    profissionalDoCatalogo
+      ? services.filter((s) => termsFor(serviceTerms, profissionalDoCatalogo.id, s))
+      : services
   ).map((s) => {
     const propria = catalogoPessoal.get(s.id);
     const icon =
@@ -1429,7 +1436,16 @@ function ArenaApp({
   }
 
   const confirmBooking = async () => {
-    if (bookingLock.current || !shopId || !userId || !bookingService || !selectedSlot) return;
+    if (
+      bookingLock.current ||
+      !revisaoPronta ||
+      slotsLoading ||
+      !shopId ||
+      !userId ||
+      !bookingService ||
+      !selectedSlot
+    )
+      return;
     if (!anyAvailable && !selectedStaff) return;
     if (selectedSlot.getTime() <= (demo?.now.getTime() ?? Date.now())) {
       setBookingError(t("booking.errorPast"));
@@ -1442,7 +1458,7 @@ function ArenaApp({
       setSelectedSlotAt(null);
       setStaffIdx(-1);
       setStaffChosen(false);
-      etapas.advance();
+      orientar("va-equipe");
       return;
     }
     recordUsage("booking_started");
@@ -1664,7 +1680,7 @@ function ArenaApp({
         setAceite(null);
         setStaffIdx(-1);
         setStaffChosen(false);
-        etapas.advance();
+        orientar("va-equipe");
         setBookingError(t("rodizio.mudou"));
         void regras.refetch();
         void rodizio.refetch();
@@ -1865,8 +1881,8 @@ function ArenaApp({
     setAgainMissing(null);
     setServiceChosen(true);
     setStaffChosen(true);
-    etapas.advance(false);
     setTab("agenda");
+    orientar("va-dia");
   };
 
   /* ---------------------------------------------------------------------------------------- */
@@ -1875,7 +1891,12 @@ function ArenaApp({
   const bookingNow = demo?.now ?? new Date();
   const shortSlot = useShortSlot();
   const groupReservations = useGroupReservations();
-  const closedWeekdays = useClosedWeekdays(shopId, demo ? demo.businessHours : null);
+  const { days: closedWeekdays, vitrine } = useClosedWeekdays(
+    tab === "agenda" ? shopId : null,
+    tab === "agenda" ? (demo ?? null) : null,
+    shopTimeZone,
+    appointmentVersion,
+  );
   // O sucesso não fica preso na aba: ao sair de Agendar, volta o formulário.
   useEffect(() => {
     if (tab === "agenda") return;
@@ -1932,7 +1953,8 @@ function ArenaApp({
     setAgainMissing((prev) => (prev?.staff !== undefined ? { staff: prev.staff } : null));
     setBookingError(null);
     setBookingUncertain(false);
-    etapas.advance();
+    if (!equipeConfirmada) orientar("va-equipe");
+    else if (!guardouHorario || !selectedSlotAt) orientar("va-dia");
   };
   const pickStaff = (index: number) => {
     const member = staff[index];
@@ -1950,7 +1972,13 @@ function ArenaApp({
     setAgainMissing((prev) => (prev?.service !== undefined ? { service: prev.service } : null));
     setBookingError(null);
     setBookingUncertain(false);
-    etapas.advance();
+    if (
+      !servicoConfirmado ||
+      !selectedService ||
+      !termsFor(serviceTerms, member.id, selectedService)
+    )
+      orientar("va-servicos");
+    else if (!guardouHorario || !selectedSlotAt) orientar("va-dia");
   };
   const salvarFavorito = async () => {
     if (!shopId || !userId || !selectedStaff || salvandoFavorito) return;
@@ -1975,12 +2003,14 @@ function ArenaApp({
     if (staffChosen || selectedSlotAt !== initialSlotIso.current) setSelectedSlotAt(null);
     setAnyAvailable(true);
     setStaffChosen(true);
-    etapas.advance();
+    orientar(servicoConfirmado ? "va-dia" : "va-servicos");
     setAgainMissing((prev) => (prev?.service !== undefined ? { service: prev.service } : null));
     setBookingError(null);
     setBookingUncertain(false);
   };
-  const pickDay = (key: string) => {
+  const pickDay = (key: string, guiar = true) => {
+    if (guiar)
+      orientar(!equipeConfirmada ? "va-equipe" : !servicoConfirmado ? "va-servicos" : "va-horas");
     if (selectedDay !== key) setSelectedSlotAt(null);
     setSelectedDay(key);
     setPickedSlotLost(null);
@@ -1992,11 +2022,22 @@ function ArenaApp({
     setSlotsFor("");
     setSelectedSlotAt(null);
     setAvailabilityVersion((v) => v + 1);
-    etapas.advance();
+    orientar("va-horas");
   };
   const slotLabel = (date: Date | string) => shortSlot(date, shopTimeZone);
+  const staffHasValue = Boolean(selectedStaff) || anyAvailable;
+  const equipeConfirmada =
+    staffHasValue && (staffChosen || profissionalFixo || Boolean(aceite && turno));
+  const servicoConfirmado = Boolean(
+    selectedService && serviceChosen && selectedService.id === services[serviceIdx]?.id,
+  );
+  const revisaoPronta = Boolean(
+    selectedSlot && !slotsError && equipeConfirmada && servicoConfirmado,
+  );
   // O horário escolhido deixou de estar livre com a nova combinação (serviço/profissional).
   const slotGone =
+    equipeConfirmada &&
+    servicoConfirmado &&
     Boolean(selectedSlotAt) &&
     !selectedSlot &&
     slotsFor === selectionKey &&
@@ -2005,11 +2046,12 @@ function ArenaApp({
   // O horário da página pública só é mantido até a grade confirmar a disponibilidade.
   useEffect(() => {
     const iso = initialSlotIso.current;
-    if (!iso || selectedSlotAt !== iso || (!selectedSlot && !slotGone)) return;
+    if (tab !== "agenda" || !iso || selectedSlotAt !== iso || (!revisaoPronta && !slotGone)) return;
     initialSlotIso.current = null;
-  }, [selectedSlot, slotGone, selectedSlotAt]);
+    orientar(revisaoPronta ? "va-resumo" : "va-horas");
+  }, [tab, revisaoPronta, slotGone, selectedSlotAt]);
   const gridState: "needChoice" | "loading" | "error" | "empty" | "ready" =
-    !selectedService || (!selectedStaff && !anyAvailable)
+    !equipeConfirmada || !servicoConfirmado
       ? "needChoice"
       : slotsError
         ? "error"
@@ -2047,27 +2089,135 @@ function ArenaApp({
     const weekday = formatShopDate(noon, shopTimeZone, { weekday: "short" }).replace(".", "");
     return `${weekday} ${formatShopDate(noon, shopTimeZone, { day: "2-digit" })}`;
   };
-  const staffHasValue = Boolean(selectedStaff) || anyAvailable;
-  const equipeConfirmada =
-    staffHasValue && (staffChosen || profissionalFixo || Boolean(aceite && turno));
-  const servicoConfirmado = Boolean(
-    selectedService && serviceChosen && selectedService.id === services[serviceIdx]?.id,
-  );
-  const revisaoPronta = Boolean(selectedSlot && equipeConfirmada && servicoConfirmado);
   const entradaPendente =
     tab === "agenda" &&
     !catalogLoading &&
     !catalogError &&
     ((initialService && servicoConfirmado && !equipeConfirmada && !profissionalFixo) ||
       (initialSlot && (!equipeConfirmada || !servicoConfirmado)));
-  const etapas = useBookingSteps({
-    staff: equipeConfirmada,
-    service: servicoConfirmado,
-    when: revisaoPronta,
-    fixedStaff: profissionalFixo,
-    busy: bookingBusy || catalogLoading,
-    orientarNaEntrada: Boolean(entradaPendente),
+  const entradaOrientada = useRef(false);
+  useEffect(() => {
+    if (entradaOrientada.current || tab !== "agenda" || catalogLoading || catalogError) return;
+    if (entradaPendente) {
+      entradaOrientada.current = true;
+      orientar(!equipeConfirmada ? "va-equipe" : "va-servicos");
+    }
+  }, [tab, catalogLoading, catalogError, entradaPendente, equipeConfirmada]);
+  const limparHorario = () => {
+    initialSlotIso.current = null;
+    setSelectedSlotAt(null);
+    setPickedSlotLost(null);
+    setBookingError(null);
+    setBookingUncertain(false);
+  };
+  const limparProfissional = () => {
+    if (profissionalFixo) return;
+    limparHorario();
+    setAnyAvailable(false);
+    setStaffIdx(-1);
+    setStaffChosen(false);
+    setAceite(null);
+  };
+  const limparServico = () => {
+    limparHorario();
+    setServiceIdx(-1);
+    setServiceChosen(false);
+  };
+  const primeiroAberto =
+    bookingDayKeys.find((d) => !closedWeekdays?.has(weekdayForDateKey(d))) ?? firstBookingDay;
+  const limparAgenda = () => {
+    limparProfissional();
+    limparServico();
+    setAgainMissing(null);
+    setRepeatEnabled(false);
+    setSelectedDay(primeiroAberto);
+    orientar(profissionalFixo ? "va-servicos" : "va-equipe");
+  };
+  // Não mudar a data original de uma remarcação nem a data trazida pelo link.
+  useEffect(() => {
+    if (
+      selectedDay === firstBookingDay &&
+      !initialDay &&
+      !initialSlot &&
+      !rescheduleId &&
+      !selectedSlotAt &&
+      primeiroAberto !== firstBookingDay
+    )
+      setSelectedDay(primeiroAberto);
+  }, [
+    selectedDay,
+    firstBookingDay,
+    primeiroAberto,
+    initialDay,
+    initialSlot,
+    rescheduleId,
+    selectedSlotAt,
+  ]);
+  const nomeDoFavorito =
+    staffAssignmentMode === "favorite_then_pick"
+      ? staff.find((m) => m.id === favoriteStaffId)?.display_name
+      : null;
+  const horaDaLoja = formatSlotLabelIn(bookingNow, shopTimeZone, "pt-BR");
+  const vitrineAtual = vitrine?.today.date === firstBookingDay ? vitrine : null;
+  const habitual = useMemo(
+    () =>
+      !chaveDosHorarios || appointmentsLoadedFor !== chaveDosHorarios
+        ? null
+        : horarioPreferido(
+            shopAppointments
+              .filter((row) => row.status === "completed")
+              .map((row) => row.starts_at),
+            firstBookingDay,
+            shopTimeZone,
+          ),
+    [chaveDosHorarios, appointmentsLoadedFor, shopAppointments, firstBookingDay, shopTimeZone],
+  );
+  const combinado = equipeConfirmada && servicoConfirmado;
+  // Antes de escolher o serviço, o atalho é apenas uma intenção. Só a grade da
+  // combinação atual pode liberar a confirmação, inclusive nos links diretos.
+  const vagasHoje = vagasDoAtalho({
+    data: vitrineAtual,
+    agora: horaDaLoja,
+    habilitados: staffChoices.map(({ m }) => m.booking_slug),
+    profissional:
+      equipeConfirmada && !anyAvailable ? (selectedStaff?.booking_slug ?? null) : undefined,
+    servicoEscolhido: servicoConfirmado,
+    gradeHoje:
+      combinado && selectedDay === firstBookingDay && gridState === "ready"
+        ? availableSlots.map((d) => formatSlotLabelIn(d, shopTimeZone, "pt-BR"))
+        : [],
   });
+  const horaAtalho =
+    selectedDay === firstBookingDay && selectedSlotAt
+      ? formatSlotLabelIn(new Date(selectedSlotAt), shopTimeZone, "pt-BR")
+      : undefined;
+  const selecionarHorario = (iso: string) => {
+    if (sugerirEquipe && turno) setAceite(turno);
+    setSelectedSlotAt(iso);
+    setPickedSlotLost(null);
+    setBookingError(null);
+    setBookingUncertain(false);
+    orientar("va-resumo");
+  };
+  const escolherAtalho = (hora?: string) => {
+    if (!hora) {
+      limparHorario();
+      return;
+    }
+    if (combinado) {
+      const livre = availableSlots.find(
+        (d) => formatSlotLabelIn(d, shopTimeZone, "pt-BR") === hora,
+      );
+      if (livre) selecionarHorario(livre.toISOString());
+      return;
+    }
+    const iso = shopDateTime(firstBookingDay, hora + ":00", shopTimeZone).toISOString();
+    pickDay(firstBookingDay, false);
+    initialSlotIso.current = iso;
+    setSelectedSlotAt(iso);
+    orientar(equipeConfirmada ? "va-servicos" : "va-equipe");
+  };
+
   const repeatChoice: RepeatChoice = !repeatEnabled
     ? "once"
     : repeatKind === "weekday" || repeatInterval === 7
@@ -2484,8 +2634,14 @@ function ArenaApp({
     setBookingError(null);
     setBookingDone(null);
     setSelectedSlotAt(null);
-    etapas.advance(false);
     setTab("agenda");
+    orientar(
+      staffIndex < 0 && !directLinkActive
+        ? "va-equipe"
+        : serviceIndex < 0
+          ? "va-servicos"
+          : "va-dia",
+    );
   };
   const appointmentContext: AppointmentContext = Object.fromEntries(
     shopAppointments.map((row) => [
@@ -2809,23 +2965,15 @@ function ArenaApp({
   // Sem barbearia aberta, o slogan padrão ("Club & Lounge") não é de ninguém: some.
   const showTagline = Boolean(shopSettings.tagline) && !noShop;
 
-  // Peças do passo 3 e do "Conferir" usadas em dois lugares (celular: nos cartões dos passos;
-  // computador: calendário ao lado dos horários e o Conferir dentro do painel de resumo).
   const timeGrid = (
     <TimeGrid
+      visualAgenda
       state={gridState}
       error={slotsError}
       onRetry={() => setAvailabilityVersion((v) => v + 1)}
       slots={availableSlots}
       selectedIso={selectedSlot ? selectedSlotAt : null}
-      onSelect={(iso) => {
-        if (sugerirEquipe && turno) setAceite(turno);
-        setSelectedSlotAt(iso);
-        setPickedSlotLost(null);
-        setBookingError(null);
-        setBookingUncertain(false);
-        etapas.advance();
-      }}
+      onSelect={selecionarHorario}
       timeZone={shopTimeZone}
       currentIso={
         rescheduleRow &&
@@ -2848,7 +2996,7 @@ function ArenaApp({
           : null,
         onChangeStaff:
           !anyAvailable && !profissionalFixo && staffChoices.length > 1
-            ? () => etapas.open("staff")
+            ? () => orientar("va-equipe")
             : null,
       }}
       notice={
@@ -3376,17 +3524,8 @@ function ArenaApp({
                     visit={
                       nextAppointment
                         ? {
-                            startsAt: nextAppointment.starts_at,
+                            ...ticketFor(nextAppointment),
                             status: nextAppointment.status,
-                            serviceName:
-                              nextAppointment.service?.name ?? t("booking.serviceFallback"),
-                            serviceIcon: nextAppointment.service?.icon,
-                            staffName:
-                              nextAppointment.staff?.display_name ?? t("bookings.staffFallback"),
-                            staffId: nextAppointment.staff_id,
-                            staffPhoto: staff.find(
-                              (member) => member.id === nextAppointment.staff_id,
-                            )?.avatar_url,
                           }
                         : null
                     }
@@ -3425,7 +3564,7 @@ function ArenaApp({
           )}
 
           {tab === "agenda" && (
-            <div className="booking-flow space-y-4">
+            <div className="booking-flow agenda-conta space-y-4">
               <div className="workspace-section-title app-section-title">
                 <WorkspaceHeading>
                   {rescheduleTitle ? <CalendarClock /> : <Calendar />}
@@ -3481,7 +3620,7 @@ function ArenaApp({
                       setBookingDone(null);
                       setBookingError(null);
                       setAgainMissing(null);
-                      etapas.open(profissionalFixo ? "service" : "staff");
+                      orientar(profissionalFixo ? "va-servicos" : "va-equipe");
                     }}
                   />
                   {outsideDemo && emDominioDeLoja() && shopId && directShopSlug && <AtivarChave />}
@@ -3503,9 +3642,6 @@ function ArenaApp({
                       {waiting.error && waitOffers.length > 0 && (
                         <Notice tone="danger" title={waiting.error} />
                       )}
-                      {!attentionItems.length && (
-                        <Notice tone="info" icon={CalendarPlus} title={t("home.emptyTitle")} />
-                      )}
                     </>
                   )}
                   {rescheduleRow && (
@@ -3520,7 +3656,6 @@ function ArenaApp({
                         setSelectedSlotAt(null);
                         setBookingError(null);
                         setBookingUncertain(false);
-                        etapas.advance(false);
                       }}
                     />
                   )}
@@ -3540,199 +3675,232 @@ function ArenaApp({
                   )}
 
                   {!revisaoPronta && avisosDaReserva}
-                  {profissionalFixo && selectedStaff && (
-                    <BookingProfessionalCard
-                      name={selectedStaff.display_name}
-                      photo={selectedStaff.avatar_url}
-                      seed={selectedStaff.id}
+                  {againMissing?.staff !== undefined && !profissionalFixo && (
+                    <Notice
+                      tone="warning"
+                      role="none"
+                      title={
+                        againMissing.staff
+                          ? t("booking.againStaffGone", { name: againMissing.staff })
+                          : t("booking.againStaffGoneAny")
+                      }
                     />
                   )}
-                  {!profissionalFixo && (
-                    <StepCard
-                      {...etapas.card("staff")}
-                      title={t("booking.staff")}
-                      summary={
-                        equipeConfirmada
-                          ? anyAvailable
-                            ? t("booking.anyStaff")
-                            : selectedStaff?.display_name
-                          : null
-                      }
+                  {!catalogLoading && !catalogError && (
+                    <fieldset
+                      className="va va-cliente"
+                      disabled={bookingBusy}
+                      aria-busy={bookingBusy}
+                      aria-label={t(rescheduleTitle ? "booking.titleReschedule" : "booking.title")}
                     >
-                      {!catalogLoading && !catalogError && staffChoices.length === 0 && (
-                        <EmptyState variant="plain" tone="people" title={t("booking.noStaff")} />
-                      )}
-                      {againMissing?.staff !== undefined && (
-                        <Notice
-                          tone="warning"
-                          role="none"
-                          title={
-                            againMissing.staff
-                              ? t("booking.againStaffGone", { name: againMissing.staff })
-                              : t("booking.againStaffGoneAny")
-                          }
+                      {profissionalFixo && selectedStaff && (
+                        <BookingProfessionalCard
+                          name={selectedStaff.display_name}
+                          photo={selectedStaff.avatar_url}
+                          seed={selectedStaff.id}
                         />
                       )}
-                      {favoriteSaved && (
-                        <Notice
-                          tone="success"
-                          icon={StarIcon}
-                          title={t("booking.favoriteSaved", { name: favoriteSaved })}
+                      {vitrineAtual?.landing.enabled &&
+                        vitrineAtual.landing.show_hours &&
+                        vitrineAtual.hours.length > 0 && (
+                          <Expediente data={vitrineAtual} hora={horaDaLoja} />
+                        )}
+                      <div className="agenda-publica">
+                        <div className="painel">
+                          <PainelEquipe
+                            equipe={staffChoices.map(({ m }) => ({
+                              profissional: m.id,
+                              pessoa: m.display_name,
+                              foto: m.avatar_url ?? null,
+                              bio: null,
+                            }))}
+                            fixo={profissionalFixo ? directBarberSlug : undefined}
+                            selecionado={equipeConfirmada ? selectedStaff?.id : undefined}
+                            sugerido={
+                              sugerirEquipe && !equipeConfirmada ? pickedStaff?.id : undefined
+                            }
+                            favorito={favoriteStaffId}
+                            exibirLista={staffView === "list"}
+                            alterarLista={(lista) => changeStaffView(lista ? "list" : "grid")}
+                            servico={servicoConfirmado ? selectedServiceId : undefined}
+                            vagas={vagasHoje}
+                            habitual={habitual}
+                            horaAtalho={horaAtalho}
+                            proximo={escolherAtalho}
+                            verDias={() => orientar("va-dia")}
+                            marcar={(id) => {
+                              if (profissionalFixo) return;
+                              if (!id || (equipeConfirmada && selectedStaff?.id === id)) {
+                                limparProfissional();
+                                return;
+                              }
+                              const escolha = staffChoices.find(({ m }) => m.id === id);
+                              if (escolha) pickStaff(escolha.i);
+                            }}
+                            complemento={
+                              <>
+                                {!profissionalFixo && !staffChoices.length && (
+                                  <EmptyState
+                                    variant="plain"
+                                    tone="people"
+                                    title={t("booking.noStaff")}
+                                  />
+                                )}
+                                {!profissionalFixo &&
+                                  !manual &&
+                                  (staffAssignmentMode === "random_available" ||
+                                    staffAssignmentMode === "favorite_then_pick") && (
+                                    <button
+                                      type="button"
+                                      className="toda"
+                                      aria-pressed={anyAvailable}
+                                      onClick={anyAvailable ? limparProfissional : pickAnyStaff}
+                                    >
+                                      <span>
+                                        <strong className="block">{t("booking.anyStaff")}</strong>
+                                        <small>
+                                          {nomeDoFavorito
+                                            ? t("booking.anyStaffFavorite", {
+                                                name: nomeDoFavorito,
+                                              })
+                                            : t("booking.anyStaffHint")}
+                                        </small>
+                                      </span>
+                                      {anyAvailable ? <Check /> : <ChevronRight />}
+                                    </button>
+                                  )}
+                                {acaoDeFavorito}
+                                {favoriteSaved && (
+                                  <Notice
+                                    tone="success"
+                                    icon={StarIcon}
+                                    title={t("booking.favoriteSaved", { name: favoriteSaved })}
+                                  />
+                                )}
+                              </>
+                            }
+                          />
+                          <ServicosAgenda
+                            servicos={servicosVisiveis.map((item) => ({
+                              ...item,
+                              ...(profissionalDoCatalogo &&
+                                termsFor(serviceTerms, profissionalDoCatalogo.id, item)),
+                            }))}
+                            selecionado={servicoConfirmado ? selectedServiceId : undefined}
+                            sugerido={sugerirServico ? selectedServiceId : undefined}
+                            dinheiro={formatMoney}
+                            descricao
+                            grade={
+                              servicosVisiveis.length > SHORT_CHOICE_LIST && serviceView === "grid"
+                            }
+                            controle={
+                              servicosVisiveis.length > SHORT_CHOICE_LIST && (
+                                <CatalogViewToggle
+                                  viewMode={serviceView}
+                                  onViewMode={changeServiceView}
+                                />
+                              )
+                            }
+                            aviso={
+                              !servicosVisiveis.length ? (
+                                <EmptyState
+                                  variant="plain"
+                                  tone="scissors"
+                                  title={t("booking.noServices")}
+                                />
+                              ) : (
+                                againMissing?.service !== undefined && (
+                                  <Notice
+                                    tone="warning"
+                                    role="none"
+                                    title={
+                                      againMissing.service
+                                        ? t("booking.againServiceGone", {
+                                            name: againMissing.service,
+                                          })
+                                        : t("booking.againServiceGoneAny")
+                                    }
+                                  />
+                                )
+                              )
+                            }
+                            escolher={(id) => {
+                              if (!id) {
+                                limparServico();
+                                return;
+                              }
+                              pickService(services.findIndex((s) => s.id === id));
+                            }}
+                          />
+                          <DatasAgenda
+                            datas={bookingDayKeys}
+                            dia={selectedDay}
+                            hoje={firstBookingDay}
+                            fechados={closedWeekdays}
+                            mudarDia={pickDay}
+                            limpar={limparAgenda}
+                          >
+                            {timeGrid}
+                          </DatasAgenda>
+                        </div>
+                      </div>
+                      {equipeConfirmada && servicoConfirmado && mayOpenWaits.length > 0 && (
+                        <WaitingCards
+                          controller={{ ...waiting, waits: mayOpenWaits }}
+                          mode="opportunities"
+                          staff={staff}
+                          service={bookingService ?? undefined}
+                          timeZone={shopTimeZone}
+                          day={selectedDay}
+                          onChanged={() => setTab("reservas")}
                         />
                       )}
-
-                      {staffChoices.length > SHORT_CHOICE_LIST && (
-                        <CatalogViewToggle
-                          viewMode={staffView}
-                          onViewMode={changeStaffView}
-                          className="booking-view-toggle"
-                        />
+                      {revisaoPronta && selectedSlot && bookingService && chosenSlot && (
+                        <section
+                          className="va-etapa revisao-cliente"
+                          id="va-resumo"
+                          aria-label={t("booking.summaryAria")}
+                        >
+                          <div className="agenda-publica">
+                            <div className="final">
+                              <FichaAgenda
+                                foto={
+                                  anyAvailable || profissionalFixo
+                                    ? null
+                                    : selectedStaff?.avatar_url
+                                }
+                                servico={bookingService.name}
+                                icone={bookingService.icon}
+                                profissional={
+                                  anyAvailable
+                                    ? t("booking.anyStaff")
+                                    : (selectedStaff?.display_name ?? t("booking.staff"))
+                                }
+                                preco={formatMoney(reviewPriceCents ?? bookingService.price_cents)}
+                                dia={selectedDay}
+                                hora={chosenSlot.time}
+                                duracao={bookingService.duration_minutes}
+                              />
+                            </div>
+                          </div>
+                          {repeatPicker}
+                          {shopNote}
+                          {avisosDaReserva}
+                          <div className="agenda-publica">
+                            <button
+                              type="button"
+                              className="principal w-full"
+                              disabled={bookingBusy || slotsLoading}
+                              onClick={() => void confirmBooking()}
+                            >
+                              <bookingButton.icon aria-hidden />
+                              {bookingButton.label}
+                            </button>
+                          </div>
+                        </section>
                       )}
-                      <StaffChoices
-                        choices={staffChoices.map(({ m, i }) => ({ member: m, index: i }))}
-                        selectedIndex={pickedStaff ? staff.indexOf(pickedStaff) : null}
-                        anyOption={
-                          !manual &&
-                          (staffAssignmentMode === "random_available" ||
-                            staffAssignmentMode === "favorite_then_pick")
-                        }
-                        anyActive={anyAvailable}
-                        favoriteId={favoriteStaffId}
-                        favoriteName={
-                          staffAssignmentMode === "favorite_then_pick"
-                            ? staff.find((member) => member.id === favoriteStaffId)?.display_name
-                            : null
-                        }
-                        view={staffChoices.length > SHORT_CHOICE_LIST ? staffView : "grid"}
-                        suggested={sugerirEquipe}
-                        disabled={bookingBusy || catalogLoading}
-                        onPick={pickStaff}
-                        onAny={pickAnyStaff}
-                      />
-                      {acaoDeFavorito}
-                    </StepCard>
+                    </fieldset>
                   )}
-
-                  {profissionalFixo && (acaoDeFavorito || favoriteSaved) && (
-                    <div className="space-y-2">
-                      {acaoDeFavorito}
-                      {favoriteSaved && (
-                        <Notice
-                          tone="success"
-                          icon={StarIcon}
-                          title={t("booking.favoriteSaved", { name: favoriteSaved })}
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  <StepCard
-                    {...etapas.card("service")}
-                    title={t("booking.service")}
-                    summary={servicoConfirmado ? selectedService?.name : undefined}
-                  >
-                    {!catalogLoading && !catalogError && servicosVisiveis.length === 0 && (
-                      <EmptyState variant="plain" tone="scissors" title={t("booking.noServices")} />
-                    )}
-                    {againMissing?.service !== undefined && (
-                      <Notice
-                        tone="warning"
-                        role="none"
-                        title={
-                          againMissing.service
-                            ? t("booking.againServiceGone", { name: againMissing.service })
-                            : t("booking.againServiceGoneAny")
-                        }
-                      />
-                    )}
-
-                    {servicosVisiveis.length > SHORT_CHOICE_LIST && (
-                      <CatalogViewToggle
-                        viewMode={serviceView}
-                        onViewMode={changeServiceView}
-                        className="booking-view-toggle"
-                      />
-                    )}
-                    <ServiceChoices
-                      services={servicosVisiveis}
-                      selectedIndex={
-                        selectedService ? servicosVisiveis.indexOf(selectedService) : -1
-                      }
-                      view={servicosVisiveis.length > SHORT_CHOICE_LIST ? serviceView : "list"}
-                      termsFor={(service) =>
-                        (pickedStaff && termsFor(serviceTerms, pickedStaff.id, service)) || service
-                      }
-                      formatMoney={formatMoney}
-                      suggested={sugerirServico}
-                      disabled={bookingBusy || catalogLoading}
-                      onPick={(index) =>
-                        pickService(services.findIndex((s) => s.id === servicosVisiveis[index]?.id))
-                      }
-                    />
-                  </StepCard>
-
-                  <StepCard
-                    {...etapas.card("when")}
-                    title={t("booking.step.when")}
-                    summary={chosenSlot && `${chosenSlot.day} · ${chosenSlot.time}`}
-                  >
-                    <BookingDateChoices
-                      expandedBooking={!isPhone}
-                      bookingDayKeys={bookingDayKeys}
-                      selectedDay={selectedDay}
-                      shopTimeZone={shopTimeZone}
-                      closedWeekdays={closedWeekdays}
-                      bookingBusy={bookingBusy}
-                      pickDay={pickDay}
-                    >
-                      {timeGrid}
-                    </BookingDateChoices>
-                    <WaitingCards
-                      controller={{ ...waiting, waits: mayOpenWaits }}
-                      mode="opportunities"
-                      staff={staff}
-                      service={bookingService ?? undefined}
-                      timeZone={shopTimeZone}
-                      day={selectedDay}
-                      onChanged={() => setTab("reservas")}
-                    />
-                  </StepCard>
-
-                  <StepCard
-                    {...etapas.card("review")}
-                    title={t(
-                      rescheduleId ? "booking.step.reviewReschedule" : "booking.step.review",
-                    )}
-                  >
-                    {revisaoPronta && selectedSlot && bookingService && (
-                      <BookingReview
-                        ticket={{
-                          startsAt: selectedSlot.toISOString(),
-                          serviceName: bookingService.name,
-                          serviceIcon: bookingService.icon,
-                          staffName: anyAvailable
-                            ? t("booking.anyStaff")
-                            : (selectedStaff?.display_name ?? t("booking.staff")),
-                          staffId: selectedStaff?.id,
-                          staffPhoto: anyAvailable ? null : selectedStaff?.avatar_url,
-                          showStaffAvatar: !profissionalFixo,
-                          anyStaff: anyAvailable,
-                        }}
-                        now={bookingNow}
-                        timeZone={shopTimeZone}
-                        duration={bookingService.duration_minutes}
-                        price={formatMoney(reviewPriceCents ?? bookingService.price_cents)}
-                        buttonLabel={bookingButton.label}
-                        buttonIcon={bookingButton.icon}
-                        busy={bookingBusy || catalogLoading}
-                        onConfirm={() => void confirmBooking()}
-                      >
-                        {repeatPicker}
-                        {shopNote}
-                        {avisosDaReserva}
-                      </BookingReview>
-                    )}
-                  </StepCard>
                 </div>
               )}
             </div>

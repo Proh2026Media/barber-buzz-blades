@@ -302,9 +302,7 @@
       .ajustes-lista,
       .catalog-workspace > .catalog-toolbar,
       .plat-dash-metrics,
-      .sports-groups > section,
-      .customer-reservation-group,
-      .customer-notices > ul
+      .sports-groups > section
     ) {
     --card: #f7f5f0;
     --app-elevated: #f7f5f0;
@@ -334,9 +332,7 @@
       .ajustes-lista,
       .catalog-workspace > .catalog-toolbar,
       .plat-dash-metrics,
-      .sports-groups > section,
-      .customer-reservation-group,
-      .customer-notices > ul
+      .sports-groups > section
     )
     .text-gold {
     color: var(--brand-accent-readable, var(--gold));
@@ -348,9 +344,7 @@
       .ajustes-lista,
       .catalog-workspace > .catalog-toolbar,
       .plat-dash-metrics,
-      .sports-groups > section,
-      .customer-reservation-group,
-      .customer-notices > ul
+      .sports-groups > section
     )
     .text-primary {
     color: var(--brand-primary-readable, var(--primary));

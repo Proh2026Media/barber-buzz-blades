@@ -11,21 +11,7 @@ import { useHoraNaLoja } from "./useHoraNaLoja";
 import { horarioPreferido } from "./horario-preferido";
 
 type Membro = { profissional: string; pessoa: string; foto: string | null; bio: string | null };
-export function EquipeVitrine({
-  data,
-  atual,
-  equipe,
-  fixo,
-  selecionado,
-  sugerido,
-  servico,
-  marcar,
-  horaAtalho,
-  verDias,
-  proximo,
-}: {
-  data: LandingData;
-  atual: boolean;
+type OpcoesEquipe = {
   equipe: Membro[];
   fixo?: string;
   selecionado?: string;
@@ -35,12 +21,14 @@ export function EquipeVitrine({
   horaAtalho?: string;
   verDias: () => void;
   proximo: (hora?: string) => void;
-}) {
-  const { t, intlLocale } = useI18n();
-  const [lista, mudar] = useState(false);
-  const [busca, buscar] = useState("");
-  const grade = useRef<HTMLDivElement>(null);
-  const antes = useRef<Map<Element, DOMRect> | null>(null);
+};
+
+export function EquipeVitrine({
+  data,
+  atual,
+  ...opcoes
+}: OpcoesEquipe & { data: LandingData; atual: boolean }) {
+  const { equipe, fixo, selecionado, servico } = opcoes;
   const agora = useHoraNaLoja(data.shop.timezone);
   const { session } = useAuthSession();
   const demo = useDemo();
@@ -88,7 +76,40 @@ export function EquipeVitrine({
           ),
         ].sort()
       : [];
-  const habitual = ritmo.data;
+
+  return <PainelEquipe {...opcoes} vagas={vagas} habitual={ritmo.data} />;
+}
+
+export function PainelEquipe({
+  equipe,
+  fixo,
+  selecionado,
+  sugerido,
+  servico,
+  marcar,
+  horaAtalho,
+  verDias,
+  proximo,
+  vagas,
+  habitual,
+  favorito,
+  exibirLista,
+  alterarLista,
+  complemento,
+}: OpcoesEquipe & {
+  vagas: string[];
+  habitual?: number | null;
+  favorito?: string | null;
+  exibirLista?: boolean;
+  alterarLista?: (lista: boolean) => void;
+  complemento?: React.ReactNode;
+}) {
+  const { t, intlLocale } = useI18n();
+  const [listaLocal, mudar] = useState(false);
+  const lista = exibirLista ?? listaLocal;
+  const [busca, buscar] = useState("");
+  const grade = useRef<HTMLDivElement>(null);
+  const antes = useRef<Map<Element, DOMRect> | null>(null);
   const distancia = (h: string) =>
     Math.abs(Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) - (habitual ?? 0));
   const preferido =
@@ -140,7 +161,8 @@ export function EquipeVitrine({
         el.getBoundingClientRect(),
       ]),
     );
-    mudar(!lista);
+    if (alterarLista) alterarLista(!lista);
+    else mudar(!lista);
   }
   return (
     <section className="cab" data-visual={lista ? "lista" : "grade"}>
@@ -231,8 +253,12 @@ export function EquipeVitrine({
                   >
                     <span className="nome">
                       {m.pessoa}
-                      {sugerido === m.profissional && (
-                        <small className="block">{t("booking.suggested")}</small>
+                      {favorito === m.profissional ? (
+                        <small className="block">{t("booking.favorite")}</small>
+                      ) : (
+                        sugerido === m.profissional && (
+                          <small className="block">{t("booking.suggested")}</small>
+                        )
                       )}
                     </span>
                     {ativo ? <Check /> : <ChevronRight />}
@@ -255,6 +281,7 @@ export function EquipeVitrine({
           )}
         </section>
       )}
+      {complemento}
     </section>
   );
 }

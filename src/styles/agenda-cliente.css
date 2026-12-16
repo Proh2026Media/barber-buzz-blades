@@ -1,0 +1,205 @@
+/* Mesma base da agenda pública, sem interferir no painel da equipe ou em fidelidade. */
+.arena-workspace.customer-workspace {
+  --background: var(--papel);
+  --foreground: var(--letra);
+  --muted: rgb(var(--neutro));
+  --muted-foreground: var(--aux);
+  --card: var(--painel);
+  --card-foreground: var(--letra);
+  --app-surface: var(--painel);
+  --app-elevated: var(--painel);
+  color: var(--letra);
+  background-color: var(--papel);
+}
+.customer-workspace .agenda-conta {
+  max-inline-size: 68rem;
+  container: area-cliente / inline-size;
+}
+.customer-workspace .va-cliente {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.va-cliente .agenda-publica .painel {
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.va-cliente .agenda-publica .cab {
+  width: min(100%, 36rem);
+  justify-self: center;
+}
+.va-cliente .va-horas {
+  width: min(100%, 36rem);
+  justify-self: center;
+  text-align: center;
+}
+.va-cliente .va-expediente {
+  margin-inline: 0;
+}
+.va-cliente .agenda-publica .va-etapa,
+.va-cliente .revisao-cliente {
+  scroll-margin-block: 1rem;
+  border-radius: var(--panel-radius);
+}
+.va-cliente .revisao-cliente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(14px, 3vw, 22px);
+  background: var(--painel);
+  box-shadow: 0 5px 20px var(--sombra);
+}
+.va-cliente .revisao-cliente .final {
+  padding: 0;
+  box-shadow: none;
+}
+:is(.va-cliente, .ficha-reserva) .agenda-publica .mini {
+  overflow: hidden;
+}
+:is(.va-cliente, .ficha-reserva) .agenda-publica .mini img {
+  width: 100%;
+  height: 100%;
+}
+.va-cliente .agenda-publica .servico .descricao-servico {
+  font-size: 0.8rem;
+  color: inherit;
+  margin-block: 0.25rem;
+  line-height: 1.35;
+}
+.va-cliente .agenda-publica .catalog-view-toggle button {
+  padding: 8px;
+}
+.va-cliente .agenda-publica .horas .hora-espera {
+  padding-inline: 2px;
+  font-size: 0.8rem;
+  flex-direction: column;
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+}
+.va-cliente .agenda-publica .lista[data-grade] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.va-cliente .agenda-publica .lista[data-grade] .servico {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  padding: 12px;
+  gap: 8px;
+}
+.va-cliente .agenda-publica .lista[data-grade] .servico > svg {
+  position: absolute;
+  inset: 12px 10px auto auto;
+}
+
+/* O fundo contínuo e a navegação usam as cores da mesma loja em toda a área do cliente. */
+.arena-workspace.customer-workspace::before,
+.arena-workspace.customer-workspace::after {
+  content: none;
+}
+.customer-workspace .va.ficha-reserva {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.customer-workspace .ficha-reserva[data-riscado] .fichaQuando b {
+  text-decoration: line-through;
+  color: var(--aux);
+}
+.customer-workspace :is(.next-visit-card, .appointment-ticket):not(.ring-2) {
+  border-color: transparent;
+  box-shadow: 0 5px 20px var(--sombra);
+}
+.customer-workspace
+  :is(
+    .next-visit-actions,
+    .customer-reservas [role="group"],
+    .revisao-cliente [role="group"],
+    [aria-labelledby="booking-done-title"]
+  ),
+.customer-workspace > .app-mobile-nav {
+  --primary: var(--brand-accent, var(--action-primary));
+  --primary-foreground: var(--brand-accent-foreground, var(--ink-on-primary));
+}
+.customer-workspace [aria-labelledby="booking-done-title"] .action-confirm {
+  --action-primary: var(--primary);
+  --ink-on-primary: var(--primary-foreground);
+  --action-primary-hover: color-mix(in srgb, var(--primary) 94%, var(--primary-foreground));
+}
+.va-cliente .agenda-publica .servico .arte {
+  align-self: center;
+  width: min(100%, 44px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.va-cliente .agenda-publica .servico .arte svg {
+  display: block;
+}
+.va-cliente .agenda-publica .servico .arte img {
+  width: 100%;
+  height: 100%;
+}
+/* As pílulas de seleção são as da vitrine. A loja com cantos retos conserva a sua escolha. */
+.customer-workspace:not(.brand-corners-square)
+  .va-cliente
+  .agenda-publica
+  :is(.principal, .sec, .escolher, .dia, .hora, .modo, .toda, .calendario button) {
+  border-radius: var(--tag-radius) !important;
+}
+.customer-workspace:not(.brand-corners-square) .va-cliente .agenda-publica .servico {
+  border-radius: 32px !important;
+}
+.brand-corners-square
+  :is(.va-cliente, .ficha-reserva)
+  :is(.retrato, .va-expediente, .va-horas button span, .arte, .mini, .calendario),
+.brand-corners-square .va-cliente .escolher::after {
+  border-radius: 0;
+}
+@container area-cliente (width >= 40rem) {
+  .va-cliente .agenda-publica .painel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    align-items: start;
+  }
+  .va-cliente .agenda-publica .cab:has(.media, .numerosa) {
+    width: 100%;
+  }
+  .va-cliente .agenda-publica [data-visual="lista"] .galeria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container area-cliente (width >= 62rem) {
+  .va-cliente .agenda-publica .painel:has(.equipe) {
+    grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.04fr) minmax(0, 1.08fr);
+  }
+  .va-cliente .agenda-publica .cab:has(.equipe) {
+    grid-column: auto;
+  }
+  .va-cliente .agenda-publica [data-visual="lista"] .galeria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .va-cliente .agenda-publica .dupla #proximo {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 767px) {
+  .customer-workspace.arena-workspace[data-conteudo-sob-menu] > header::before {
+    background: linear-gradient(
+      to bottom,
+      var(--papel) 10%,
+      color-mix(in srgb, var(--papel) 96%, transparent) 78%,
+      transparent
+    );
+  }
+  .customer-workspace.arena-workspace.brand-chrome-floating[data-conteudo-sob-menu]
+    > header::before {
+    background: color-mix(in srgb, var(--painel) 96%, transparent);
+  }
+  .customer-workspace .va-cliente .va-etapa,
+  .customer-workspace .va-cliente .va-horas button {
+    scroll-margin-block: 0 calc(var(--app-nav-height, 70px) + 1rem);
+  }
+}

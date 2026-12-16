@@ -2,7 +2,6 @@ import {
   CalendarClock,
   CalendarPlus,
   ChevronRight,
-  Clock3,
   Repeat2,
   RotateCcw,
   type LucideIcon,
@@ -12,26 +11,15 @@ import {
   EmptyState,
   IconTile,
   LoadingState,
-  PersonAvatar,
   StatusBadge,
-  Tag,
   type AppointmentStatus,
 } from "@/components/visual";
-import { ServiceIcon } from "@/components/ui/service-icon";
-import { formatShopDate } from "@/lib/shop/appointments";
+import { FichaReserva, type TicketData } from "./booking/ticket";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { daysFromToday, relativeDayLabel, shortWhen, timeUntil } from "./when";
+import { shortWhen } from "./when";
 
-export type NextVisit = {
-  startsAt: string;
-  status: AppointmentStatus;
-  serviceName: string;
-  serviceIcon?: string | null;
-  staffName: string;
-  staffId?: string | null;
-  staffPhoto?: string | null;
-};
+export type NextVisit = TicketData & { status: AppointmentStatus };
 
 /** Rótulo do estado na visão do cliente ("Aguardando a barbearia" em vez de "Em revisão"). */
 const CUSTOMER_STATUS_LABEL: Partial<Record<AppointmentStatus, MessageKey>> = {
@@ -40,8 +28,7 @@ const CUSTOMER_STATUS_LABEL: Partial<Record<AppointmentStatus, MessageKey>> = {
 };
 
 /**
- * "Seu próximo horário": quando (Hoje/Amanhã + hora grande + "em 1 hora"), o quê (serviço com
- * ícone), com quem (foto do profissional) e a situação em selo. Ações explícitas no rodapé.
+ * "Seu próximo horário" usa a mesma ficha da reserva, com as ações no rodapé.
  * Sem horário, vira o convite para agendar; carregando, mostra o esqueleto do cartão.
  */
 export function NextVisitCard({
@@ -157,77 +144,9 @@ export function NextVisitCard({
       />
     );
   } else {
-    const start = new Date(visit.startsAt);
-    const days = daysFromToday(start, now, timeZone);
-    const soon = days <= 1;
-    const until = timeUntil(start, now, timeZone, intlLocale);
-    const fullDate = formatShopDate(
-      start,
-      timeZone,
-      { weekday: "long", day: "numeric", month: "long" },
-      intlLocale,
-    );
     body = (
       <div className="next-visit-body @container space-y-4">
-        <div className="flex items-center gap-4">
-          {/* Bloco de data: rótulo relativo em cima (HOJE, AMANHÃ, QUA), dia e mês. */}
-          <div
-            className={cn(
-              "w-[4.75rem] shrink-0 overflow-hidden rounded-2xl border text-center",
-              soon ? "border-foreground" : "border-border",
-            )}
-            aria-hidden
-          >
-            <span
-              className={cn(
-                "block px-1 py-1 text-[11px] font-bold uppercase tracking-wide",
-                soon ? "bg-foreground text-background" : "bg-muted",
-              )}
-            >
-              {relativeDayLabel(start, now, timeZone, intlLocale)}
-            </span>
-            <span className="block pt-1.5 text-3xl font-bold leading-none tabular-nums">
-              {formatShopDate(start, timeZone, { day: "2-digit" }, intlLocale)}
-            </span>
-            <span className="block pb-1.5 pt-0.5 text-[11px] font-semibold uppercase text-muted-foreground">
-              {formatShopDate(start, timeZone, { month: "short" }, intlLocale).replace(".", "")}
-            </span>
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="sr-only">{fullDate}</p>
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-3xl font-bold leading-none tabular-nums tracking-tight">
-                {formatShopDate(
-                  start,
-                  timeZone,
-                  { hour: "2-digit", minute: "2-digit" },
-                  intlLocale,
-                )}
-              </span>
-              {until && <Tag icon={Clock3}>{until}</Tag>}
-            </p>
-            <p className="flex items-center gap-2 text-sm font-bold">
-              <span className="grid size-6 shrink-0 place-items-center text-gold">
-                <ServiceIcon
-                  icon={visit.serviceIcon}
-                  className="size-4"
-                  imageClassName="size-6 rounded-md"
-                />
-              </span>
-              <span className="min-w-0 truncate">{visit.serviceName}</span>
-            </p>
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <PersonAvatar
-                profissional
-                name={visit.staffName}
-                src={visit.staffPhoto}
-                seed={visit.staffId ?? undefined}
-                size="xs"
-              />
-              <span className="min-w-0 truncate">{visit.staffName}</span>
-            </p>
-          </div>
-        </div>
+        <FichaReserva data={visit} now={now} timeZone={timeZone} />
         {/* Lado a lado só quando o cartão comporta os dois rótulos (no computador de 1024 px ele
             é estreito e "Ver detalhes" quebrava em duas linhas). */}
         <div className="next-visit-actions grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2">

@@ -355,22 +355,6 @@ button.booking-step-trigger:not(:disabled):hover {
     box-shadow: none;
     padding-inline: 0;
   }
-  .customer-reservation-group {
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--panel-radius);
-    background: var(--app-elevated);
-  }
-  .customer-reservation-list.app-card-grid {
-    gap: 0;
-  }
-  .customer-reservation-list .appointment-ticket {
-    border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0 !important;
-    box-shadow: none;
-    padding-inline: 0;
-  }
   .customer-points-split.app-split {
     grid-template-columns: 22rem minmax(0, 1fr);
   }
