@@ -1,3 +1,4 @@
+import { CalendarioVitrine } from "./CalendarioVitrine";
 import { ilustracaoDoServico } from "@/lib/shop/modelos-servico";
 import { ServiceIcon } from "@/components/ui/service-icon";
 import { StaffPhoto } from "@/components/ui/staff-photo";
@@ -6,7 +7,7 @@ import type { LandingData } from "@/features/marketing/shop-landing";
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -232,7 +233,7 @@ function AgendaDaLoja({
 }) {
   const { t, intlLocale } = useI18n();
   const navigate = useNavigate();
-  const calendario = useRef<HTMLDialogElement>(null);
+
   const expandida = useDevice() !== "celular";
   const { marca, fuso } = catalogo;
   const direto = turno || escolhaEditavel ? undefined : barber;
@@ -757,43 +758,8 @@ function AgendaDaLoja({
             ))}
           </div>
           <div className="par">
-            <button
-              type="button"
-              className="sec"
-              aria-haspopup="dialog"
-              disabled={!dias.length}
-              onClick={() => calendario.current?.showModal()}
-            >
-              <Calendar />
-              {t("agenda.datas")}
-            </button>
+            <CalendarioVitrine dia={dia} dias={dias} mudarDia={mudarDia} />
             <div>
-              <dialog
-                ref={calendario}
-                className="calendario"
-                aria-label={t("booking.pickCalendar")}
-              >
-                <div className="datas">
-                  {dias.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      className="dia"
-                      aria-label={dataLocal(d, { dateStyle: "full" })}
-                      aria-pressed={dia === d}
-                      onClick={(e) => {
-                        e.currentTarget.closest("dialog")?.close();
-                        mudarDia(d);
-                      }}
-                    >
-                      {dataLocal(d, { day: "2-digit", month: "short" })}
-                    </button>
-                  ))}
-                </div>
-                <form method="dialog">
-                  <button>{t("common.close")}</button>
-                </form>
-              </dialog>
               <button type="button" className="sec w-full" onClick={limpar}>
                 <RotateCcw />
                 {t("agenda.limpar")}

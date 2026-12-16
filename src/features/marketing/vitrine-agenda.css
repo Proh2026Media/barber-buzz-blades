@@ -164,8 +164,49 @@
   overflow: hidden;
 }
 .va-horas h2 {
-  margin-bottom: 8px;
-  font-weight: 650;
+  margin: 0;
+  font: 700 1.23rem/1.22 var(--font-heading, sans-serif);
+  letter-spacing: -0.025em;
+}
+.va-expediente {
+  margin: 10px 14px 0;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  font-size: 0.91rem;
+  text-align: left;
+  background: var(--painel);
+  color: var(--letra);
+  border-radius: 22px;
+  box-shadow: 0 5px 20px var(--sombra);
+}
+.va-expediente div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.va-expediente b {
+  font-size: 0.88rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+.va-expediente small {
+  font-size: 0.83rem;
+  line-height: 1.36;
+  color: var(--aux);
+}
+@media (min-width: 1000px) {
+  .va-expediente {
+    margin: 12px 0 0;
+  }
+}
+@container (width < 18rem) {
+  .va-expediente h2 {
+    font-size: 1rem;
+    line-height: 1.28;
+    text-wrap: balance;
+  }
 }
 .va-conteudo {
   min-width: 0;
