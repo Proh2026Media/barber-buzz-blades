@@ -1,4 +1,3 @@
-import { fotoDaAgenda } from "@/features/marketing/identidade-agenda";
 import { ilustracaoDoServico } from "@/lib/shop/modelos-servico";
 import { ServiceIcon } from "@/components/ui/service-icon";
 import { StaffPhoto } from "@/components/ui/staff-photo";
@@ -607,7 +606,15 @@ function AgendaDaLoja({
     />
   );
 
-  if (vitrine && opcoes.length) {
+  if (vitrine && !opcoes.length)
+    return (
+      <div className="painel">
+        <p className="folha" role="status">
+          {t(direto ? "cust.staffLinkUnavailable" : "booking.noServices")}
+        </p>
+      </div>
+    );
+  if (vitrine) {
     const dataLocal = (d: string, op: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(intlLocale, { ...op, timeZone: "UTC" }).format(
         new Date(d + "T12:00:00Z"),
@@ -860,10 +867,7 @@ function AgendaDaLoja({
             <div className="ficha">
               <div className="fichaTopo">
                 <span className="mini">
-                  <StaffPhoto
-                    src={fotoDaAgenda(vitrine.shop.slug, escolha.foto)}
-                    fallback={<Scissors />}
-                  />
+                  <StaffPhoto src={escolha.foto} fallback={<Scissors />} />
                 </span>
                 <div className="fichaNome">
                   <strong>{servico.name}</strong>

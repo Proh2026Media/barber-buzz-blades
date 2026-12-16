@@ -422,7 +422,7 @@ export function ShopLandingView({
   return (
     <div
       className={cn(
-        agendaNaVitrine && showStaff && showServices
+        agendaNaVitrine
           ? "vitrine-livre"
           : "shop-landing public-page bg-background text-foreground",
         !preview && "brand-page min-h-dvh",
@@ -450,7 +450,7 @@ export function ShopLandingView({
           estilo={shop.header_font_style}
         />
       )}
-      {agendaNaVitrine && hostDaLoja && showStaff && showServices ? (
+      {agendaNaVitrine && hostDaLoja ? (
         <VitrineAgenda
           key={data.shop.id}
           data={data}

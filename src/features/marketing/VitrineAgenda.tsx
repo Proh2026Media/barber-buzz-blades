@@ -1,4 +1,4 @@
-import { fotoDaAgenda, assinaturaDaAgenda } from "./identidade-agenda";
+import { assinaturaDaAgenda } from "./identidade-agenda";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Instagram, MapPin, MessageCircle, RefreshCw } from "lucide-react";
@@ -153,7 +153,7 @@ export function VitrineAgenda({
   const hora = useHoraNaLoja(shop.timezone);
   const indicador = useAtualizar();
   const social = useRef<HTMLDialogElement>(null);
-  const foto = fotoDaAgenda(shop.slug, pessoa?.capa || pessoa?.foto || shop.hero_image_url);
+  const foto = pessoa?.capa || pessoa?.foto || shop.hero_image_url;
   const [pronta, mostrar] = useState<string | null>(null);
   const [falhou, falhar] = useState<string | null>(null);
   const nome = shop.display_name || shop.name;
@@ -161,6 +161,7 @@ export function VitrineAgenda({
   const mapa = landing.enabled ? mapsUrl(landing.address) : null;
   const contato = landing.enabled ? whatsappUrl(landing.whatsapp) : null;
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
+  const [logoIndisponivel, marcarFalha] = useState<string | null>(null);
   const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome);
   const assinatura = (
     <>
@@ -170,8 +171,16 @@ export function VitrineAgenda({
           backgroundColor: marcaTexto ? undefined : (shop.logo_background_color ?? undefined),
         }}
       >
-        {shop.logo_url ? (
-          <img src={enderecoPublicoDaLogo(shop.logo_url)} alt="" />
+        {shop.logo_url && shop.logo_url !== logoIndisponivel ? (
+          <img
+            src={
+              marcaTexto
+                ? "/images/agenda-externa/simbolo.svg"
+                : enderecoPublicoDaLogo(shop.logo_url)
+            }
+            onError={() => marcarFalha(shop.logo_url)}
+            alt=""
+          />
         ) : (
           <SeloBarbearia lojaId={shop.id} tema={shop} nome={nome} tamanho={44} />
         )}
@@ -235,15 +244,21 @@ export function VitrineAgenda({
           )}
         </header>
         <main className="va-conteudo">
-          <AgendamentoNaPagina
-            host={host}
-            loja={shop.slug}
-            lojaId={shop.id}
-            equipe={!pessoa}
-            barber={pessoa?.slug}
-            vitrine={data}
-            atual={atual}
-          />
+          {landing.enabled && (pessoa || (landing.show_staff && landing.show_services)) ? (
+            <AgendamentoNaPagina
+              host={host}
+              loja={shop.slug}
+              lojaId={shop.id}
+              equipe={!pessoa}
+              barber={pessoa?.slug}
+              vitrine={data}
+              atual={atual}
+            />
+          ) : (
+            <a className="action-button action-confirm" href="/app?tab=agendar">
+              {t("booking.title")}
+            </a>
+          )}
           {landing.enabled && landing.about && !pessoa && (
             <section>
               <h2 className="font-bold">{t("shopLanding.about")}</h2>

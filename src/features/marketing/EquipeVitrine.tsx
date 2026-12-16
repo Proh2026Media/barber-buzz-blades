@@ -1,4 +1,3 @@
-import { fotoDaAgenda } from "./identidade-agenda";
 import { useDemo } from "@/features/demo/context";
 import { useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -220,7 +219,7 @@ export function EquipeVitrine({
                 <div className="profissional" key={m.profissional}>
                   <div className="retrato" aria-hidden>
                     <StaffPhoto
-                      src={fotoDaAgenda(shop.slug, m.foto)}
+                      src={m.foto}
                       fallback={<span className="monograma">{m.pessoa.slice(0, 1)}</span>}
                     />
                   </div>
