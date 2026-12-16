@@ -1,6 +1,9 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const enUS: Record<MessageKey, string> = {
+  "agenda.seguir": "Follow on Instagram",
+  "agenda.habitual": "Your usual time",
+  "agenda.todos": "See all schedules",
   "midia.secao": "Appearance by section",
   "midia.geral": "Service default",
   "midia.loja": "Shop page",

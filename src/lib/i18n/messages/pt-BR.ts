@@ -1,5 +1,8 @@
 /** Dicionário principal (fonte). Toda chave nova nasce aqui, em pt-BR. */
 export const ptBR = {
+  "agenda.seguir": "Siga no Instagram",
+  "agenda.habitual": "Seu horário habitual",
+  "agenda.todos": "Ver horários de todos",
   "midia.secao": "Aparência por seção",
   "midia.geral": "Padrão do serviço",
   "midia.loja": "Página da barbearia",

@@ -1,3 +1,4 @@
+import { VitrineAgenda } from "./VitrineAgenda";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useServicosDaEquipe, type LayoutDaEquipe } from "./useServicosDaEquipe";
 import { DEVICE_MIN } from "@/lib/device";
@@ -447,6 +448,7 @@ export function ShopLandingView({
           estilo={shop.header_font_style}
         />
       )}
+      {agendaNaVitrine && hostDaLoja && showStaff && showServices ? <VitrineAgenda key={data.shop.id} data={data} host={hostDaLoja} topBar={topBar} atual={!freshness?.failed}/> : <>
       <CabecalhoVitrine
         foto={shop.hero_image_url}
         topBar={topBar}
@@ -813,6 +815,7 @@ export function ShopLandingView({
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 }

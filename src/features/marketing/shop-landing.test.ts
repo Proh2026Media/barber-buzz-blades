@@ -301,3 +301,23 @@ test("a vitrine vincula serviços pelos IDs públicos da própria loja", () => {
     "outra-barba",
   );
 });
+
+import { horarioPreferido } from "./horario-preferido.ts";
+
+test("horário habitual exige três dias distintos anteriores na loja", () => {
+  const visitas = ["2026-12-10T12:00Z", "2026-12-11T12:10Z", "2026-12-11T12:30Z"];
+  const calcular = (dados: string[]) => horarioPreferido(dados, "2026-12-16", "America/Sao_Paulo");
+  assert.equal(calcular([...visitas, "2026-12-16T12:00Z", "inválido"]), null);
+  assert.equal(calcular([...visitas, "2026-12-12T11:55Z"]), 540);
+  assert.equal(calcular([...visitas, "2026-12-12T19:00Z"]), null);
+  assert.equal(
+    calcular([
+      ...visitas,
+      "2026-12-12T11:55Z",
+      "2026-12-13T18:00Z",
+      "2026-12-14T19:00Z",
+      "2026-12-15T20:00Z",
+    ]),
+    null,
+  );
+});

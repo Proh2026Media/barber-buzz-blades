@@ -36,6 +36,24 @@ async function inicio(hash=''){
 }
 function dica(ativo){d.documentElement.toggleAttribute('data-dica',ativo)}
 const troca=n=>{click('exemplos');click('exemplo-'+n)};
+function conferirToques(){
+ const capa=q('.foto');
+ let x=20;
+ function tocar(id){
+  const btn=el(id);
+  btn.scrollIntoView({block:'center',behavior:'instant'});
+  const antes=rect(btn).top;
+  btn.dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1,clientX:x+=25}));
+  const depois=el(id);
+  ck(capa===q('.foto')&&depois&&Math.abs(rect(depois).top-antes)<1.1,'posição ao tocar '+id);
+  ck(mark(id),'seleção por toque '+id)
+ }
+ tocar(grade()[0]);tocar('s-0');tocar(all('.dia')[1].id);tocar(q('.hora').id);
+ ck(!!el('rever'),'revisão após toques');
+ click('rever');
+ ck(el('overlay').open&&cs(el('caption')).outlineStyle==='none'&&cs(el('caption')).boxShadow==='none','título sem contorno');
+ click('fechar');click('reset')
+}
 async function teste(){
  await inicio();
  const tamanhos=[[320,568,16],[320,568,32],[360,740,16],[375,667,16],[390,844,16],[768,1024,16],[1024,768,16],[1280,800,16],[1440,900,16]];
@@ -86,6 +104,8 @@ async function teste(){
     ck(!el('expediente').querySelector('strong')&&!txt('expediente').includes('Equipe')&&el('alternar').previousElementSibling===el('proximo'),'pílula e botão único');
     ck(!q('.escolher[aria-pressed=true]')&&!el('rever'),'não favoreceu');
     const fotos=()=>all('.retrato').map(x=>x.firstElementChild.dataset.foto??x.firstElementChild.src.slice(-80));
+    ck(all('.retrato').every(x=>Math.abs(rect(x).width-rect(x).height)<1),'retratos quadrados na grade');
+    const glifo=q('#alternar svg');
     const retratos=fotos();ck(new Set(retratos).size===total,'retratos');
     if(n===2){
      ck(!d.body.innerText.includes('Externa')&&!el('instagram')&&!el('mapa')&&!q('.legal')&&!d.body.innerText.includes('Tiago'),'isolamento da marca');
@@ -96,6 +116,7 @@ async function teste(){
     dica(true);geometria('aviso');
     ck(Math.abs(pos-rect(el('grade')).top)<1&&rect(el('proximo')).width<antes.width&&cs(q('.indicio')).visibility==='visible'&&el('alternar').innerText.includes('lista'),'aviso e posição');
     click('alternar');
+    ck(q('#alternar svg')===glifo&&glifo.querySelectorAll('rect').length===4,'ícone contínuo');
     ck(el('alternar').dataset.destino==='grade'&&el('alternar').querySelector('rect')&&el('alternar').innerText.includes('grade')&&d.activeElement.id==='alternar','grade no ícone');
     if(n===2){ck(visiveis().join(',')==='demo12'&&el('busca').value==='joao','manteve a busca');click('limpa')}
     ck(igual(ids,grade())&&igual(retratos,fotos())&&all('.profissional').every(o=>rect(o.querySelector('.retrato')).right<rect(o.querySelector('.nome')).left),'foto à esquerda');
@@ -118,7 +139,9 @@ async function teste(){
     click('todos');click('reset')
    }else ck(!el('alternar')&&!q('.equipe')&&q('.solo img')&&txt('expediente').includes('Ezequiel'),'uma pessoa');
    const [dia,min,p,todos]=el('proximo').dataset.slot.split('|'),serv=new Set(todos.split(',').flatMap(v=>v.split('.').slice(2)));
+   const capaAntes=q('.foto'),painelAntes=q('.painel');
    click('proximo');
+   ck(q('.foto')===capaAntes&&q('.painel')===painelAntes,'atalho mantém a capa e o painel');
    ck(mark('d-'+dia)&&mark('h-'+min)&&all('.servico').length===serv.size&&all('.servico').every(x=>serv.has(x.id.slice(2)))&&!el('overlay').open,'horário e serviços');
    click(q('.servico').id);
    if(n){
@@ -129,6 +152,7 @@ async function teste(){
    }
    click('rever');ck(!!el('simular')&&el('overlay').open&&el('overlay').innerText.includes(n===2?'Estúdio Lume':'Externa Barbearia'),'revisão');click('voltar');
    click('reset');ck(igual(ids,grade())&&!el('todos'),'reinício');
+   if(n===1)conferirToques();
    if(l===390){w.dispatchEvent(new Event('offline'));ck(!el('overlay').open&&!!el('tentar')&&!el('proximo'),'sem rede');click('tentar');ck(!!el('proximo')&&igual(ids,grade()),'voltar')}
    resultados();
    await new Promise(r=>setTimeout(r,1))

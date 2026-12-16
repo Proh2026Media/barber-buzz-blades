@@ -20,6 +20,35 @@ function funcionamento(now){
  let d=now.dia;if(!j||now.min>=j[1])do{d=soma(d,1)}while(!jornada(d));
  return {aberto:false,d,m:jornada(d)[0]};
 }
+// Minutos e dias locais da barbearia. Uma visita por data, mesmo com vários serviços.
+function horarioHabitual(cliente,visitas,hoje){
+ if(!cliente?.id||!cliente.identificado)return null;
+ const porDia=new Map();
+ for(const v of visitas){
+  if(v.cliente!==cliente.id||v.loja!==loja.id||v.status!=='completed'||v.dia>=hoje||
+     !Number.isInteger(v.min)||v.min<0||v.min>=1440)continue;
+  porDia.set(v.dia,Math.min(v.min,porDia.get(v.dia)??1440))
+ }
+ const horas=[...porDia.keys()].sort().reverse().slice(0,10).map(d=>porDia.get(d)).sort((a,b)=>a-b);
+ if(horas.length<3)return null;
+ const i=Math.floor(horas.length/2);
+ const centro=horas.length%2?horas[i]:(horas[i-1]+horas[i])/2;
+ const proximas=horas.filter(m=>Math.abs(m-centro)<=30);
+ return proximas.length>=3&&proximas.length>horas.length/2?centro:null
+}
+// A URL escolhe apenas cenários fictícios. Nenhum dado de conta é consultado.
+function exemploDeRitmo(hoje){
+ const caso=new URLSearchParams(location.search).get('exemplo');
+ if(loja.id!=='externa'||!caso)return null;
+ const exemplosRitmo=new Map([['habitual',[960,970,980]],['duas',[960,970]],
+  ['irregular',[540,780,990]],['sem-vaga',[360,370,380]],['anonimo',[960,970,980]],
+  ['outra-loja',[960,970,980]],['cancelado',[960,970,980]],['mesmo-dia',[960,970,980]]]);
+ const minutos=exemplosRitmo.get(caso);
+ if(!minutos)return null;
+ const visitas=minutos.map((min,i)=>({min,dia:soma(hoje,-7*(caso==='mesmo-dia'?1:i+1)),
+  cliente:'demo',loja:caso==='outra-loja'?'lume':'externa',status:caso==='cancelado'&&i===2?'cancelled':'completed'}));
+ return horarioHabitual({id:'demo',identificado:caso!=='anonimo'},visitas,hoje)
+}
 function criarAgenda(now,semVagas=false){
  const ultimo=soma(mes(now.dia,13),-1),dias=new Map();
  // Antes de escolher a hora, o primeiro dia sugerido não limita o catálogo.
@@ -51,9 +80,28 @@ function criarAgenda(now,semVagas=false){
  }
  function vagas(d,p,s){return (dias.get(d)||[]).filter(v=>(!p||v.p===p)&&(!s||v.op.includes(s)))}
  function datas(p,s){return Array.from(dias.keys()).filter(d=>dias.get(d).some(v=>(!p||v.p===p)&&(!s||v.op.includes(s))))}
- function primeira(p,s){for(const d of dias.keys()){const livres=vagas(d,p,s);if(!livres.length)continue;
-   const m=livres[0].m,ofertas=livres.filter(v=>v.m===m);
-   return {p,d,m,ofertas,op:catalogo.filter(item=>ofertas.some(v=>v.op.includes(item)))}}return null}
+ const centro=exemploDeRitmo(now.dia),limite=soma(now.dia,6);
+ function oferta(livres,p,d,m,habitual){
+  const ofertas=livres.filter(v=>v.m===m);
+  return {p,d,m,habitual,ofertas,op:catalogo.filter(item=>ofertas.some(v=>v.op.includes(item)))}
+ }
+ function primeira(p,s){
+  let comum=null;
+  for(const d of dias.keys()){
+   if(comum&&d>limite)break;
+   const livres=vagas(d,p,s);
+   if(!livres.length)continue;
+   comum??=oferta(livres,p,d,livres[0].m,false);
+   if(centro===null||d>limite)break;
+   let melhor=null,distancia=Infinity;
+   for(const {m} of livres){
+    const diferenca=Math.abs(m-centro);
+    if(diferenca<=30&&diferenca<distancia){melhor=m;distancia=diferenca}
+   }
+   if(melhor!==null)return oferta(livres,p,d,melhor,true)
+  }
+  return comum
+ }
  const opcoes=Array.from(porPerfil,([p,itens])=>({p,op:[...itens]}));
  function servicosDisponiveis(p){return p?opcoes.filter(o=>o.p===p):opcoes}
  return {vagas,datas,primeira,ultimo,now,servicosDisponiveis}

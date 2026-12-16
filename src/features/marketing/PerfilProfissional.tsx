@@ -1,3 +1,4 @@
+import { VitrineAgenda } from "./VitrineAgenda";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ListChecks } from "lucide-react";
@@ -137,6 +138,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         peso={loja.peso}
         estilo={loja.estilo}
       />
+      {data && data.landing.enabled ? <VitrineAgenda key={data.shop.id + profissional.slug} data={data} host={host} perfil={perfil}/> : <>
       <CabecalhoVitrine
         foto={capa}
         identidade={
@@ -268,6 +270,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
           </button>
         </footer>
       )}
+      </>}
     </div>
   );
 }

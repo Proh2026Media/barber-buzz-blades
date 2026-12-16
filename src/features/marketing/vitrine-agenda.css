@@ -1,0 +1,436 @@
+.va {
+  max-width: 1360px;
+  margin: auto;
+  padding: 0 env(safe-area-inset-right) max(24px, env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
+  overflow-wrap: anywhere;
+}
+.va-pagina {
+  max-width: 760px;
+  margin: auto;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.va-cabeca {
+  text-align: center;
+  min-width: 0;
+  container-type: inline-size;
+}
+.va-topo {
+  display: grid;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr);
+  clip-path: inset(0);
+}
+.va-recorte,
+.va-controles {
+  grid-area: 1/1;
+}
+.va-recorte {
+  aspect-ratio: 1;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  clip-path: inset(0);
+  max-width: 515px;
+  width: 100%;
+  margin: auto;
+}
+.va-recorte img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.va-recorte::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(
+    to top,
+    var(--background),
+    color-mix(in srgb, var(--background) 90%, transparent) 3.3%,
+    color-mix(in srgb, var(--background) 50%, transparent) 8.25%,
+    color-mix(in srgb, var(--background) 10%, transparent) 13.2%,
+    transparent 16.5%
+  );
+}
+.va-controles {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 10px);
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-self: start;
+  margin: calc(env(safe-area-inset-top) + 10px) 12px 10px;
+}
+.va-controles > div {
+  margin-inline-start: auto;
+}
+.va-controles button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--foreground);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--background) 45%, transparent),
+    transparent
+  );
+}
+.va-controles svg {
+  width: 25px;
+  height: 25px;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--background) 45%, transparent));
+}
+.va-assinatura,
+.va-marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+.va .va-assinatura,
+.va .va-assinatura b,
+.va-equipe strong {
+  font-family: var(--brand-font);
+  font-weight: var(--brand-header-font-weight, 700);
+  font-style: var(--brand-header-font-style, normal);
+  font-synthesis: none;
+}
+.va .va-assinatura {
+  padding: 7px 12px;
+  font-size: clamp(1.25rem, 7.6cqi, 2.35rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.va-marca {
+  font-size: 0.61em;
+  max-width: 52%;
+  padding-right: 0.65em;
+  border-right: 1px solid var(--border);
+}
+.va-logo {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.va-logo img,
+.va-logo svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  max-height: 1.45em;
+}
+.va-lema {
+  font-size: 0.85rem;
+  margin: 4px 12px;
+  color: var(--muted-foreground);
+  white-space: pre-line;
+}
+.va-horas button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.va-horas button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  font-weight: 620;
+  min-height: 28.6px;
+  padding: 4px 11px;
+  font-size: 0.8125rem;
+}
+.va-horas button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.va-horas > div {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.va-horas > div[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.va-horas > div > div {
+  overflow: hidden;
+}
+.va-horas h2 {
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+.va-conteudo {
+  min-width: 0;
+  padding: 0 12px;
+}
+.va-conteudo footer,
+.va-conteudo footer a,
+.va-atalhos,
+.va-atalhos button,
+.va-social[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.va-conteudo footer {
+  margin-top: 20px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+.va-conteudo footer a,
+.va-social button {
+  min-height: 44px;
+}
+.va-social[open] {
+  flex-direction: column;
+  background: var(--card);
+  color: var(--card-foreground);
+  margin: auto;
+  width: min(92%, 380px);
+  border-radius: var(--panel-radius);
+  padding: 24px;
+}
+.va-social::backdrop {
+  background: #0008;
+}
+.va-social a,
+.va-atalhos button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 10px 16px;
+  border-radius: var(--button-radius);
+  min-height: 48px;
+}
+.va-atalhos button:first-child {
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+.va-atalhos button:last-child {
+  align-self: stretch;
+}
+.va-equipe {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  container-type: inline-size;
+}
+.va-equipe button {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.va-equipe img,
+.va-equipe .va-iniciais {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--control-radius);
+  object-fit: cover;
+}
+.va-equipe .va-iniciais {
+  display: grid;
+  place-items: center;
+  background: var(--muted);
+  font-size: 1.6rem;
+}
+.va-equipe strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: var(--muted);
+  border-radius: var(--button-radius);
+  padding: 9px 12px;
+  min-height: 46px;
+}
+.va-equipe [aria-pressed="true"] strong {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.va-equipe[data-lista="true"] {
+  grid-template-columns: 1fr;
+}
+.va-equipe[data-lista="true"] button {
+  flex-direction: row;
+  align-items: center;
+}
+.va-equipe[data-lista="true"] :is(img, .va-iniciais) {
+  width: 52px;
+  height: 52px;
+}
+.va-atualizar {
+  position: fixed;
+  z-index: 60;
+  left: calc(50% - 20px);
+  top: env(safe-area-inset-top);
+  pointer-events: none;
+  padding: 9px;
+  background: var(--card);
+  border-radius: 50%;
+  opacity: 0;
+}
+.va .booking-section {
+  box-shadow: none;
+}
+.va .va-etapa {
+  scroll-margin-block: 20px;
+}
+.va-icone rect {
+  width: 7px;
+  height: 7px;
+  x: 3px;
+  y: 3px;
+  rx: 1.4px;
+}
+.va-icone rect:nth-child(even) {
+  x: 14px;
+}
+.va-icone rect:nth-child(n + 3) {
+  y: 14px;
+}
+.va-icone[data-lista="false"] rect {
+  x: 2.5px;
+  y: 5px;
+  width: 1px;
+  height: 1px;
+}
+.va-icone[data-lista="false"] rect:nth-child(even) {
+  x: 8px;
+  width: 13px;
+  height: 0.3px;
+}
+.va-icone[data-lista="false"] rect:nth-child(n + 3) {
+  y: 18px;
+}
+.va-icone[data-lista="true"] path {
+  opacity: 0;
+}
+@media (min-width: 740px) {
+  .va-equipe[data-muitos="true"][data-lista="false"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .va-pagina {
+    max-width: none;
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+    padding: 22px;
+  }
+  .va-cabeca {
+    position: sticky;
+    top: 16px;
+  }
+  .va-cabeca:has([aria-expanded="true"]) {
+    position: static;
+  }
+  .va-conteudo {
+    padding: 0;
+  }
+}
+@keyframes va-entrada {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes va-foto {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@keyframes va-camada {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes va-borda {
+  0%,
+  100% {
+    outline: 2px solid transparent;
+  }
+  45% {
+    outline: 2px solid var(--ring);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .va-recorte[data-pronta="false"] {
+    opacity: 0;
+  }
+  .va-recorte[data-pronta="true"] {
+    animation: va-camada 0.6s ease-in-out 0.24s backwards;
+  }
+  .va-recorte[data-pronta="true"] img {
+    animation: va-foto 1.05s cubic-bezier(0.32, 0, 0.22, 1) 0.34s backwards;
+  }
+  .va-controles button,
+  .va-assinatura,
+  .va-lema,
+  .va-horas,
+  .va-conteudo {
+    animation: va-entrada 0.68s cubic-bezier(0.32, 0, 0.22, 1) 0.42s backwards;
+  }
+  .va-assinatura {
+    animation-delay: 0.51s;
+  }
+  .va-lema {
+    animation-delay: 0.6s;
+  }
+  .va-horas {
+    animation-delay: 0.67s;
+  }
+  .va-conteudo {
+    animation-delay: 0.72s;
+  }
+  .va :focus-within:is(.va-controles button, .va-assinatura, .va-horas, .va-conteudo) {
+    animation: none;
+  }
+  .va-horas > div,
+  .va-horas svg {
+    transition:
+      grid-template-rows 0.32s,
+      opacity 0.3s,
+      transform 0.28s;
+  }
+  .va-icone rect,
+  .va-icone path {
+    transition: all 0.36s cubic-bezier(0.22, 0.72, 0.22, 1);
+  }
+  .va-etapa[data-realce] {
+    animation: va-borda 0.95s ease;
+  }
+}
+.va-atalhos:empty {
+  display: none;
+}
+.va-atalhos button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}

@@ -2,6 +2,7 @@
 import argparse
 import base64
 import hashlib
+from ipaddress import IPv4Address
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,7 +13,7 @@ FONTE = RAIZ / "fonte"
 MIDIA = RAIZ / "midia"
 FONTES = RAIZ / "fontes"
 TESTES = {"rolagem.html", "margens.html", "matriz.html", "referencia.css"}
-BASE = "dde6fc2c9e6ce88a0944fd30a36d1e2798818b4c0aa6453947eb59934b146efe"
+BASE = "ee9a649682611d719aafc4147f833a3cbdac73d768783a794db4b171ac5538b5"
 
 
 def embutir(arquivo):
@@ -76,17 +77,21 @@ class Previa(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--conferir", action="store_true", help="comparar com a prévia original e sair")
+    parser.add_argument("--conferir", action="store_true", help="comparar com a prévia aprovada e sair")
     parser.add_argument("--porta", type=int, default=8787)
+    parser.add_argument("--endereco", type=IPv4Address, default="127.0.0.1",
+                        help="IPv4 da interface local que receberá as conexões")
     args = parser.parse_args()
+    if not args.endereco.is_private or args.endereco.is_unspecified:
+        parser.error("Use o endereço privado da interface local.")
     if args.conferir:
         atual = hashlib.sha256(montar()).hexdigest()
         print(atual)
         if atual != BASE:
-            raise SystemExit("A prévia difere da referência anterior aos ajustes de iPhone.")
+            raise SystemExit("A prévia difere da referência aprovada da agenda.")
     else:
-        with ThreadingHTTPServer(("127.0.0.1", args.porta), Previa) as servidor:
-            print(f"Prévia em http://127.0.0.1:{servidor.server_port}/  (Ctrl+C para sair)", flush=True)
+        with ThreadingHTTPServer((str(args.endereco), args.porta), Previa) as servidor:
+            print(f"Prévia em http://{args.endereco}:{servidor.server_port}/  (Ctrl+C para sair)", flush=True)
             try:
                 servidor.serve_forever()
             except KeyboardInterrupt:

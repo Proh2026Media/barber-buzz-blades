@@ -5,7 +5,7 @@ import { Abertura } from "@/components/Abertura";
 import { EmptyState } from "@/components/visual";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { useI18n } from "@/lib/i18n";
-import { resolveShopFromCurrentHost } from "@/lib/shop/host";
+import { isPlatformApexHost, resolveShopFromCurrentHost } from "@/lib/shop/host";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidBookingSlug } from "@/lib/shop/slugify";
 
@@ -33,6 +33,9 @@ export const Route = createFileRoute("/$barberSlug")({
   ssr: false,
   beforeLoad: async ({ params }) => {
     const raw = (params.barberSlug || "").trim().toLowerCase();
+    if (raw === "marca" && isPlatformApexHost()) {
+      throw redirect({ to: "/kit-da-marca", replace: true });
+    }
     if (!raw || RESERVED.has(raw) || raw.includes(".") || !isValidBookingSlug(raw)) {
       throw notFound();
     }

@@ -11,6 +11,7 @@ const exemplosServico=[
 const primeira=[[500,530],[550,590],[620,700],[760,790],[850,890],[960,1040],[1160,1200]];
 const segunda=[[480,520],[540,570],[600,670],[720,770],[840,860],[890,930],[960,1020],[1120,1200]];
 const externa={
+ custom_font_name:'BenguiatProITC',header_font_weight:500,header_font_style:'normal',
  id:'externa',nome:'Externa Barbearia',fuso:'America/Sao_Paulo',moeda:'BRL',expediente:semanaExterna,
  lema:['Precisão no corte, liberdade no estilo','Precision in every cut, freedom in your style','Precisión en el corte, libertad en el estilo'],
  cidade:'São Paulo',endereco:'R. Waldemar César da Silveira, 293<br>Jardim Cura D’ars, Campinas, SP<br>13045-541',social:'@externabarbearia',

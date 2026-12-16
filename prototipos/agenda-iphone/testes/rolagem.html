@@ -42,23 +42,29 @@ async function rodar(){
     stats.margens++
    }
    ck(!cs(r).getPropertyValue('--twsa-inset-top')&&!d.querySelector('link[rel=stylesheet]'),'isolamento');
-   const foto=sel('.foto'),curva=sel('.curva'),barra=sel('.barra'),logo=sel('h1'),imagem=sel('.imagem'),y0=box(foto).top;
-   const tam=box(foto).height,raio=parseFloat(cs(imagem).borderTopLeftRadius),inset=t-Math.min(20,t*.4);
-   ck(raio>=25&&cs(imagem).borderTopRightRadius===cs(imagem).borderTopLeftRadius&&Math.abs(raio-box(curva).height)<.1,'raio');
-   ck(cs(curva).position==='sticky'&&cs(curva).pointerEvents==='none'&&cs(curva).backgroundImage.split('radial-gradient').length===3,'duas curvas');
+   const foto=sel('.foto'),barra=sel('.barra'),logo=sel('h1'),imagem=sel('.imagem'),y0=box(foto).top;
+   const tam=box(foto).height;
+   for(const botao of barra.querySelectorAll('button')){
+    ck(cs(botao.querySelector('svg')).stroke==='rgb(255, 255, 255)','traço do ícone '+botao.id);
+    const sombra=w.getComputedStyle(botao,'::before').backgroundImage;
+    ck(sombra.includes('radial-gradient')&&sombra.includes('rgba(10, 10, 9, 0.39)'),'sombra neutra '+botao.id)
+   }
+   ck([foto,imagem].every(e=>cs(e).borderTopRightRadius==='0px'&&cs(e).borderTopLeftRadius==='0px'),'topo reto');
+   if(l<620&&!sel('.ensaio'))ck(Math.abs(y0)<1,'capa até a borda superior');
+   if(imagem.querySelector('img'))ck(Math.abs(box(imagem).height-box(imagem).width)<1&&cs(imagem.querySelector('img')).objectFit==='contain','fachada inteira');
    ck(box(barra).top>=t+9&&box(barra).bottom+6<=box(logo).top,'posição de partida');
    if(sel('.ensaio'))ck(box(sel('.ensaio')).bottom<=y0,'aviso visível');
    for(const y of [0,2,12,35,71,104,135,Math.round(tam*.7),Math.round(tam*.91),Math.ceil(y0+tam+80),105,32,0]){
     w.scrollTo(0,y);
     atualizar();
-    const vf=box(foto),vc=box(curva),vb=box(barra),vl=box(logo);
-    const esperado=Math.min(vf.bottom-vc.height,Math.max(inset,vf.top)),dif=Math.abs(vc.top-esperado);
+    const vf=box(foto),vc=box(imagem),vb=box(barra),vl=box(logo);
+    const esperado=vf.top,dif=Math.abs(vc.top-esperado);
     stats.posicoes++;stats.maxDesvio=Math.max(stats.maxDesvio,dif);
     ck(dif<1.1&&Math.abs(vc.left-vf.left)<.51&&Math.abs(vc.right-vf.right)<.51,'posição '+y+' '+[vc.top,esperado]);
     ck(vb.bottom+5.8<=vl.top,'barra e nome '+y+' '+[vb.bottom,vl.top]);
     ck(r.scrollWidth<=r.clientWidth&&vf.left>=c-.51&&vf.right<=l-a+.51,'largura '+y);
     // O documento pode acabar antes da coordenada pedida. Medir a posição realmente alcançada.
-    ck(vc.bottom<=vf.bottom+.51&&vc.top>=vf.top-.51,'curva restrita à foto');
+    ck(vc.bottom<=vf.bottom+.51&&vc.top>=vf.top-.51,'imagem dentro da capa');
     if(vf.bottom<=0){stats.foraDaTela++;ck(vc.bottom<=0,'sem cobertura depois da foto')}
     // Enquanto há espaço, manter os 10px extras. Na saída, os ícones acompanham a foto.
     const limite=vf.bottom-parseFloat(cs(barra).marginBottom)-vb.height;
