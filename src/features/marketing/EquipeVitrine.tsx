@@ -1,3 +1,4 @@
+import { fotoDaAgenda } from "./identidade-agenda";
 import { useDemo } from "@/features/demo/context";
 import { useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ export function EquipeVitrine({
   servico,
   marcar,
   horaAtalho,
+  verDias,
   proximo,
 }: {
   data: LandingData;
@@ -32,6 +34,7 @@ export function EquipeVitrine({
   servico?: string;
   marcar: (slug: string) => void;
   horaAtalho?: string;
+  verDias: () => void;
   proximo: (hora?: string) => void;
 }) {
   const { t, intlLocale } = useI18n();
@@ -133,7 +136,7 @@ export function EquipeVitrine({
   }, [lista]);
   function alternar() {
     antes.current = new Map(
-      Array.from(grade.current?.querySelectorAll("button > *") ?? [], (el) => [
+      Array.from(grade.current?.querySelectorAll(".retrato, .escolher") ?? [], (el) => [
         el,
         el.getBoundingClientRect(),
       ]),
@@ -141,23 +144,33 @@ export function EquipeVitrine({
     mudar(!lista);
   }
   return (
-    <>
-      <div className="va-atalhos">
+    <section className="cab" data-visual={lista ? "lista" : "grade"}>
+      <div className="dupla">
+        {!vaga && (
+          <button type="button" id="proximo" className="principal" onClick={verDias}>
+            <strong>{t(servico ? "booking.step.when" : "shopLanding.otherDays")}</strong>
+          </button>
+        )}
         {vaga && (
           <button
             type="button"
+            id="proximo"
+            className="principal"
             aria-pressed={horaAtalho === vaga}
             onClick={() => proximo(horaAtalho === vaga ? undefined : vaga)}
           >
-            <strong>{t(preferido ? "agenda.habitual" : "shopLanding.nextFree")}</strong>
-            <span>
-              {t("shopLanding.today")} · {formatClock(vaga, intlLocale)}
+            <span className="inteiro">
+              <strong>{t(preferido ? "agenda.habitual" : "shopLanding.nextFree")}</strong>
+              <span>
+                {t("shopLanding.today")} · {formatClock(vaga, intlLocale)}
+              </span>
             </span>
           </button>
         )}
         {!fixo && equipe.length > 1 && (
           <button
             type="button"
+            className="modo"
             onClick={alternar}
             aria-label={t(lista ? "brand.catalog.grid" : "brand.catalog.list")}
           >
@@ -183,7 +196,13 @@ export function EquipeVitrine({
         )}
       </div>
       {!fixo && (
-        <section className="va-etapa space-y-3" id="va-equipe" aria-label={t("booking.staff")}>
+        <section
+          className={
+            "equipe folha va-etapa " + (muitos ? "numerosa" : equipe.length > 2 ? "media" : "")
+          }
+          id="va-equipe"
+          aria-label={t("booking.staff")}
+        >
           {muitos && (
             <input
               type="search"
@@ -194,37 +213,39 @@ export function EquipeVitrine({
               placeholder={t("shop.staff.search")}
             />
           )}
-          <div ref={grade} className="va-equipe" data-lista={lista} data-muitos={equipe.length > 2}>
+          <div ref={grade} className="galeria">
             {visiveis.map((m) => {
               const ativo = selecionado === m.profissional;
               return (
-                <button
-                  type="button"
-                  key={m.profissional}
-                  aria-pressed={ativo}
-                  onClick={() => marcar(m.profissional)}
-                >
-                  <StaffPhoto
-                    src={m.foto}
-                    fallback={
-                      <span aria-hidden className="va-iniciais">
-                        {m.pessoa.slice(0, 1)}
-                      </span>
-                    }
-                  />
-                  <strong>
-                    {m.pessoa}
-                    {sugerido === m.profissional && <small>{t("booking.suggested")}</small>}
-                    {ativo ? <Check size={17} /> : <ChevronRight size={17} />}
-                  </strong>
-                </button>
+                <div className="profissional" key={m.profissional}>
+                  <div className="retrato" aria-hidden>
+                    <StaffPhoto
+                      src={fotoDaAgenda(shop.slug, m.foto)}
+                      fallback={<span className="monograma">{m.pessoa.slice(0, 1)}</span>}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="escolher"
+                    aria-pressed={ativo}
+                    onClick={() => marcar(m.profissional)}
+                  >
+                    <span className="nome">
+                      {m.pessoa}
+                      {sugerido === m.profissional && (
+                        <small className="block">{t("booking.suggested")}</small>
+                      )}
+                    </span>
+                    {ativo ? <Check /> : <ChevronRight />}
+                  </button>
+                </div>
               );
             })}
           </div>
           {selecionado && (
             <button
               type="button"
-              className="min-h-11 underline"
+              className="toda equipeCompleta"
               onClick={() => {
                 buscar("");
                 marcar("");
@@ -235,6 +256,6 @@ export function EquipeVitrine({
           )}
         </section>
       )}
-    </>
+    </section>
   );
 }

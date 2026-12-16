@@ -124,7 +124,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   useShopFavicon(loja.logo);
   return (
     <div
-      className={`shop-landing public-page brand-page perfil-publico min-h-dvh bg-background text-foreground ${brandCornerClass(loja.cantos)}`}
+      className={`${data?.landing.enabled ? "vitrine-livre" : "shop-landing public-page perfil-publico bg-background text-foreground"} brand-page min-h-dvh ${brandCornerClass(loja.cantos)}`}
       style={cores as CSSProperties}
       data-tema-loja={cores["--brand-esquema"]}
     >
@@ -138,139 +138,148 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         peso={loja.peso}
         estilo={loja.estilo}
       />
-      {data && data.landing.enabled ? <VitrineAgenda key={data.shop.id + profissional.slug} data={data} host={host} perfil={perfil}/> : <>
-      <CabecalhoVitrine
-        foto={capa}
-        identidade={
-          <MarcaDaVitrine
-            lojaId={loja.id}
-            nome={loja.nome}
-            logo={loja.logo}
-            fundo={loja.fundoLogo}
-            tema={{ primary_color: loja.primaria, accent_color: loja.destaque }}
-            voltar={t("shopLanding.backToShowcase")}
-          />
-        }
-        apresentacao={
-          <div className="perfil-faixa">
-            <PersonAvatar
-              profissional
-              className="perfil-retrato"
-              size="lg"
-              name={profissional.nome}
-              src={profissional.foto !== capa ? profissional.foto : null}
-              seed={profissional.slug}
-            />
-            <div className="min-w-0 space-y-1">
-              <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
-                {profissional.nome}
-              </h1>
-              {profissional.bio && (
-                <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">
-                  {profissional.bio}
-                </p>
-              )}
-            </div>
-          </div>
-        }
-        painel={(hoje) => (
-          <section
-            aria-labelledby="perfil-agenda"
-            className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
-            hidden={agendaAberta && !proximaVaga}
-          >
-            <div className="shop-hero-hoje-corpo">
-              <TituloHojeVitrine
-                id="perfil-agenda"
-                titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
-                hoje={hoje}
+      {data && data.landing.enabled ? (
+        <VitrineAgenda
+          key={data.shop.id + profissional.slug}
+          data={data}
+          host={host}
+          perfil={perfil}
+        />
+      ) : (
+        <>
+          <CabecalhoVitrine
+            foto={capa}
+            identidade={
+              <MarcaDaVitrine
+                lojaId={loja.id}
+                nome={loja.nome}
+                logo={loja.logo}
+                fundo={loja.fundoLogo}
+                tema={{ primary_color: loja.primaria, accent_color: loja.destaque }}
+                voltar={t("shopLanding.backToShowcase")}
               />
-              <div
-                id="perfil-agenda-detalhes"
-                className="shop-hero-hoje-detalhe empty:hidden"
-                inert={!hoje.aberto}
-              >
-                {proximaVaga && (
-                  <p className="text-sm">
-                    {t("shopLanding.nextFree")}{" "}
-                    <strong>{formatClock(proximaVaga, intlLocale)}</strong>
-                  </p>
-                )}
+            }
+            apresentacao={
+              <div className="perfil-faixa">
+                <PersonAvatar
+                  profissional
+                  className="perfil-retrato"
+                  size="lg"
+                  name={profissional.nome}
+                  src={profissional.foto !== capa ? profissional.foto : null}
+                  seed={profissional.slug}
+                />
+                <div className="min-w-0 space-y-1">
+                  <h1 id="nome-profissional" className="brand-header-title shop-hero-title">
+                    {profissional.nome}
+                  </h1>
+                  {profissional.bio && (
+                    <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">
+                      {profissional.bio}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="shop-hero-cta" hidden={agendaAberta}>
+            }
+            painel={(hoje) => (
+              <section
+                aria-labelledby="perfil-agenda"
+                className="public-card shop-today-card rounded-[var(--panel-radius)] border border-border p-4"
+                hidden={agendaAberta && !proximaVaga}
+              >
+                <div className="shop-hero-hoje-corpo">
+                  <TituloHojeVitrine
+                    id="perfil-agenda"
+                    titulo={t(proximaVaga ? "shopLanding.todayCard" : "booking.title")}
+                    hoje={hoje}
+                  />
+                  <div
+                    id="perfil-agenda-detalhes"
+                    className="shop-hero-hoje-detalhe empty:hidden"
+                    inert={!hoje.aberto}
+                  >
+                    {proximaVaga && (
+                      <p className="text-sm">
+                        {t("shopLanding.nextFree")}{" "}
+                        <strong>{formatClock(proximaVaga, intlLocale)}</strong>
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="shop-hero-cta" hidden={agendaAberta}>
+                  <button
+                    ref={cta}
+                    type="button"
+                    className="shop-cta w-full"
+                    onClick={(event) => abrirAgenda(event.currentTarget)}
+                  >
+                    <CalendarDays aria-hidden />
+                    {t("shopLanding.bookCta")}
+                  </button>
+                </div>
+              </section>
+            )}
+          >
+            {(controle) => data && <VitrineContatos data={data} hora={hora} controle={controle} />}
+          </CabecalhoVitrine>
+
+          <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:max-w-6xl lg:pb-12">
+            {servicos.length > 0 && (
+              <section
+                aria-labelledby="servicos-profissional"
+                hidden={agendaAberta}
+                className="space-y-3"
+              >
+                <h2 id="servicos-profissional" className="shop-section-title">
+                  <ListChecks className="size-5 text-[var(--brand-accent-readable)]" aria-hidden />
+                  {t("shopLanding.servicesTitle")}
+                </h2>
+                <ul className="grade-servicos grid gap-2 tablet:grid-cols-2 tablet:gap-3 lg:grid-cols-3">
+                  {servicos.map((servico) => (
+                    <ServiceRow
+                      key={servico.id}
+                      service={{
+                        name: servico.nome,
+                        description: servico.descricao ?? "",
+                        icon: servico.icone ?? null,
+                        duration_minutes: servico.minutos,
+                        price_cents: servico.centavos,
+                      }}
+                      price={moeda.format(servico.centavos / 100)}
+                      onStart={(botao) => abrirAgenda(botao, servico.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {abertura && (
+              <div hidden={!agendaAberta}>
+                <AgendamentoNaPagina
+                  host={host}
+                  loja={loja.slug}
+                  lojaId={loja.id}
+                  barber={profissional.slug}
+                  service={abertura.servico}
+                  revisaoEscolha={abertura.versao}
+                  voltarAVitrine={voltarAosServicos}
+                />
+              </div>
+            )}
+          </main>
+          {!ctaVisivel && !agendaAberta && (
+            <footer className="perfil-rodape">
               <button
-                ref={cta}
                 type="button"
-                className="shop-cta w-full"
                 onClick={(event) => abrirAgenda(event.currentTarget)}
+                className="shop-cta"
               >
                 <CalendarDays aria-hidden />
-                {t("shopLanding.bookCta")}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{t("shopLanding.bookCta")}</span>
               </button>
-            </div>
-          </section>
-        )}
-      >
-        {(controle) => data && <VitrineContatos data={data} hora={hora} controle={controle} />}
-      </CabecalhoVitrine>
-
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 lg:max-w-6xl lg:pb-12">
-        {servicos.length > 0 && (
-          <section
-            aria-labelledby="servicos-profissional"
-            hidden={agendaAberta}
-            className="space-y-3"
-          >
-            <h2 id="servicos-profissional" className="shop-section-title">
-              <ListChecks className="size-5 text-[var(--brand-accent-readable)]" aria-hidden />
-              {t("shopLanding.servicesTitle")}
-            </h2>
-            <ul className="grade-servicos grid gap-2 tablet:grid-cols-2 tablet:gap-3 lg:grid-cols-3">
-              {servicos.map((servico) => (
-                <ServiceRow
-                  key={servico.id}
-                  service={{
-                    name: servico.nome,
-                    description: servico.descricao ?? "",
-                    icon: servico.icone ?? null,
-                    duration_minutes: servico.minutos,
-                    price_cents: servico.centavos,
-                  }}
-                  price={moeda.format(servico.centavos / 100)}
-                  onStart={(botao) => abrirAgenda(botao, servico.id)}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
-        {abertura && (
-          <div hidden={!agendaAberta}>
-            <AgendamentoNaPagina
-              host={host}
-              loja={loja.slug}
-              lojaId={loja.id}
-              barber={profissional.slug}
-              service={abertura.servico}
-              revisaoEscolha={abertura.versao}
-              voltarAVitrine={voltarAosServicos}
-            />
-          </div>
-        )}
-      </main>
-      {!ctaVisivel && !agendaAberta && (
-        <footer className="perfil-rodape">
-          <button
-            type="button"
-            onClick={(event) => abrirAgenda(event.currentTarget)}
-            className="shop-cta"
-          >
-            <CalendarDays aria-hidden />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{t("shopLanding.bookCta")}</span>
-          </button>
-        </footer>
+            </footer>
+          )}
+        </>
       )}
-      </>}
     </div>
   );
 }

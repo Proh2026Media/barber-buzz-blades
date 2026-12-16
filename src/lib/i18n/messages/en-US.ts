@@ -1,6 +1,10 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const enUS: Record<MessageKey, string> = {
+  "agenda.datas": "More dates",
+  "agenda.limpar": "Start over",
+  "agenda.horarios": "Times",
+  "agenda.sem": "No times available",
   "agenda.seguir": "Follow on Instagram",
   "agenda.habitual": "Your usual time",
   "agenda.todos": "See all schedules",

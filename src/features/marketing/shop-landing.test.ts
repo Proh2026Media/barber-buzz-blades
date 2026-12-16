@@ -321,3 +321,14 @@ test("horário habitual exige três dias distintos anteriores na loja", () => {
     null,
   );
 });
+
+import { fotoDaAgenda, assinaturaDaAgenda } from "./identidade-agenda.ts";
+
+test("retratos da agenda respeitam troca de foto e isolamento da Externa", () => {
+  const foto = "/tiago-perfil-694296aaf8725991.webp";
+  assert.equal(fotoDaAgenda("externabarbearia", foto), "/images/agenda-externa/tiago.webp");
+  assert.equal(fotoDaAgenda("outra", foto), foto);
+  assert.equal(fotoDaAgenda("externabarbearia", "/novo.webp"), "/novo.webp");
+  assert.equal(fotoDaAgenda("externabarbearia", null), null);
+  assert.equal(assinaturaDaAgenda("externabarbearia", "/nova-logo.svg", "Externa Barbearia"), null);
+});

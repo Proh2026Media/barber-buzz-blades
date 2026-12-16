@@ -1,5 +1,9 @@
 /** Dicionário principal (fonte). Toda chave nova nasce aqui, em pt-BR. */
 export const ptBR = {
+  "agenda.datas": "Mais datas",
+  "agenda.limpar": "Recomeçar",
+  "agenda.horarios": "Horários",
+  "agenda.sem": "Sem horários",
   "agenda.seguir": "Siga no Instagram",
   "agenda.habitual": "Seu horário habitual",
   "agenda.todos": "Ver horários de todos",

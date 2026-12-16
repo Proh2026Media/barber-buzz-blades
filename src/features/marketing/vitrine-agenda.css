@@ -1,12 +1,12 @@
 .va {
-  max-width: 1360px;
+  max-width: 1400px;
   margin: auto;
   padding: 0 env(safe-area-inset-right) max(24px, env(safe-area-inset-bottom))
     env(safe-area-inset-left);
   overflow-wrap: anywhere;
 }
 .va-pagina {
-  max-width: 760px;
+  max-width: 610px;
   margin: auto;
   display: grid;
   gap: 8px;
@@ -33,7 +33,7 @@
   position: relative;
   isolation: isolate;
   clip-path: inset(0);
-  max-width: 515px;
+  max-width: 100%;
   width: 100%;
   margin: auto;
 }
@@ -41,7 +41,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 39%;
 }
 .va-recorte::after {
   content: "";
@@ -94,7 +94,7 @@
 }
 .va .va-assinatura,
 .va .va-assinatura b,
-.va-equipe strong {
+.va .escolher .nome {
   font-family: var(--brand-font);
   font-weight: var(--brand-header-font-weight, 700);
   font-style: var(--brand-header-font-style, normal);
@@ -173,8 +173,6 @@
 }
 .va-conteudo footer,
 .va-conteudo footer a,
-.va-atalhos,
-.va-atalhos button,
 .va-social[open] {
   display: flex;
   align-items: center;
@@ -202,74 +200,12 @@
 .va-social::backdrop {
   background: #0008;
 }
-.va-social a,
-.va-atalhos button {
+.va-social a {
   background: var(--primary);
   color: var(--primary-foreground);
   padding: 10px 16px;
   border-radius: var(--button-radius);
   min-height: 48px;
-}
-.va-atalhos button:first-child {
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.9rem;
-}
-.va-atalhos button:last-child {
-  align-self: stretch;
-}
-.va-equipe {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  container-type: inline-size;
-}
-.va-equipe button {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.va-equipe img,
-.va-equipe .va-iniciais {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: var(--control-radius);
-  object-fit: cover;
-}
-.va-equipe .va-iniciais {
-  display: grid;
-  place-items: center;
-  background: var(--muted);
-  font-size: 1.6rem;
-}
-.va-equipe strong {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  background: var(--muted);
-  border-radius: var(--button-radius);
-  padding: 9px 12px;
-  min-height: 46px;
-}
-.va-equipe [aria-pressed="true"] strong {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.va-equipe[data-lista="true"] {
-  grid-template-columns: 1fr;
-}
-.va-equipe[data-lista="true"] button {
-  flex-direction: row;
-  align-items: center;
-}
-.va-equipe[data-lista="true"] :is(img, .va-iniciais) {
-  width: 52px;
-  height: 52px;
 }
 .va-atualizar {
   position: fixed;
@@ -318,18 +254,13 @@
 .va-icone[data-lista="true"] path {
   opacity: 0;
 }
-@media (min-width: 740px) {
-  .va-equipe[data-muitos="true"][data-lista="false"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 @media (min-width: 1000px) {
   .va-pagina {
     max-width: none;
     grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
     align-items: start;
     gap: 28px;
-    padding: 22px;
+    padding: clamp(20px, 3vw, 48px) clamp(20px, 3.3vw, 50px);
   }
   .va-cabeca {
     position: sticky;
@@ -427,10 +358,4 @@
   .va-etapa[data-realce] {
     animation: va-borda 0.95s ease;
   }
-}
-.va-atalhos:empty {
-  display: none;
-}
-.va-atalhos button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px currentColor;
 }

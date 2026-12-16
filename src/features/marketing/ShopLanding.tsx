@@ -422,7 +422,9 @@ export function ShopLandingView({
   return (
     <div
       className={cn(
-        "shop-landing public-page bg-background text-foreground",
+        agendaNaVitrine && showStaff && showServices
+          ? "vitrine-livre"
+          : "shop-landing public-page bg-background text-foreground",
         !preview && "brand-page min-h-dvh",
         brandCornerClass(shop.corner_style),
       )}
@@ -448,374 +450,398 @@ export function ShopLandingView({
           estilo={shop.header_font_style}
         />
       )}
-      {agendaNaVitrine && hostDaLoja && showStaff && showServices ? <VitrineAgenda key={data.shop.id} data={data} host={hostDaLoja} topBar={topBar} atual={!freshness?.failed}/> : <>
-      <CabecalhoVitrine
-        foto={shop.hero_image_url}
-        topBar={topBar}
-        amplo={wide}
-        mostrarControles={!preview}
-        identidade={
-          <MarcaDaVitrine
-            lojaId={shop.id}
-            slogan={headline}
-            nome={name}
-            logo={shop.logo_url}
-            fundo={shop.logo_background_color}
-            tema={shop}
-          />
-        }
-        painel={(hoje) => (
-          <TodayCard
-            hoje={hoje}
-            slug={shop.slug}
-            preview={preview}
-            signedIn={signedIn}
-            onStart={agendarAqui}
-            showToday={showToday}
-            escolhaLivre={politica.data?.manual !== false}
-            next={nextSlot}
-            day={today.date || undefined}
-            freeCount={freeStaff.length}
-            dayState={anyOnline ? dayState : null}
-            nextDayLabel={nextDayLabel}
-            ctaRef={ctaRef}
-            agendaAberta={agendaAberta}
-          />
-        )}
-      >
-        {(controle) => (
-          <VitrineContatos data={data} hora={nowHHMM} controle={controle} preview={preview} />
-        )}
-      </CabecalhoVitrine>
+      {agendaNaVitrine && hostDaLoja && showStaff && showServices ? (
+        <VitrineAgenda
+          key={data.shop.id}
+          data={data}
+          host={hostDaLoja}
+          topBar={topBar}
+          atual={!freshness?.failed}
+        />
+      ) : (
+        <>
+          <CabecalhoVitrine
+            foto={shop.hero_image_url}
+            topBar={topBar}
+            amplo={wide}
+            mostrarControles={!preview}
+            identidade={
+              <MarcaDaVitrine
+                lojaId={shop.id}
+                slogan={headline}
+                nome={name}
+                logo={shop.logo_url}
+                fundo={shop.logo_background_color}
+                tema={shop}
+              />
+            }
+            painel={(hoje) => (
+              <TodayCard
+                hoje={hoje}
+                slug={shop.slug}
+                preview={preview}
+                signedIn={signedIn}
+                onStart={agendarAqui}
+                showToday={showToday}
+                escolhaLivre={politica.data?.manual !== false}
+                next={nextSlot}
+                day={today.date || undefined}
+                freeCount={freeStaff.length}
+                dayState={anyOnline ? dayState : null}
+                nextDayLabel={nextDayLabel}
+                ctaRef={ctaRef}
+                agendaAberta={agendaAberta}
+              />
+            )}
+          >
+            {(controle) => (
+              <VitrineContatos data={data} hora={nowHHMM} controle={controle} preview={preview} />
+            )}
+          </CabecalhoVitrine>
 
-      <div
-        className={cn(
-          "shop-public-body mx-auto max-w-3xl px-4 py-8",
-          wide &&
-            "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:items-start lg:pb-12",
-        )}
-      >
-        <main ref={corpoVitrine} className="min-w-0 space-y-8">
-          {showStaff && (
-            <section aria-labelledby="landing-staff" hidden={agendaAberta} className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="landing-staff" tabIndex={-1} className="shop-section-title scroll-mt-6">
-                  <Users className={`size-5 ${accentIconClass}`} aria-hidden />
-                  {t("shopLanding.staffTitle")}
-                </h2>
-                {showToday && freshness && !freshness.failed && updatedLabel && (
-                  <StatusBadge
-                    tone="success"
-                    variant="dot"
-                    live
-                    label={t("shopLanding.live", { time: updatedLabel })}
-                  />
-                )}
-              </div>
-              {showToday && freshness?.failed && (
-                <Notice
-                  tone="warning"
-                  icon={WifiOff}
-                  title={t("shopLanding.offlineTitle")}
-                  action={{
-                    label: t("shopLanding.refresh"),
-                    onClick: freshness.onRefresh,
-                    icon: RefreshCw,
-                  }}
+          <div
+            className={cn(
+              "shop-public-body mx-auto max-w-3xl px-4 py-8",
+              wide &&
+                "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:grid lg:max-w-6xl lg:items-start lg:pb-12",
+            )}
+          >
+            <main ref={corpoVitrine} className="min-w-0 space-y-8">
+              {showStaff && (
+                <section
+                  aria-labelledby="landing-staff"
+                  hidden={agendaAberta}
+                  className="space-y-3"
                 >
-                  {t("shopLanding.offlineText")}
-                </Notice>
-              )}
-              <ul
-                ref={gradeEquipe}
-                data-com-descricao={
-                  showServices || staff.some((member) => member.bio.trim()) || undefined
-                }
-                className="grade-equipe-profissionais grid grid-cols-2 gap-3"
-              >
-                {staff.map((member, indice) => {
-                  const day = memberDay(member);
-                  const bookable = member.offers_services;
-                  const proximosDias = showToday && day !== "free";
-                  const textoAgenda = t(
-                    proximosDias ? "shopLanding.otherDays" : "shopLanding.bookCta",
-                  );
-                  const slug = member.booking_slug;
-                  const chave = slug ?? member.name;
-                  const temPerfil = Boolean(slug && !preview);
-                  const servicos =
-                    member.booking_slug && bookable
-                      ? servicosDaEquipe.get(member.booking_slug)
-                      : undefined;
-                  const bio = member.bio.trim();
-                  const descricao = fichaCompacta
-                    ? bio || servicos
-                    : fichaDetalhada && bio !== servicos
-                      ? bio
-                      : undefined;
-                  const horarios = showToday && day === "free" && (
-                    <SlotPills
-                      member={member}
-                      slug={shop.slug}
-                      preview={preview}
-                      signedIn={signedIn}
-                      onStart={agendarAqui}
-                      day={today.date || undefined}
-                    />
-                  );
-                  const identidade = (
-                    <>
-                      <span
-                        key={member.avatar_url}
-                        className="foto-ficha-profissional"
-                        onLoadCapture={prepararBordasDoRetrato}
-                      >
-                        <StaffPhoto
-                          src={member.avatar_url}
-                          loading={indice < 2 ? "eager" : "lazy"}
-                          className="absolute inset-0 size-full"
-                          fallback={
-                            <span aria-hidden>
-                              {member.name.trim().slice(0, 1).toLocaleUpperCase(intlLocale)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="landing-staff" tabIndex={-1} className="shop-section-title scroll-mt-6">
+                      <Users className={`size-5 ${accentIconClass}`} aria-hidden />
+                      {t("shopLanding.staffTitle")}
+                    </h2>
+                    {showToday && freshness && !freshness.failed && updatedLabel && (
+                      <StatusBadge
+                        tone="success"
+                        variant="dot"
+                        live
+                        label={t("shopLanding.live", { time: updatedLabel })}
+                      />
+                    )}
+                  </div>
+                  {showToday && freshness?.failed && (
+                    <Notice
+                      tone="warning"
+                      icon={WifiOff}
+                      title={t("shopLanding.offlineTitle")}
+                      action={{
+                        label: t("shopLanding.refresh"),
+                        onClick: freshness.onRefresh,
+                        icon: RefreshCw,
+                      }}
+                    >
+                      {t("shopLanding.offlineText")}
+                    </Notice>
+                  )}
+                  <ul
+                    ref={gradeEquipe}
+                    data-com-descricao={
+                      showServices || staff.some((member) => member.bio.trim()) || undefined
+                    }
+                    className="grade-equipe-profissionais grid grid-cols-2 gap-3"
+                  >
+                    {staff.map((member, indice) => {
+                      const day = memberDay(member);
+                      const bookable = member.offers_services;
+                      const proximosDias = showToday && day !== "free";
+                      const textoAgenda = t(
+                        proximosDias ? "shopLanding.otherDays" : "shopLanding.bookCta",
+                      );
+                      const slug = member.booking_slug;
+                      const chave = slug ?? member.name;
+                      const temPerfil = Boolean(slug && !preview);
+                      const servicos =
+                        member.booking_slug && bookable
+                          ? servicosDaEquipe.get(member.booking_slug)
+                          : undefined;
+                      const bio = member.bio.trim();
+                      const descricao = fichaCompacta
+                        ? bio || servicos
+                        : fichaDetalhada && bio !== servicos
+                          ? bio
+                          : undefined;
+                      const horarios = showToday && day === "free" && (
+                        <SlotPills
+                          member={member}
+                          slug={shop.slug}
+                          preview={preview}
+                          signedIn={signedIn}
+                          onStart={agendarAqui}
+                          day={today.date || undefined}
+                        />
+                      );
+                      const identidade = (
+                        <>
+                          <span
+                            key={member.avatar_url}
+                            className="foto-ficha-profissional"
+                            onLoadCapture={prepararBordasDoRetrato}
+                          >
+                            <StaffPhoto
+                              src={member.avatar_url}
+                              loading={indice < 2 ? "eager" : "lazy"}
+                              className="absolute inset-0 size-full"
+                              fallback={
+                                <span aria-hidden>
+                                  {member.name.trim().slice(0, 1).toLocaleUpperCase(intlLocale)}
+                                </span>
+                              }
+                            />
+                          </span>
+                          <span className="nome-ficha-profissional">
+                            <span className="min-w-0" title={member.name}>
+                              {member.name}
                             </span>
+                            {temPerfil && (
+                              <ChevronRight
+                                className="size-5 shrink-0 text-muted-foreground"
+                                aria-hidden
+                              />
+                            )}
+                          </span>
+                        </>
+                      );
+                      return (
+                        <li
+                          key={chave}
+                          className={cn(
+                            "public-card cartao-profissional flex min-w-0 flex-col overflow-clip rounded-[var(--panel-radius)] border border-border",
+                            bookable && "transition-colors hover:border-foreground/40",
+                          )}
+                        >
+                          <h3>
+                            {agendarAqui && bookable && slug ? (
+                              <button
+                                type="button"
+                                aria-label={t("shopLanding.selectStaff", { name: member.name })}
+                                className="perfil-ficha-profissional"
+                                onClick={(event) =>
+                                  agendarAqui({ barber: slug }, event.currentTarget)
+                                }
+                              >
+                                {identidade}
+                              </button>
+                            ) : slug && !preview ? (
+                              <Link
+                                to="/$barberSlug"
+                                params={{ barberSlug: slug }}
+                                aria-label={t("team.profile.aria", { name: member.name })}
+                                className="perfil-ficha-profissional"
+                              >
+                                {identidade}
+                              </Link>
+                            ) : (
+                              <span className="perfil-ficha-profissional">{identidade}</span>
+                            )}
+                          </h3>
+                          <div className="dados-ficha-profissional">
+                            <div className="texto-ficha-profissional">
+                              {horarios ? (
+                                <Popover
+                                  open={vagasAbertas === chave}
+                                  onOpenChange={(aberta) =>
+                                    setVagasAbertas((atual) =>
+                                      aberta ? chave : atual === chave ? null : atual,
+                                    )
+                                  }
+                                >
+                                  <PopoverTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label={t("shopLanding.slotsOf", { name: member.name })}
+                                      className="relative inline-flex min-h-11 max-w-full items-center rounded-[var(--tag-radius)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                                    >
+                                      <MemberDayBadge state="free" className="pr-6" />
+                                      <ChevronDown
+                                        className="pointer-events-none absolute right-2 size-3"
+                                        aria-hidden
+                                      />
+                                    </button>
+                                  </PopoverTrigger>
+                                  <PopoverContent
+                                    align="start"
+                                    onCloseAutoFocus={(event) => {
+                                      if (!selecionarPelaJanela.current) return;
+                                      selecionarPelaJanela.current = false;
+                                      event.preventDefault();
+                                    }}
+                                    aria-label={t("shopLanding.slotsOf", { name: member.name })}
+                                    className={cn(
+                                      "shop-landing public-page max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-[var(--panel-radius)]",
+                                      brandCornerClass(shop.corner_style),
+                                    )}
+                                    data-tema-loja={style["--brand-esquema"]}
+                                    style={style as CSSProperties}
+                                  >
+                                    {horarios}
+                                  </PopoverContent>
+                                </Popover>
+                              ) : (
+                                (showToday || !bookable) && (
+                                  <MemberDayBadge state={showToday ? day : "noOnline"} />
+                                )
+                              )}
+                              {fichaDetalhada && servicos && (
+                                <div className="servicos-ficha-profissional space-y-1">
+                                  <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+                                    <ListChecks className="size-4 shrink-0" aria-hidden />
+                                    {t("shopLanding.servicesTitle")}
+                                  </h4>
+                                  <p className="descricao-ficha-profissional">{servicos}</p>
+                                </div>
+                              )}
+                              {descricao && (
+                                <DescricaoDaFicha
+                                  texto={descricao}
+                                  nome={member.name}
+                                  compacta={fichaCompacta}
+                                  cores={style}
+                                  cantos={shop.corner_style}
+                                />
+                              )}
+                            </div>
+                            {bookable && (
+                              <div className="agenda-ficha-profissional">
+                                <BookLink
+                                  slug={shop.slug}
+                                  preview={preview}
+                                  signedIn={signedIn}
+                                  onStart={agendarAqui}
+                                  barber={member.booking_slug}
+                                  ariaLabel={`${textoAgenda} · ${member.name}`}
+                                  className="shop-acao-profissional public-accent"
+                                >
+                                  <CalendarDays className="size-4 shrink-0" aria-hidden />
+                                  <span title={textoAgenda}>{textoAgenda}</span>
+                                </BookLink>
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {showServices && (
+                <section
+                  aria-labelledby="landing-services"
+                  hidden={agendaAberta}
+                  className="space-y-3"
+                >
+                  <h2
+                    id="landing-services"
+                    tabIndex={-1}
+                    className="shop-section-title scroll-mt-6"
+                  >
+                    <ListChecks className={`size-5 ${accentIconClass}`} aria-hidden />
+                    {t("shopLanding.servicesTitle")}
+                  </h2>
+                  <ul
+                    ref={gradeServicos}
+                    className={cn(
+                      "grade-servicos grid gap-2",
+                      wide &&
+                        "tablet:grid-cols-2 tablet:gap-3 lg:grid-cols-1 lg:gap-2 pc:grid-cols-2 pc:gap-3",
+                    )}
+                  >
+                    {data.services.map((service, index) => {
+                      const id = servicosAgendaveis.get(service);
+                      return (
+                        <ServiceRow
+                          key={service.id ?? id ?? `${service.name}-${index}`}
+                          service={service}
+                          price={money(service.price_cents)}
+                          onStart={
+                            agendarAqui && id
+                              ? (acionador) => agendarAqui({ service: id }, acionador)
+                              : undefined
                           }
                         />
-                      </span>
-                      <span className="nome-ficha-profissional">
-                        <span className="min-w-0" title={member.name}>
-                          {member.name}
-                        </span>
-                        {temPerfil && (
-                          <ChevronRight
-                            className="size-5 shrink-0 text-muted-foreground"
-                            aria-hidden
-                          />
-                        )}
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li
-                      key={chave}
-                      className={cn(
-                        "public-card cartao-profissional flex min-w-0 flex-col overflow-clip rounded-[var(--panel-radius)] border border-border",
-                        bookable && "transition-colors hover:border-foreground/40",
-                      )}
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {hostDaLoja && aberturaAgenda && (
+                <div className="min-w-0 lg:col-span-full" hidden={!agendaAberta}>
+                  <AgendamentoNaPagina
+                    voltarAVitrine={voltarAVitrine}
+                    revisaoEscolha={aberturaAgenda.versao}
+                    host={hostDaLoja}
+                    loja={shop.slug}
+                    lojaId={shop.id}
+                    equipe
+                    barber={aberturaAgenda.barber}
+                    service={aberturaAgenda.service}
+                    day={aberturaAgenda.day}
+                    time={aberturaAgenda.time}
+                  />
+                </div>
+              )}
+
+              {showAbout && (
+                <section aria-labelledby="landing-about" className="space-y-2">
+                  <h2 id="landing-about" className="shop-section-title">
+                    <Info className={`size-5 ${accentIconClass}`} aria-hidden />
+                    {t("shopLanding.about")}
+                  </h2>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                    {landing.about}
+                  </p>
+                </section>
+              )}
+
+              {!preview && (
+                <footer className="space-y-2 border-t border-border pt-6 text-center text-xs text-muted-foreground">
+                  <p className="flex justify-center">{t("shopLanding.footer")}</p>
+                  <p className="flex justify-center gap-2">
+                    <Link
+                      to="/privacidade"
+                      className="inline-flex min-h-11 items-center px-2 font-semibold text-foreground underline underline-offset-4"
                     >
-                      <h3>
-                        {agendarAqui && bookable && slug ? (
-                          <button
-                            type="button"
-                            aria-label={t("shopLanding.selectStaff", { name: member.name })}
-                            className="perfil-ficha-profissional"
-                            onClick={(event) => agendarAqui({ barber: slug }, event.currentTarget)}
-                          >
-                            {identidade}
-                          </button>
-                        ) : slug && !preview ? (
-                          <Link
-                            to="/$barberSlug"
-                            params={{ barberSlug: slug }}
-                            aria-label={t("team.profile.aria", { name: member.name })}
-                            className="perfil-ficha-profissional"
-                          >
-                            {identidade}
-                          </Link>
-                        ) : (
-                          <span className="perfil-ficha-profissional">{identidade}</span>
-                        )}
-                      </h3>
-                      <div className="dados-ficha-profissional">
-                        <div className="texto-ficha-profissional">
-                          {horarios ? (
-                            <Popover
-                              open={vagasAbertas === chave}
-                              onOpenChange={(aberta) =>
-                                setVagasAbertas((atual) =>
-                                  aberta ? chave : atual === chave ? null : atual,
-                                )
-                              }
-                            >
-                              <PopoverTrigger asChild>
-                                <button
-                                  type="button"
-                                  aria-label={t("shopLanding.slotsOf", { name: member.name })}
-                                  className="relative inline-flex min-h-11 max-w-full items-center rounded-[var(--tag-radius)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                                >
-                                  <MemberDayBadge state="free" className="pr-6" />
-                                  <ChevronDown
-                                    className="pointer-events-none absolute right-2 size-3"
-                                    aria-hidden
-                                  />
-                                </button>
-                              </PopoverTrigger>
-                              <PopoverContent
-                                align="start"
-                                onCloseAutoFocus={(event) => {
-                                  if (!selecionarPelaJanela.current) return;
-                                  selecionarPelaJanela.current = false;
-                                  event.preventDefault();
-                                }}
-                                aria-label={t("shopLanding.slotsOf", { name: member.name })}
-                                className={cn(
-                                  "shop-landing public-page max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-[var(--panel-radius)]",
-                                  brandCornerClass(shop.corner_style),
-                                )}
-                                data-tema-loja={style["--brand-esquema"]}
-                                style={style as CSSProperties}
-                              >
-                                {horarios}
-                              </PopoverContent>
-                            </Popover>
-                          ) : (
-                            (showToday || !bookable) && (
-                              <MemberDayBadge state={showToday ? day : "noOnline"} />
-                            )
-                          )}
-                          {fichaDetalhada && servicos && (
-                            <div className="servicos-ficha-profissional space-y-1">
-                              <h4 className="flex items-center gap-1.5 text-sm font-semibold">
-                                <ListChecks className="size-4 shrink-0" aria-hidden />
-                                {t("shopLanding.servicesTitle")}
-                              </h4>
-                              <p className="descricao-ficha-profissional">{servicos}</p>
-                            </div>
-                          )}
-                          {descricao && (
-                            <DescricaoDaFicha
-                              texto={descricao}
-                              nome={member.name}
-                              compacta={fichaCompacta}
-                              cores={style}
-                              cantos={shop.corner_style}
-                            />
-                          )}
-                        </div>
-                        {bookable && (
-                          <div className="agenda-ficha-profissional">
-                            <BookLink
-                              slug={shop.slug}
-                              preview={preview}
-                              signedIn={signedIn}
-                              onStart={agendarAqui}
-                              barber={member.booking_slug}
-                              ariaLabel={`${textoAgenda} · ${member.name}`}
-                              className="shop-acao-profissional public-accent"
-                            >
-                              <CalendarDays className="size-4 shrink-0" aria-hidden />
-                              <span title={textoAgenda}>{textoAgenda}</span>
-                            </BookLink>
-                          </div>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+                      {t("shopLanding.privacy")}
+                    </Link>
+                    <Link
+                      to="/termos"
+                      className="inline-flex min-h-11 items-center px-2 font-semibold text-foreground underline underline-offset-4"
+                    >
+                      {t("shopLanding.terms")}
+                    </Link>
+                  </p>
+                </footer>
+              )}
+            </main>
+          </div>
 
-          {showServices && (
-            <section aria-labelledby="landing-services" hidden={agendaAberta} className="space-y-3">
-              <h2 id="landing-services" tabIndex={-1} className="shop-section-title scroll-mt-6">
-                <ListChecks className={`size-5 ${accentIconClass}`} aria-hidden />
-                {t("shopLanding.servicesTitle")}
-              </h2>
-              <ul
-                ref={gradeServicos}
-                className={cn(
-                  "grade-servicos grid gap-2",
-                  wide &&
-                    "tablet:grid-cols-2 tablet:gap-3 lg:grid-cols-1 lg:gap-2 pc:grid-cols-2 pc:gap-3",
-                )}
-              >
-                {data.services.map((service, index) => {
-                  const id = servicosAgendaveis.get(service);
-                  return (
-                    <ServiceRow
-                      key={service.id ?? id ?? `${service.name}-${index}`}
-                      service={service}
-                      price={money(service.price_cents)}
-                      onStart={
-                        agendarAqui && id
-                          ? (acionador) => agendarAqui({ service: id }, acionador)
-                          : undefined
-                      }
-                    />
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {hostDaLoja && aberturaAgenda && (
-            <div className="min-w-0 lg:col-span-full" hidden={!agendaAberta}>
-              <AgendamentoNaPagina
-                voltarAVitrine={voltarAVitrine}
-                revisaoEscolha={aberturaAgenda.versao}
-                host={hostDaLoja}
-                loja={shop.slug}
-                lojaId={shop.id}
-                equipe
-                barber={aberturaAgenda.barber}
-                service={aberturaAgenda.service}
-                day={aberturaAgenda.day}
-                time={aberturaAgenda.time}
-              />
+          {!preview && !ctaVisible && !agendaAberta && (
+            <div className="public-sticky-bar shop-booking-bar fixed z-20 lg:hidden">
+              <div className="mx-auto max-w-3xl">
+                <BookLink
+                  slug={shop.slug}
+                  preview={preview}
+                  signedIn={signedIn}
+                  onStart={agendarAqui}
+                  className="shop-cta w-full"
+                >
+                  <CalendarPlus aria-hidden />
+                  {t("shopLanding.bookCta")}
+                </BookLink>
+              </div>
             </div>
           )}
-
-          {showAbout && (
-            <section aria-labelledby="landing-about" className="space-y-2">
-              <h2 id="landing-about" className="shop-section-title">
-                <Info className={`size-5 ${accentIconClass}`} aria-hidden />
-                {t("shopLanding.about")}
-              </h2>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                {landing.about}
-              </p>
-            </section>
-          )}
-
-          {!preview && (
-            <footer className="space-y-2 border-t border-border pt-6 text-center text-xs text-muted-foreground">
-              <p className="flex justify-center">{t("shopLanding.footer")}</p>
-              <p className="flex justify-center gap-2">
-                <Link
-                  to="/privacidade"
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-foreground underline underline-offset-4"
-                >
-                  {t("shopLanding.privacy")}
-                </Link>
-                <Link
-                  to="/termos"
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-foreground underline underline-offset-4"
-                >
-                  {t("shopLanding.terms")}
-                </Link>
-              </p>
-            </footer>
-          )}
-        </main>
-      </div>
-
-      {!preview && !ctaVisible && !agendaAberta && (
-        <div className="public-sticky-bar shop-booking-bar fixed z-20 lg:hidden">
-          <div className="mx-auto max-w-3xl">
-            <BookLink
-              slug={shop.slug}
-              preview={preview}
-              signedIn={signedIn}
-              onStart={agendarAqui}
-              className="shop-cta w-full"
-            >
-              <CalendarPlus aria-hidden />
-              {t("shopLanding.bookCta")}
-            </BookLink>
-          </div>
-        </div>
+        </>
       )}
-      </>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { fotoDaAgenda, assinaturaDaAgenda } from "./identidade-agenda";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Instagram, MapPin, MessageCircle, RefreshCw } from "lucide-react";
@@ -21,6 +22,7 @@ import {
 } from "./shop-landing";
 import type { PerfilPublico } from "./PerfilProfissional";
 import "./vitrine-agenda.css";
+import "./painel-publico.css";
 
 function nomeCurto(nome: string) {
   const partes = nome.trim().split(/\s+/);
@@ -151,7 +153,7 @@ export function VitrineAgenda({
   const hora = useHoraNaLoja(shop.timezone);
   const indicador = useAtualizar();
   const social = useRef<HTMLDialogElement>(null);
-  const foto = pessoa?.capa || pessoa?.foto || shop.hero_image_url;
+  const foto = fotoDaAgenda(shop.slug, pessoa?.capa || pessoa?.foto || shop.hero_image_url);
   const [pronta, mostrar] = useState<string | null>(null);
   const [falhou, falhar] = useState<string | null>(null);
   const nome = shop.display_name || shop.name;
@@ -159,11 +161,14 @@ export function VitrineAgenda({
   const mapa = landing.enabled ? mapsUrl(landing.address) : null;
   const contato = landing.enabled ? whatsappUrl(landing.whatsapp) : null;
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
+  const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome);
   const assinatura = (
     <>
       <span
         className="va-logo"
-        style={{ backgroundColor: shop.logo_background_color ?? undefined }}
+        style={{
+          backgroundColor: marcaTexto ? undefined : (shop.logo_background_color ?? undefined),
+        }}
       >
         {shop.logo_url ? (
           <img src={enderecoPublicoDaLogo(shop.logo_url)} alt="" />
@@ -171,7 +176,11 @@ export function VitrineAgenda({
           <SeloBarbearia lojaId={shop.id} tema={shop} nome={nome} tamanho={44} />
         )}
       </span>
-      <span className="nome-da-barbearia">{nome}</span>
+      {marcaTexto ? (
+        <img className="va-logotipo" src={marcaTexto} alt={nome} />
+      ) : (
+        <span className="nome-da-barbearia">{nome}</span>
+      )}
     </>
   );
   return (
@@ -179,7 +188,6 @@ export function VitrineAgenda({
       <div ref={indicador} aria-hidden className="va-atualizar">
         <RefreshCw />
       </div>
-      {topBar}
       <div className="va-pagina">
         <header className="va-cabeca">
           <div className="va-topo">
@@ -209,7 +217,7 @@ export function VitrineAgenda({
               <ThemeToggle buttonClassName="va-tema" />
             </div>
           </div>
-          <h1 className="va-assinatura">
+          <h1 className={marcaTexto && !pessoa ? "va-assinatura va-vertical" : "va-assinatura"}>
             {pessoa ? (
               <>
                 <Link to="/" className="va-marca">
@@ -243,21 +251,26 @@ export function VitrineAgenda({
             </section>
           )}
           <footer>
-            {mapa && (
-              <a href={mapa} target="_blank" rel="noreferrer" title={landing.address}>
-                <MapPin size={18} />
-                {t("shopLanding.directions")}
-              </a>
-            )}
-            {contato && (
-              <a href={contato} target="_blank" rel="noreferrer">
-                <MessageCircle size={18} />
-                {t("shopLanding.whatsapp")}
-              </a>
-            )}
-            <LanguageSwitcher showCode />
-            <Link to="/privacidade">{t("shopLanding.privacy")}</Link>
-            <Link to="/termos">{t("shopLanding.terms")}</Link>
+            <div className="va-acoes">
+              {mapa && (
+                <a href={mapa} target="_blank" rel="noreferrer" title={landing.address}>
+                  <MapPin size={18} />
+                  {t("shopLanding.directions")}
+                </a>
+              )}
+              {contato && (
+                <a href={contato} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} />
+                  {t("shopLanding.whatsapp")}
+                </a>
+              )}
+              <LanguageSwitcher showCode />
+            </div>
+            <div className="va-sessao">{topBar}</div>
+            <div className="va-legal">
+              <Link to="/privacidade">{t("shopLanding.privacy")}</Link>
+              <Link to="/termos">{t("shopLanding.terms")}</Link>
+            </div>
           </footer>
         </main>
       </div>
