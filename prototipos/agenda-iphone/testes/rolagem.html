@@ -1,0 +1,83 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Rolagem</title>
+<link rel="stylesheet" href="referencia.css">
+<style>body,iframe{display:block;margin:0;border:0}pre{white-space:pre-wrap}#espelho{position:fixed;visibility:hidden;pointer-events:none}</style>
+<div aria-hidden="true" id="espelho" class="inset-safe p-safe scroll-p-safe"></div>
+<pre>Iniciando</pre><iframe title="Ensaio"></iframe>
+<script>
+const f=document.querySelector('iframe'),pre=document.querySelector('pre'),espelho=document.querySelector('#espelho');
+const telas=[
+ [320,568,0,0,0,0,16],[320,480,47,0,34,0,32],[375,600,44,0,34,0,16],
+ [390,640,59,0,82,0,16],[390,844,59,0,34,0,16],[390,762,0,0,34,0,16],
+ [430,784,62,0,34,0,16],[844,390,0,59,21,59,16],[844,290,0,59,28,59,16],
+ [740,360,0,0,21,44,16],[740,360,0,44,21,0,16],[768,1024,24,0,20,0,16],
+ [1024,820,24,0,20,0,16],[1366,900,0,0,0,0,16]
+];
+const stats={casos:0,posicoes:0,foraDaTela:0,iconesFora:0,ok:0,falhas:[],margens:0,maxDesvio:0};
+let caso;
+function ck(x,k){if(x)stats.ok++;else stats.falhas.push([caso,k])}
+async function rodar(){
+ await new Promise(ok=>{f.onload=ok;f.src='index.html'});
+ const d=f.contentDocument,w=f.contentWindow,r=d.documentElement,sel=x=>d.querySelector(x),box=e=>e.getBoundingClientRect(),cs=x=>w.getComputedStyle(x),lados=['top','right','bottom','left'];
+ const css=d.createElement('style');css.textContent='html{scrollbar-width:none}*{transition:none!important}';d.head.append(css);
+ await d.fonts.ready;
+ // Avançar o quadro da janela de teste a cada posição mesmo com a aba em segundo plano.
+ const pendentes=[];
+ w.requestAnimationFrame=fn=>pendentes.push(fn);
+ function atualizar(){w.dispatchEvent(new w.Event('scroll'));for(const fn of pendentes.splice(0))fn(performance.now())}
+
+ for(const n of [1,0,2]) for(const escuro of [false,true]){
+  w.demonstrar(n,'pt-BR',escuro);await d.fonts.ready;
+  for(const [l,h,t,a,b,c,z] of telas){
+   caso=[n,escuro,l,h,z,t,a,c].join('.');stats.casos++;
+   f.width=l;f.height=h;r.style.fontSize=z+'px';void f.offsetWidth;
+   [t,a,b,c].forEach((v,i)=>{
+    espelho.style.setProperty('--twsa-inset-'+lados[i],v+'px');
+    r.style.setProperty('--app-safe-'+lados[i],v+'px')
+   });
+   w.scrollTo(0,0);
+   const ref=getComputedStyle(espelho);
+   for(const lado of lados){
+    const dist=ref.getPropertyValue(lado);
+    ck(dist===ref.getPropertyValue('padding-'+lado)&&dist===ref.getPropertyValue('scroll-padding-'+lado)&&dist===cs(r).getPropertyValue('scroll-padding-'+lado)&&dist===cs(d.body).getPropertyValue('padding-'+lado),'referência '+lado);
+    stats.margens++
+   }
+   ck(!cs(r).getPropertyValue('--twsa-inset-top')&&!d.querySelector('link[rel=stylesheet]'),'isolamento');
+   const foto=sel('.foto'),curva=sel('.curva'),barra=sel('.barra'),logo=sel('h1'),imagem=sel('.imagem'),y0=box(foto).top;
+   const tam=box(foto).height,raio=parseFloat(cs(imagem).borderTopLeftRadius),inset=t-Math.min(20,t*.4);
+   ck(raio>=25&&cs(imagem).borderTopRightRadius===cs(imagem).borderTopLeftRadius&&Math.abs(raio-box(curva).height)<.1,'raio');
+   ck(cs(curva).position==='sticky'&&cs(curva).pointerEvents==='none'&&cs(curva).backgroundImage.split('radial-gradient').length===3,'duas curvas');
+   ck(box(barra).top>=t+9&&box(barra).bottom+6<=box(logo).top,'posição de partida');
+   if(sel('.ensaio'))ck(box(sel('.ensaio')).bottom<=y0,'aviso visível');
+   for(const y of [0,2,12,35,71,104,135,Math.round(tam*.7),Math.round(tam*.91),Math.ceil(y0+tam+80),105,32,0]){
+    w.scrollTo(0,y);
+    atualizar();
+    const vf=box(foto),vc=box(curva),vb=box(barra),vl=box(logo);
+    const esperado=Math.min(vf.bottom-vc.height,Math.max(inset,vf.top)),dif=Math.abs(vc.top-esperado);
+    stats.posicoes++;stats.maxDesvio=Math.max(stats.maxDesvio,dif);
+    ck(dif<1.1&&Math.abs(vc.left-vf.left)<.51&&Math.abs(vc.right-vf.right)<.51,'posição '+y+' '+[vc.top,esperado]);
+    ck(vb.bottom+5.8<=vl.top,'barra e nome '+y+' '+[vb.bottom,vl.top]);
+    ck(r.scrollWidth<=r.clientWidth&&vf.left>=c-.51&&vf.right<=l-a+.51,'largura '+y);
+    // O documento pode acabar antes da coordenada pedida. Medir a posição realmente alcançada.
+    ck(vc.bottom<=vf.bottom+.51&&vc.top>=vf.top-.51,'curva restrita à foto');
+    if(vf.bottom<=0){stats.foraDaTela++;ck(vc.bottom<=0,'sem cobertura depois da foto')}
+    // Enquanto há espaço, manter os 10px extras. Na saída, os ícones acompanham a foto.
+    const limite=vf.bottom-parseFloat(cs(barra).marginBottom)-vb.height;
+    const previsto=Math.min(limite,Math.max(vf.top+10,t+10));
+    ck(Math.abs(vb.top-previsto)<1.1,'fixação e saída '+y+' '+[vb.top,previsto]);
+    const op=Number(cs(barra).opacity);
+    if(y<=35||limite>=t+28)ck(op===1&&cs(barra).pointerEvents!=='none','ícones ativos '+y);
+    if(vb.top<t){stats.iconesFora++;ck(op===0&&cs(barra).pointerEvents==='none','ocultos e inativos '+y)}
+    if(op>0)ck(vb.top>=t+5,'ícones inteiros '+y);
+    if(cs(barra).pointerEvents!=='none')for(const e of barra.querySelectorAll('button')){
+      const q=box(e);
+      ck(q.top>=t+(limite>=t+10||y<=35?9:0)&&q.bottom<=h-b&&q.width>=44&&q.height>=44&&d.elementFromPoint(q.left+q.width/2,q.top+q.height/2)?.closest('button')===e,'toque '+e.id+' '+y+' '+q.top);
+    }
+   }
+   ck(Math.abs(box(foto).top-y0)<.51&&box(barra).top>=t+9,'retorno ao topo');
+   pre.textContent=JSON.stringify(stats);await new Promise(ok=>setTimeout(ok,1))
+  }
+ }
+ document.title=stats.falhas.length?'Rever':'OK'
+}
+rodar().catch(e=>{pre.textContent=JSON.stringify(stats)+e.stack;document.title='Erro'})
+</script></html>

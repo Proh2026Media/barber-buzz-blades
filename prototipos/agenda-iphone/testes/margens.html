@@ -1,0 +1,64 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Margens</title>
+<style>body,iframe{display:block;margin:0;border:0}pre{white-space:pre-wrap}</style>
+<pre>Iniciando</pre><iframe title="Ensaio" width="390" height="740"></iframe>
+<script>
+const f=document.querySelector('iframe'),pre=document.querySelector('pre'),stats={casos:0,ok:0,falhas:[],minTopo:1000,minLado:1000,dialogos:0};
+const telas=[
+ [320,568,0,0,0,0,16],[320,480,47,0,34,0,32],[375,600,44,0,34,0,16],
+ [390,844,59,0,34,0,16],[390,640,59,0,82,0,16],[390,762,0,0,34,0,16],
+ [430,784,62,0,34,0,16],[844,390,0,59,21,59,16],[844,290,0,59,28,59,16],
+ [740,360,0,0,21,44,16],[740,360,0,44,21,0,16],[768,1024,24,0,20,0,16],
+ [1024,820,24,0,20,0,16],[1366,900,0,0,0,0,16]
+];
+let caso;
+function ck(t,k){if(t)stats.ok++;else stats.falhas.push(caso+' '+k)}
+
+async function executar(){
+ await new Promise(r=>{f.onload=r;f.src='index.html'});
+ const w=f.contentWindow,d=f.contentDocument,html=d.documentElement,el=k=>d.getElementById(k),q=k=>d.querySelector(k),rect=e=>e.getBoundingClientRect(),click=k=>el(k).click();
+ const css=d.createElement('style');css.textContent='html{scrollbar-width:none}*{transition:none!important}';d.head.append(css);await d.fonts.ready;
+ // Avançar o quadro da janela de teste a cada posição mesmo com a aba em segundo plano.
+ const pendentes=[];
+ w.requestAnimationFrame=fn=>pendentes.push(fn);
+ function atualizar(){w.dispatchEvent(new w.Event('scroll'));for(const fn of pendentes.splice(0))fn(performance.now())}
+
+ for(let n of [1,2,0])for(let escuro of [false,true]){
+  w.demonstrar(n,'pt-BR',escuro);await d.fonts.ready;
+  for(const [l,h,t,r,b,a,z] of telas){
+   f.width=l;f.height=h;html.style.fontSize=z+'px';
+   [t,r,b,a].forEach((v,i)=>html.style.setProperty('--app-safe-'+['top','right','bottom','left'][i],v+'px'));
+   void f.offsetWidth;w.scrollTo(0,0);atualizar();
+   caso=[n,escuro,l,h,z,a].join('.');stats.casos++;
+   const cabe=(box,g=0)=>box.top>=t+g-.51&&box.bottom<=h-b-g+.51&&box.left>=a+g-.51&&box.right<=l-r-g+.51;
+   ck(html.scrollWidth<=html.clientWidth,'largura');
+   ck(w.getComputedStyle(html).backgroundColor===w.getComputedStyle(d.body).backgroundColor,'fundo');
+   ck(w.getComputedStyle(q('.imagem'),'::after').backgroundImage.includes(w.getComputedStyle(html).backgroundColor),'degradê');
+   const segura=()=>{for(const e of d.querySelectorAll('.barra button')){
+    const box=rect(e);ck(cabe(box,6)&&box.width>=44&&box.height>=44,e.id+' visível '+box.top);
+    stats.minTopo=Math.min(stats.minTopo,box.top-t);stats.minLado=Math.min(stats.minLado,box.left-a,l-r-box.right);
+    ck(d.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest('button')===e,e.id+' toque');
+    ck(box.bottom+6<=rect(q('h1')).top,'separação da marca');
+   }};
+   segura();
+   click('tema');segura();click('tema');
+   click('s-2');ck(cabe(rect(el('dia')))&&d.activeElement===el('dia'),'foco dia');
+   el('mais').scrollIntoView({block:'center'});click('mais');
+   for(const k of ['overlay','fechar']){
+    const box=rect(el(k));ck(cabe(box,5),k+' '+[box.left,box.top,box.right,box.bottom].join(','));
+   }
+   const verDia=()=>{const alvo=d.activeElement,box=rect(alvo),miolo=rect(q('.miolo'));
+    ck(alvo.classList.contains('calDia')&&box.top>=miolo.top-.51&&box.bottom<=miolo.bottom+.51,'data no calendário '+[box.top,box.bottom,miolo.top,miolo.bottom].join(','));
+    ck(cabe(rect(el('fechar')),5)&&rect(el('fechar')).bottom<=miolo.top,'fechar visível');
+   };
+   verDia();
+   for(const key of ['End','Home']){d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));verDia()}
+   stats.dialogos++;
+   click('fechar');click('reset');w.scrollTo(0,html.scrollHeight);
+   ck(cabe(rect(el('idioma'))),'rodapé');
+   w.scrollTo(0,0);pre.textContent=JSON.stringify(stats);await new Promise(r=>setTimeout(r,2))
+  }
+ }
+ document.title=stats.falhas.length?'Rever':'OK';
+}
+executar().catch(e=>{pre.textContent=JSON.stringify(stats)+e.stack;document.title='Erro'})
+</script></html>

@@ -1,0 +1,50 @@
+/* MIT License
+
+Copyright (c) 2021 mvllow
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ */
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+:root {
+  --twsa-inset-top: env(safe-area-inset-top);
+  --twsa-inset-right: env(safe-area-inset-right);
+  --twsa-inset-bottom: env(safe-area-inset-bottom);
+  --twsa-inset-left: env(safe-area-inset-left);
+}
+.inset-safe {
+  top: var(--twsa-inset-top);
+  right: var(--twsa-inset-right);
+  bottom: var(--twsa-inset-bottom);
+  left: var(--twsa-inset-left);
+}
+.top-safe {
+  top: var(--twsa-inset-top);
+}
+.scroll-p-safe {
+  scroll-padding-top: var(--twsa-inset-top);
+  scroll-padding-right: var(--twsa-inset-right);
+  scroll-padding-bottom: var(--twsa-inset-bottom);
+  scroll-padding-left: var(--twsa-inset-left);
+}
+.p-safe {
+  padding-top: var(--twsa-inset-top);
+  padding-right: var(--twsa-inset-right);
+  padding-bottom: var(--twsa-inset-bottom);
+  padding-left: var(--twsa-inset-left);
+}
