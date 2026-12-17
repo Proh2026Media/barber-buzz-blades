@@ -81,6 +81,7 @@
 }
 .va .agenda-publica button {
   --base: var(--neutro);
+  --borda-acao: 1.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,10 +89,10 @@
   min-height: 44px;
   gap: 7px;
   padding: 8px 14px;
-  border-radius: 9999px;
+  border-radius: var(--button-radius);
   cursor: pointer;
   color: var(--letra);
-  border: 1.5px solid rgb(var(--base) / 0.5);
+  border: var(--borda-acao) solid rgb(var(--base) / 0.5);
   background: rgb(var(--base)) padding-box;
   font: 605 0.92rem/1.26 var(--font-sans, sans-serif);
   letter-spacing: -0.02em;
@@ -160,7 +161,7 @@
 .va .agenda-publica .final {
   border: 0;
   box-shadow: 0 5px 20px var(--sombra);
-  border-radius: 22px;
+  border-radius: var(--panel-radius);
   color: var(--letra);
   background: var(--painel);
 }
@@ -204,7 +205,8 @@
   font-size: 0.9rem;
 }
 .va .agenda-publica .folha {
-  padding: 16px 13px 14px;
+  --recuo-folha: 13px;
+  padding: 16px var(--recuo-folha) 14px;
   align-self: start;
 }
 .va .agenda-publica .linha,
@@ -331,14 +333,14 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto 16px;
   text-align: left;
-  padding: 8px 12px 8px 8px;
+  --recuo-miniatura: 8px;
+  padding: 8px 12px 8px var(--recuo-miniatura);
   gap: 9px;
   width: 100%;
 }
 .va .agenda-publica .servico img {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
 }
 .va .agenda-publica .servico span {
   display: grid;
@@ -417,7 +419,8 @@
     gap: 14px;
   }
   .va .agenda-publica .folha {
-    padding: 20px 16px;
+    --recuo-folha: 16px;
+    padding: 20px var(--recuo-folha);
   }
   .va .agenda-publica .servico {
     padding-block: 10px;
@@ -525,6 +528,7 @@
   margin: 0;
 }
 .va .agenda-publica .profissional {
+  --canto-retrato: max(var(--detail-radius), calc(var(--panel-radius) - var(--recuo-folha)));
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -534,7 +538,7 @@
 .va .agenda-publica .retrato {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 14px;
+  border-radius: var(--canto-retrato);
   overflow: hidden;
   background: rgb(var(--neutro));
 }
@@ -560,7 +564,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 14px;
+  border-radius: inherit;
   cursor: inherit;
 }
 .va .agenda-publica .escolher:active:not(:disabled) {
@@ -632,7 +636,7 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--control-radius);
 }
 .va .agenda-publica .mini img,
 .va .agenda-publica .mini .monograma {
@@ -682,7 +686,7 @@
 .va .agenda-publica [data-visual="grade"] .profissional:has(.escolher:focus-visible) {
   outline: 3px solid var(--foco);
   outline-offset: 3px;
-  border-radius: 15px;
+  border-radius: var(--canto-retrato);
 }
 .va .agenda-publica [data-visual="grade"] button.escolher:focus-visible {
   outline: none;
@@ -694,6 +698,8 @@
   gap: 10px;
 }
 .va .agenda-publica [data-visual="lista"] .profissional {
+  --recuo-miniatura: 8px;
+  --canto-retrato: max(var(--detail-radius), calc(var(--control-radius) - var(--recuo-miniatura)));
   display: flex;
   align-items: stretch;
   position: relative;
@@ -702,10 +708,9 @@
   width: 52px;
   height: 52px;
   position: absolute;
-  left: 8px;
+  left: var(--recuo-miniatura);
   top: 50%;
   transform: translateY(-50%);
-  border-radius: 50%;
   z-index: 1;
   pointer-events: none;
 }
@@ -771,7 +776,9 @@
   .va .agenda-publica [data-visual="lista"] .retrato {
     width: 44px;
     height: 44px;
-    left: 12px;
+  }
+  .va .agenda-publica [data-visual="lista"] .profissional {
+    --recuo-miniatura: 12px;
   }
 }
 .va .agenda-publica #proximo .inteiro {
@@ -831,7 +838,6 @@
 .va .agenda-publica .fichaTopo .mini {
   width: 50px;
   height: 50px;
-  border-radius: 15px;
   background: rgb(var(--neutro));
   display: grid;
   place-items: center;
@@ -866,7 +872,7 @@
   width: fit-content;
   max-width: 100%;
   padding: 7px 10px;
-  border-radius: 999px;
+  border-radius: var(--tag-radius);
   font-size: 0.9rem;
 }
 .va .agenda-publica .ficha svg {
@@ -985,7 +991,11 @@
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--letra) 7%, transparent);
-  border-radius: 50%;
+  /* A moldura recorta a foto e o ícone com o mesmo respiro da linha. */
+  border-radius: max(
+    var(--detail-radius),
+    calc(var(--control-radius) - var(--recuo-miniatura) - var(--borda-acao))
+  );
   overflow: hidden;
 }
 .va .agenda-publica .arte img {
@@ -1013,6 +1023,7 @@ body:has(.va .calendario[open]) {
     calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)
   );
   padding: 20px;
+  border-radius: var(--window-radius);
   overflow: auto;
   scroll-padding: 10px;
   overscroll-behavior: contain;
@@ -1153,11 +1164,21 @@ body:has(.va .calendario[open]) {
   font-family: var(--brand-font);
   font-weight: var(--brand-header-font-weight, 700);
 }
-.va .agenda-publica .servico {
-  border-radius: 32px;
+/* As linhas de várias informações têm o canto de controle, inclusive quando
+   o botão global do app usa cápsula. A vitrine e a conta usam a mesma escala. */
+.va
+  .agenda-publica
+  :is(
+    .servico,
+    [data-visual="lista"] .escolher,
+    .toda:has(small),
+    .hora-espera,
+    #proximo:has(.inteiro)
+  ) {
+  border-radius: var(--control-radius) !important;
 }
 .va .agenda-publica .va-etapa {
-  border-radius: 22px;
+  border-radius: var(--panel-radius);
 }
 .va .agenda-publica .profissional .retrato img {
   object-fit: cover;
@@ -1183,7 +1204,8 @@ body:has(.va .calendario[open]) {
 }
 @media (max-width: 380px) {
   .va .agenda-publica .servico {
-    padding-inline: 7px;
+    --recuo-miniatura: 7px;
+    padding-inline: var(--recuo-miniatura);
     gap: 5px;
   }
   .va .agenda-publica .servico b {
@@ -1255,7 +1277,7 @@ body:has(.va .calendario[open]) {
 .va .va-acoes button,
 .va .va-sessao button {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--button-radius);
   background: rgb(var(--neutro));
   color: var(--letra);
   padding: 8px 14px;

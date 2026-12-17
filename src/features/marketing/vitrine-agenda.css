@@ -142,7 +142,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border-radius: 999px;
+  border-radius: var(--button-radius);
   background: var(--muted);
   font-weight: 620;
   min-height: 28.6px;
@@ -177,7 +177,7 @@
   text-align: left;
   background: var(--painel);
   color: var(--letra);
-  border-radius: 22px;
+  border-radius: var(--panel-radius);
   box-shadow: 0 5px 20px var(--sombra);
 }
 .va-expediente div {

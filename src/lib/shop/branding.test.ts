@@ -225,6 +225,33 @@ test("cantos: a folha de estilo é a fonte única e a miniatura do editor repete
   );
 });
 
+test("a agenda da vitrine e da conta distingue botões, linhas e selos nos três estilos", () => {
+  const botoes = BRAND_CORNER_OPTIONS.map((opcao) => opcao.buttonRadius);
+  assert.equal(new Set(botoes).size, 3);
+
+  const estilos = [
+    "../../features/marketing/painel-publico.css",
+    "../../features/marketing/vitrine-agenda.css",
+    "../../styles/agenda-cliente.css",
+  ]
+    .map((arquivo) => readFileSync(new URL(arquivo, import.meta.url), "utf8"))
+    .join("\n");
+
+  // Uma sobrescrita local com raio de selo já fez o semi virar cápsula só na conta.
+  assert.match(
+    estilos,
+    /\.agenda-publica button\s*\{[^{}]*border-radius:\s*var\(--button-radius\)/,
+  );
+  assert.match(estilos, /\.servico\b[^{}]*\{[^{}]*border-radius:\s*var\(--control-radius\)/);
+  for (const [, seletor, raio] of estilos.matchAll(
+    /([^{}]+)\{[^{}]*?border-radius:\s*([^;{}]+);/g,
+  )) {
+    if (raio.includes("--tag-radius")) assert.match(seletor, /\.precoEscolha\s*$/);
+    if (raio === "50%") assert.match(seletor, /(?:svg|\.va-atualizar)\s*$/);
+    assert.doesNotMatch(raio, /^\d+(?:\.\d+)?(?:px|rem)\b/, seletor.trim());
+  }
+});
+
 test("corner styles normalize to the three supported visual languages", () => {
   assert.equal(normalizeCornerStyle("square"), "square");
   assert.equal(normalizeCornerStyle("round"), "round");

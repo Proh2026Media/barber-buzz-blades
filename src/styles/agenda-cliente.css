@@ -84,11 +84,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 .va-cliente .agenda-publica .lista[data-grade] .servico {
+  --recuo-miniatura: 12px;
   position: relative;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-items: start;
-  padding: 12px;
+  padding: var(--recuo-miniatura);
   gap: 8px;
 }
 .va-cliente .agenda-publica .lista[data-grade] .servico > svg {
@@ -142,22 +143,6 @@
 .va-cliente .agenda-publica .servico .arte img {
   width: 100%;
   height: 100%;
-}
-/* As pílulas de seleção são as da vitrine. A loja com cantos retos conserva a sua escolha. */
-.customer-workspace:not(.brand-corners-square)
-  .va-cliente
-  .agenda-publica
-  :is(.principal, .sec, .escolher, .dia, .hora, .modo, .toda, .calendario button) {
-  border-radius: var(--tag-radius) !important;
-}
-.customer-workspace:not(.brand-corners-square) .va-cliente .agenda-publica .servico {
-  border-radius: 32px !important;
-}
-.brand-corners-square
-  :is(.va-cliente, .ficha-reserva)
-  :is(.retrato, .va-expediente, .va-horas button span, .arte, .mini, .calendario),
-.brand-corners-square .va-cliente .escolher::after {
-  border-radius: 0;
 }
 @container area-cliente (width >= 40rem) {
   .va-cliente .agenda-publica .painel {
