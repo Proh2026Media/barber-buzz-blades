@@ -65,7 +65,7 @@ export function LoginScreenPreview({
     headerFontWeight,
     headerFontStyle,
     cornerStyle,
-  ) as CSSProperties;
+  );
 
   const photo = loginImageUrl || DEFAULT_LOGIN_IMAGE;
   const showPhotoCopy = layout !== "card";
@@ -78,7 +78,8 @@ export function LoginScreenPreview({
     >
       <main
         className={`${framed ? "" : "auth-entry-host "}auth-workspace auth-layout-${layout} ${brandCornerClass(cornerStyle)}`}
-        style={style}
+        data-tema-loja={style["--brand-esquema"]}
+        style={style as CSSProperties}
       >
         <BrandFontFace url={customFontUrl} faces={fontFaces} />
         <AuthFrame>

@@ -5,7 +5,7 @@ import type { LandingData } from "@/features/marketing/shop-landing";
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -51,6 +51,7 @@ import {
 
 type Contexto = {
   vitrine?: LandingData;
+  aoEscolherContato?: (slug: string | null) => void;
   atual?: boolean;
   turno?: string;
   loja: string;
@@ -87,6 +88,7 @@ export function AgendamentoNaPagina({
   revisaoEscolha,
   voltarAVitrine,
   vitrine,
+  aoEscolherContato,
   atual,
   ...contexto
 }: Contexto & {
@@ -169,6 +171,7 @@ export function AgendamentoNaPagina({
         <AgendaDaLoja
           {...contexto}
           vitrine={vitrine}
+          aoEscolherContato={aoEscolherContato}
           atual={atual}
           host={host}
           catalogo={catalogo.data}
@@ -212,6 +215,7 @@ function AgendaDaLoja({
   time,
   catalogo,
   vitrine,
+  aoEscolherContato,
   atual = true,
   naPagina = false,
   comSessao = false,
@@ -303,6 +307,12 @@ function AgendaDaLoja({
   const escolha = servico ? ofertasDoProfissional.get(servico.id) : undefined;
   const indiceMembro = equipe.findIndex((opcao) => opcao.profissional === profissional);
   const equipeDefinida = Boolean(escolhido && indiceMembro >= 0);
+  // Uma sugestão do rodízio ainda não é a escolha do cliente.
+  const contatoEscolhido = equipeDefinida ? (profissional ?? null) : null;
+  useEffect(() => {
+    aoEscolherContato?.(contatoEscolhido);
+    return () => aoEscolherContato?.(null);
+  }, [aoEscolherContato, contatoEscolhido]);
   const servicoDefinido = Boolean(servico && idServico && (porServico || escolha));
   const sugerirServico = Boolean(!idServico && servico && regras.data?.servico === servico.id);
   const datas = useMemo(() => {

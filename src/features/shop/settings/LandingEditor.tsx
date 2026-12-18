@@ -779,6 +779,7 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
                 )}
               </Field>
             </div>
+            <p className="text-sm text-muted-foreground">{t("landingEditor.staffContacts")}</p>
           </fieldset>
 
           {/* O link fica sobre a prévia; no celular, também no fim da aba Editar. */}

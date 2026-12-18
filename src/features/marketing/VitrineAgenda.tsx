@@ -2,6 +2,9 @@ import { Expediente } from "./Expediente";
 import { assinaturaDaAgenda } from "./identidade-agenda";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useDemo } from "@/features/demo/context";
+import { supabase } from "@/integrations/supabase/client";
 import { Instagram, MapPin, MessageCircle, RefreshCw } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -11,7 +14,7 @@ import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
 
 import { useHoraNaLoja } from "./useHoraNaLoja";
-import { instagramUrl, mapsUrl, whatsappUrl, type LandingData } from "./shop-landing";
+import { contatosDaVitrine, mapsUrl, type LandingData } from "./shop-landing";
 import type { PerfilPublico } from "./PerfilProfissional";
 import "./vitrine-agenda.css";
 import "./painel-publico.css";
@@ -95,6 +98,7 @@ export function VitrineAgenda({
 }) {
   const { shop, landing } = data;
   const { t } = useI18n();
+  const demo = useDemo();
   const pessoa = perfil?.profissional;
   const hora = useHoraNaLoja(shop.timezone);
   const indicador = useAtualizar();
@@ -103,9 +107,32 @@ export function VitrineAgenda({
   const [pronta, mostrar] = useState<string | null>(null);
   const [falhou, falhar] = useState<string | null>(null);
   const nome = shop.display_name || shop.name;
-  const insta = landing.enabled ? instagramUrl(landing.instagram) : null;
+  const [escolha, definirContato] = useState<string | null>(null);
+  const slugContato = pessoa?.slug ?? escolha;
+  // No link pessoal o perfil já veio da rota. Na vitrine consultamos só quem foi escolhido.
+  const consultaContato = useQuery({
+    queryKey: ["contato-do-perfil", shop.id, host, escolha],
+    enabled: !demo && !pessoa && !!escolha && landing.enabled && landing.show_staff,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      if (demo || !escolha) return null;
+      const resposta = await supabase
+        .rpc("perfil_publico_profissional", {
+          p_host: host,
+          p_slug: escolha,
+        })
+        .abortSignal(signal);
+      if (resposta.error) throw resposta.error;
+      return resposta.data as unknown as PerfilPublico | null;
+    },
+  });
+  const { instagram, whatsapp } = contatosDaVitrine(
+    data,
+    slugContato,
+    perfil ?? (demo || consultaContato.isError ? null : consultaContato.data),
+  );
   const mapa = landing.enabled ? mapsUrl(landing.address) : null;
-  const contato = landing.enabled ? whatsappUrl(landing.whatsapp) : null;
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
   const [logoIndisponivel, marcarFalha] = useState<string | null>(null);
   const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome);
@@ -159,7 +186,7 @@ export function VitrineAgenda({
               </div>
             )}
             <div className="va-controles">
-              {insta && (
+              {instagram.length > 0 && (
                 <button
                   type="button"
                   aria-label={t("shopLanding.instagram")}
@@ -197,6 +224,7 @@ export function VitrineAgenda({
               lojaId={shop.id}
               equipe={!pessoa}
               barber={pessoa?.slug}
+              aoEscolherContato={pessoa ? undefined : definirContato}
               vitrine={data}
               atual={atual}
             />
@@ -219,12 +247,16 @@ export function VitrineAgenda({
                   {t("shopLanding.directions")}
                 </a>
               )}
-              {contato && (
-                <a href={contato} target="_blank" rel="noreferrer">
-                  <MessageCircle size={18} />
-                  {t("shopLanding.whatsapp")}
+              {whatsapp.map((contato) => (
+                <a key={contato.href} href={contato.href} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} aria-hidden />
+                  <span>
+                    {slugContato
+                      ? t("shopLanding.whatsappName", { name: contato.nome })
+                      : t("shopLanding.whatsapp")}
+                  </span>
                 </a>
-              )}
+              ))}
               <LanguageSwitcher showCode />
             </div>
             <div className="va-sessao">{topBar}</div>
@@ -235,14 +267,16 @@ export function VitrineAgenda({
           </footer>
         </main>
       </div>
-      {insta && (
+      {instagram.length > 0 && (
         <dialog ref={social} className="va-social" aria-label={t("shopLanding.instagram")}>
-          <Instagram />
-          <strong>{nome}</strong>
-          <span>{landing.instagram}</span>
-          <a href={insta} target="_blank" rel="noreferrer">
-            {t("agenda.seguir")}
-          </a>
+          <Instagram aria-hidden />
+          <strong>{t("agenda.seguir")}</strong>
+          {instagram.map((contato) => (
+            <a key={contato.href} href={contato.href} target="_blank" rel="noreferrer">
+              <strong>{contato.nome}</strong>
+              <span>@{contato.usuario}</span>
+            </a>
+          ))}
           <form method="dialog">
             <button>{t("common.close")}</button>
           </form>

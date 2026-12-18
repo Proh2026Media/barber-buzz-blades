@@ -20,7 +20,14 @@ import { appearanceDiff } from "./appearance-diff.ts";
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
 /** Uma linha "o que muda": rótulo, valor novo e (se mudou) o valor de antes. */
-export type DiffRow = { key: string; label: string; value: string; previous?: string; image?: string; previousImage?: string };
+export type DiffRow = {
+  key: string;
+  label: string;
+  value: string;
+  previous?: string;
+  image?: string;
+  previousImage?: string;
+};
 
 /** Um dia da semana no pedido de horários: antes e depois ("" = fechado). */
 export type WeekDiffDay = {
@@ -161,7 +168,10 @@ export function describeChange(
   };
 
   if (kind === "identity.update") {
-    return { ...view, rows: appearanceDiff(asRecord(payload.changes), asRecord(payload.previous), ctx) };
+    return {
+      ...view,
+      rows: appearanceDiff(asRecord(payload.changes), asRecord(payload.previous), ctx),
+    };
   }
 
   if (kind.startsWith("service.")) {
@@ -242,6 +252,19 @@ export function describeChange(
         activeText(payload.active),
         current ? activeText(current.active) : null,
       );
+    }
+    for (const [campo, rotulo] of [
+      ["public_whatsapp", "catalog.staff.whatsapp"],
+      ["public_instagram", "catalog.staff.instagram"],
+    ] as const) {
+      if (campo in payload && textOf(payload[campo]) !== textOf(current?.[campo])) {
+        push(
+          campo,
+          t(rotulo),
+          str(payload[campo]) || t("eq.diff.empty"),
+          current ? str(current[campo]) || t("eq.diff.empty") : null,
+        );
+      }
     }
     if (current && "bio" in payload && textOf(payload.bio) !== textOf(current.bio))
       push(

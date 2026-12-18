@@ -1307,6 +1307,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
         bio: draft.bio,
         avatar_url: draft.avatar_url,
         cover_url: draft.cover_url,
+        public_whatsapp: draft.public_whatsapp,
+        public_instagram: draft.public_instagram,
       };
       if (demo) {
         if (!canManageTeam) throw new Error(t("shop.error.roleTeam"));
@@ -1384,7 +1386,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
 
   /**
    * "Meu perfil e link": dono e sócio gravam como qualquer mudança da equipe (pode ir para
-   * aprovação); os outros profissionais gravam só a própria linha (nome, "sobre" e foto).
+   * aprovação); os outros profissionais gravam só a própria linha (perfil e contatos públicos).
    */
   async function saveOwnProfile(draft: StaffDraft): Promise<SaveOutcome> {
     const own = ownStaffRow;
@@ -1395,6 +1397,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       bio: draft.bio,
       avatar_url: powers.ownPhoto ? draft.avatar_url : own.avatar_url,
       cover_url: powers.ownPhoto ? draft.cover_url : own.cover_url,
+      public_whatsapp: draft.public_whatsapp,
+      public_instagram: draft.public_instagram,
     };
     if (demo) {
       demo.dispatch({
@@ -1980,6 +1984,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   return (
     <WorkspaceFrame
       className={`arena-workspace shop-workspace min-h-screen bg-background text-foreground ${brandFontScopeClass(settings?.font_scope)} ${brandCornerClass(settings?.corner_style)} ${settings?.floating_chrome ? "brand-chrome-floating" : ""}`}
+      data-tema-loja={brandStyle?.["--brand-esquema"]}
       style={brandStyle ? (brandStyle as CSSProperties) : undefined}
     >
       <BrandRootVariables vars={brandStyle} />

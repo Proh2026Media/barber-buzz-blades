@@ -598,3 +598,21 @@ test("ação principal no escuro mantém a cor da família e lê bem", () => {
     );
   }
 });
+
+test("Ajustes mantém uma raiz de tema e a paleta da plataforma só vale fora da loja", () => {
+  const pontos = readFileSync(
+    new URL("../../features/loyalty/LoyaltyAdminPage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(pontos, /!embedded && <BrandRootVariables/);
+  assert.match(pontos, /if \(embedded \|\| !shop\?\.id\) return;/);
+  const css = readFileSync(new URL("../../styles.css", import.meta.url), "utf8");
+  for (const modo of ["html", "html.dark"]) {
+    assert.ok(css.includes(modo + '[data-paleta="neutra"]:not([data-tema-loja])'));
+  }
+  const painel = readFileSync(
+    new URL("../../features/shop/ShopShell.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(painel, /data-tema-loja=\{brandStyle\?\.\["--brand-esquema"\]\}/);
+});

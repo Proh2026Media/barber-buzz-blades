@@ -10,6 +10,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DEFAULT_LANDING,
+  contatosDaVitrine,
+  instagramPublico,
+  whatsappPublico,
   resumirServicosDaEquipe,
   servicosAgendaveisDaVitrine,
   cleanLandingConfig,
@@ -334,4 +337,96 @@ test("A assinatura da Externa só acompanha a identidade cadastrada corresponden
   assert.equal(assinaturaDaAgenda("outra", logo, nome), null);
   assert.equal(assinaturaDaAgenda("externabarbearia", "/nova.svg", nome), null);
   assert.equal(assinaturaDaAgenda("externabarbearia", logo, "Outro nome"), null);
+});
+
+test("contatos do perfil aceitam DDD, código de país, @ ou link de perfil sem parâmetros", () => {
+  assert.equal(whatsappPublico("(11) 99999-0000"), "+5511999990000");
+  assert.equal(whatsappPublico("5511999990000"), "+5511999990000");
+  assert.equal(whatsappPublico("+351 912 345 678"), "+351912345678");
+  assert.equal(whatsappPublico(" +1 (202) 555-0143 "), "+12025550143");
+  for (const dado of [
+    "",
+    "(00)",
+    "99999-0000",
+    "+55 12345678",
+    "1+2025550143",
+    "texto11999990000",
+    "+1234567890123456",
+  ])
+    assert.equal(whatsappPublico(dado), null, dado);
+  assert.equal(instagramPublico(" @Primeiro.B "), "primeiro.b");
+  assert.equal(instagramPublico("https://www.instagram.com/perfil_um/?igsh=teste"), "perfil_um");
+  for (const dado of [
+    "",
+    "https://instagram.com.evil.invalid/alguem",
+    "https://instagram.com/p/id",
+    "..",
+    "a..b",
+    "@a b",
+    "nome.",
+    "a".repeat(31),
+  ])
+    assert.equal(instagramPublico(dado), null, dado);
+});
+
+test("o contato exige a loja e a escolha certas, acompanha a troca de profissional e mantém um endereço", () => {
+  const dados = parseLandingData({
+    shop: { id: "loja1", name: "Oficina" },
+    landing: { whatsapp: "(11) 99999-0000", instagram: "@oficina", address: "Rua A" },
+  });
+  assert.ok(dados);
+  const primeiro = {
+    loja: { id: "loja1" },
+    profissional: { slug: "um", nome: "Primeiro", whatsapp: "+5511999990001", instagram: "@um" },
+  };
+  const segundo = {
+    loja: { id: "loja1" },
+    profissional: { slug: "dois", nome: "Segundo", whatsapp: "+5511999990002", instagram: "@dois" },
+  };
+  const loja = contatosDaVitrine(dados, null);
+  assert.deepEqual(loja.whatsapp, [{ nome: "Oficina", href: "https://wa.me/5511999990000" }]);
+  assert.deepEqual(contatosDaVitrine(dados, null, primeiro), loja);
+  assert.deepEqual(contatosDaVitrine(dados, "um", { ...primeiro, loja: { id: "loja2" } }), loja);
+  assert.deepEqual(contatosDaVitrine(dados, "dois", primeiro), loja);
+  assert.deepEqual(
+    contatosDaVitrine(dados, "um", primeiro).whatsapp.map((c) => c.href),
+    ["https://wa.me/5511999990001", "https://wa.me/5511999990000"],
+  );
+  assert.deepEqual(
+    contatosDaVitrine(dados, "dois", segundo).instagram.map((c) => c.usuario),
+    ["dois", "oficina"],
+  );
+  assert.equal(dados.landing.address, "Rua A");
+  dados.landing.show_staff = false;
+  assert.deepEqual(contatosDaVitrine(dados, "um", primeiro), loja);
+  dados.landing.enabled = false;
+  assert.deepEqual(contatosDaVitrine(dados, "dois", segundo), { instagram: [], whatsapp: [] });
+});
+
+test("contatos duplicados aparecem uma vez, sem contato pessoal o link fica com os da loja", () => {
+  const dados = parseLandingData({
+    shop: { id: "a", name: "Oficina" },
+    landing: { whatsapp: "(11) 99999-0000", instagram: "@OFICINA" },
+  });
+  assert.ok(dados);
+  const base = { slug: "um", nome: "Primeiro" };
+  const igual = contatosDaVitrine(dados, "um", {
+    loja: { id: "a" },
+    profissional: { ...base, whatsapp: "+5511999990000", instagram: "oficina" },
+  });
+  assert.equal(igual.instagram.length, 1);
+  assert.equal(igual.whatsapp.length, 1);
+  assert.deepEqual(
+    contatosDaVitrine(dados, "um", { loja: { id: "a" }, profissional: base }),
+    contatosDaVitrine(dados, null),
+  );
+  dados.landing.instagram = "";
+  dados.landing.whatsapp = "";
+  assert.equal(
+    contatosDaVitrine(dados, "um", {
+      loja: { id: "a" },
+      profissional: { ...base, instagram: "um" },
+    }).instagram[0].usuario,
+    "um",
+  );
 });

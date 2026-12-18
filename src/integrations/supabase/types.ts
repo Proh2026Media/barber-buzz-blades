@@ -441,6 +441,8 @@ export type Database = {
           bio?: string | null;
           avatar_url?: string | null;
           cover_url?: string | null;
+          public_instagram?: string | null;
+          public_whatsapp?: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -454,6 +456,8 @@ export type Database = {
           bio?: string | null;
           avatar_url?: string | null;
           cover_url?: string | null;
+          public_instagram?: string | null;
+          public_whatsapp?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -467,6 +471,8 @@ export type Database = {
           bio?: string | null;
           avatar_url?: string | null;
           cover_url?: string | null;
+          public_instagram?: string | null;
+          public_whatsapp?: string | null;
           created_at?: string;
           updated_at?: string;
         };

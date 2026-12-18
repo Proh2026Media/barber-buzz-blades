@@ -418,6 +418,31 @@ export function sortStaffByAvailability(staff: LandingStaff[]): LandingStaff[] {
     .map(({ member }) => member);
 }
 
+/** O cadastro do profissional é independente do telefone da conta e do endereço da loja. */
+export function instagramPublico(valor: string) {
+  const texto = valor.trim();
+  const link = texto.match(
+    /^https?:\/\/(?:www\.)?instagram\.com\/([a-z0-9._]{1,30})\/?(?:[?#].*)?$/i,
+  );
+  const usuario = link ? link[1] : texto.replace(/^@/, "");
+  if (!/^[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?$/i.test(usuario) || usuario.includes(".."))
+    return null;
+  return usuario.toLowerCase();
+}
+
+export function whatsappPublico(valor: string) {
+  const texto = valor.trim();
+  if (!/^\+?[\d ()-]+$/.test(texto)) return null;
+  let digitos = texto.replace(/\D/g, "");
+  if (!texto.startsWith("+") && digitos.length <= 11) {
+    if (!/^[1-9]\d{9,10}$/.test(digitos)) return null;
+    digitos = "55" + digitos;
+  }
+  if (!/^[1-9]\d{7,14}$/.test(digitos)) return null;
+  if (digitos.startsWith("55") && !/^55[1-9]\d{9,10}$/.test(digitos)) return null;
+  return "+" + digitos;
+}
+
 export function instagramUrl(handle: string) {
   const clean = handle.trim().replace(/^@/, "");
   return clean ? `https://instagram.com/${encodeURIComponent(clean)}` : null;
@@ -428,6 +453,45 @@ export function whatsappUrl(phone: string) {
   if (digits.length < 8) return null;
   if (!phone.trim().startsWith("+") && digits.length <= 11) digits = `55${digits}`;
   return `https://wa.me/${digits}`;
+}
+
+type ContatoDoPerfil = {
+  loja: { id: string };
+  profissional: { slug: string; nome: string; instagram?: string | null; whatsapp?: string | null };
+};
+
+/** O contato acompanha a escolha explícita no domínio atual. Um retorno antigo nunca
+ * substitui o contato do profissional selecionado depois, mesmo entre lojas homônimas. */
+export function contatosDaVitrine(
+  { shop, landing }: Pick<LandingData, "shop" | "landing">,
+  slug: string | null,
+  perfil?: ContatoDoPerfil | null,
+) {
+  const instagram: { nome: string; usuario: string; href: string }[] = [];
+  const whatsapp: { nome: string; href: string }[] = [];
+  if (!landing.enabled) return { instagram, whatsapp };
+  function adicionar(nome: string, rede: string, telefone: string) {
+    const usuario = instagramPublico(rede);
+    const href = usuario && instagramUrl(usuario);
+    if (href && !instagram.some((item) => item.href === href)) {
+      instagram.push({ nome, usuario, href });
+    }
+    const link = whatsappUrl(telefone);
+    if (link && !whatsapp.some((item) => item.href === link)) {
+      whatsapp.push({ nome, href: link });
+    }
+  }
+  if (
+    landing.show_staff &&
+    slug &&
+    perfil?.loja.id === shop.id &&
+    perfil.profissional.slug === slug
+  ) {
+    const pessoa = perfil.profissional;
+    adicionar(pessoa.nome, pessoa.instagram ?? "", whatsappPublico(pessoa.whatsapp ?? "") ?? "");
+  }
+  adicionar(shop.display_name || shop.name, landing.instagram, landing.whatsapp);
+  return { instagram, whatsapp };
 }
 
 export function mapsUrl(address: string) {

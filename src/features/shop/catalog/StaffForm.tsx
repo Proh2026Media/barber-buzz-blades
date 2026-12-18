@@ -36,6 +36,7 @@ import {
 import { SERVICE_IMAGE_ACCEPT, validateServiceImage } from "@/lib/shop/service-image";
 import { PORTRAIT_FOCUS_Y } from "@/lib/shop/service-image-crop";
 import { isValidBookingSlug, slugifyPt } from "@/lib/shop/slugify";
+import { instagramPublico, whatsappPublico } from "@/features/marketing/shop-landing";
 import { useDevice } from "@/lib/device";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ import type { SaveOutcome, StaffDraft, StaffRow } from "./types";
 
 const BIO_MAX = 280;
 
-type Errors = Partial<Record<"name" | "slug", string>>;
+type Errors = Partial<Record<"name" | "slug" | "whatsapp" | "instagram", string>>;
 
 /**
  * Versão "durante a digitação" do link: minúsculas, sem acento e com espaço/símbolo virando
@@ -115,6 +116,8 @@ export function StaffForm({
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [bio, setBio] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
   const [photoToCrop, setPhotoToCrop] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -130,6 +133,8 @@ export function StaffForm({
     setSlug(editing?.booking_slug ?? (editing ? slugifyPt(editing.display_name) : ""));
     setSlugTouched(Boolean(editing));
     setBio(editing?.bio ?? "");
+    setWhatsapp(editing?.public_whatsapp ?? "");
+    setInstagram(editing?.public_instagram ?? "");
     setAvatar(editing?.avatar_url ?? null);
     setCapa(editing?.cover_url ?? null);
     setErroCapa(null);
@@ -149,6 +154,10 @@ export function StaffForm({
     if (!slugLocked && (!finalSlug || !isValidBookingSlug(finalSlug))) {
       next.slug = t("catalog.staff.error.slug");
     }
+    if (whatsapp.trim() && !whatsappPublico(whatsapp))
+      next.whatsapp = t("catalog.staff.error.whatsapp");
+    if (instagram.trim() && !instagramPublico(instagram))
+      next.instagram = t("landingEditor.problem.instagram");
     return next;
   }
 
@@ -170,6 +179,8 @@ export function StaffForm({
       bio: bio.trim() || null,
       avatar_url: avatar,
       cover_url: capa,
+      public_whatsapp: whatsappPublico(whatsapp),
+      public_instagram: instagramPublico(instagram),
     };
     setState("saving");
     setSubmitError(null);
@@ -477,6 +488,47 @@ export function StaffForm({
     </Field>
   );
 
+  const contatos = (
+    <fieldset className="min-w-0 space-y-3">
+      <legend className="text-sm font-bold">{t("catalog.staff.contacts")}</legend>
+      <p className="text-sm text-muted-foreground">{t("catalog.staff.contactsHint")}</p>
+      <Field label={t("catalog.staff.whatsapp")} optional error={errors.whatsapp}>
+        {(props) => (
+          <input
+            {...props}
+            type="tel"
+            autoComplete="off"
+            maxLength={26}
+            value={whatsapp}
+            placeholder={t("catalog.staff.whatsappPlaceholder")}
+            onChange={(event) => {
+              setWhatsapp(event.target.value);
+              if (errors.whatsapp) setErrors((current) => ({ ...current, whatsapp: undefined }));
+            }}
+            className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+          />
+        )}
+      </Field>
+      <Field label={t("catalog.staff.instagram")} optional error={errors.instagram}>
+        {(props) => (
+          <input
+            {...props}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={instagram}
+            placeholder={t("catalog.staff.instagramPlaceholder")}
+            onChange={(event) => {
+              setInstagram(event.target.value);
+              if (errors.instagram) setErrors((current) => ({ ...current, instagram: undefined }));
+            }}
+            className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+          />
+        )}
+      </Field>
+    </fieldset>
+  );
+
   const dangerBlock =
     editing && onDelete ? (
       <DangerZone
@@ -567,6 +619,7 @@ export function StaffForm({
             {nameField}
             {linkFields}
             {bioField}
+            {contatos}
             {dangerBlock}
           </form>
         </DialogScrollArea>
@@ -594,6 +647,7 @@ export function StaffForm({
               {nameField}
               {linkFields}
               {bioField}
+              {contatos}
               {dangerBlock}
             </div>
             <DialogAside>{previewPanel}</DialogAside>

@@ -180,11 +180,12 @@ export function LoyaltyAdminPage({
   const [program, setProgram] = useState<LoyaltyProgram | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Identidade da loja (modo de canto, cores e fontes), igual à raiz do ShopShell.
+  // Dentro de Ajustes, o ShopShell já fornece cores, cantos e fontes, inclusive aos
+  // portais. Montar outra raiz aqui apagava o tema do painel ao sair de Pontos.
   const [settings, setSettings] = useState<Tables<"barbershop_settings"> | null>(null);
 
   useEffect(() => {
-    if (!shop?.id) return;
+    if (embedded || !shop?.id) return;
     let active = true;
     void supabase
       .from("barbershop_settings")
@@ -197,7 +198,7 @@ export function LoyaltyAdminPage({
     return () => {
       active = false;
     };
-  }, [shop?.id]);
+  }, [embedded, shop?.id]);
 
   const loadProgram = useCallback(async () => {
     if (!shop?.id) return;
@@ -255,25 +256,31 @@ export function LoyaltyAdminPage({
     { id: "clientes", label: t("loyalty.admin.part.customers"), icon: Users },
   ];
 
-  const brandStyle = settings
-    ? brandVariables(
-        settings.primary_color,
-        settings.accent_color,
-        settings.font_family,
-        settings.custom_font_url,
-        settings.header_font_weight,
-        settings.header_font_style,
-        settings.corner_style,
-      )
-    : null;
+  const brandStyle =
+    !embedded && settings
+      ? brandVariables(
+          settings.primary_color,
+          settings.accent_color,
+          settings.font_family,
+          settings.custom_font_url,
+          settings.header_font_weight,
+          settings.header_font_style,
+          settings.corner_style,
+        )
+      : null;
 
   return (
     <div
-      className={`${embedded ? "" : "arena-workspace min-h-dvh bg-background"} text-foreground ${brandFontScopeClass(settings?.font_scope)} ${brandCornerClass(settings?.corner_style)}`}
+      className={
+        embedded
+          ? "text-foreground"
+          : `arena-workspace min-h-dvh bg-background text-foreground ${brandFontScopeClass(settings?.font_scope)} ${brandCornerClass(settings?.corner_style)}`
+      }
       style={brandStyle ? (brandStyle as CSSProperties) : undefined}
+      data-tema-loja={brandStyle?.["--brand-esquema"]}
     >
-      <BrandRootVariables vars={brandStyle} />
-      {settings && (
+      {!embedded && <BrandRootVariables vars={brandStyle} />}
+      {!embedded && settings && (
         <BrandFontFace url={settings.custom_font_url} faces={settings.custom_font_faces} />
       )}
       {!embedded && (

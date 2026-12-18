@@ -405,10 +405,14 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
     draft.header_font_weight,
     draft.header_font_style,
     draft.corner_style,
-  ) as React.CSSProperties;
+  );
+  const temaDaPrevia = {
+    "data-tema-loja": previewStyle["--brand-esquema"],
+    style: previewStyle as React.CSSProperties,
+  };
 
   const escolhaDeGrafia = (
-    <div style={previewStyle} className="space-y-3">
+    <div {...temaDaPrevia} className="space-y-3">
       <ChoiceChips
         label={t("brand.name.case.label")}
         value={draft.brand_name_case}
@@ -680,7 +684,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
           {!isMobile && <BrandFontFace url={previewFontUrl} faces={previewFontFaces} />}
           <div
             className={`brand-preview overflow-hidden rounded-[var(--panel-radius)] border border-border bg-card shadow-md ${brandFontScopeClass(draft.font_scope)} ${brandCornerClass(draft.corner_style)} ${draft.floating_chrome ? "brand-chrome-floating" : ""}`}
-            style={previewStyle}
+            {...temaDaPrevia}
           >
             <div className="brand-preview-header flex items-center gap-3 border-b border-border/60 py-3 pr-4">
               <span
@@ -762,7 +766,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
             aria-hidden="true"
             hidden={bigPreviewVisible}
             className={`brand-preview me-10 flex items-center gap-3 overflow-hidden rounded-[var(--panel-radius)] border border-border bg-card px-3 py-2 ${brandFontScopeClass(draft.font_scope)} ${brandCornerClass(draft.corner_style)}`}
-            style={previewStyle}
+            {...temaDaPrevia}
           >
             <span
               className="brand-preview-logo quadro-logo-loja size-9"
@@ -1177,7 +1181,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
             }))}
           />
 
-          <div style={previewStyle}>
+          <div {...temaDaPrevia}>
             <ChoiceChips
               label={t("brand.font.weightTitle")}
               value={`${draft.header_font_weight}-${draft.header_font_style}`}
@@ -1214,7 +1218,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
             icon={Upload}
             defaultOpen={Boolean(previewFontUrl)}
           >
-            <div className="space-y-3" style={previewStyle}>
+            <div className="space-y-3" {...temaDaPrevia}>
               <button
                 type="button"
                 onClick={() => fontInput.current?.click()}

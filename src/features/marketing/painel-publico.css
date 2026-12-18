@@ -1319,3 +1319,28 @@ body:has(.va .calendario[open]) {
 .va .calendario[data-saindo] {
   pointer-events: none;
 }
+
+/* Os destinos identificam o titular inclusive quando os dois contatos estão disponíveis. */
+.va .va-acoes a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.va .va-acoes a svg {
+  flex-shrink: 0;
+}
+.va-social[open] {
+  max-height: 90dvh;
+  overflow-y: auto;
+  justify-content: safe center;
+  text-align: center;
+}
+.va-social a {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.va-social a span {
+  font-size: 0.875rem;
+}

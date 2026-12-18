@@ -31,6 +31,8 @@ export type StaffDraft = {
   bio: string | null;
   avatar_url: string | null;
   cover_url: string | null;
+  public_whatsapp: string | null;
+  public_instagram: string | null;
 };
 
 /** Mudanças à espera dos sócios, por id do serviço/profissional. */

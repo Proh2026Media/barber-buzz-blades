@@ -369,7 +369,7 @@
 
 /* Tema neutro da plataforma (opção de uso da Aurset, claro e escuro): só os oito neutros do
    kit. Liga por `data-paleta="neutra"` no <html> (src/lib/paleta.ts). */
-html[data-paleta="neutra"] {
+html[data-paleta="neutra"]:not([data-tema-loja]) {
   --au-chao: var(--au-gelo);
   --au-chao-meio: #eeeeee;
   --au-chao-leve: #f4f4f4;
@@ -398,7 +398,7 @@ html[data-paleta="neutra"] {
   --foco-cor-interna: var(--au-sal);
   --foco-cor-externa: var(--au-grafite);
 }
-html.dark[data-paleta="neutra"] {
+html.dark[data-paleta="neutra"]:not([data-tema-loja]) {
   --au-chao: var(--au-grafite);
   --au-chao-meio: #1c1c1c;
   --au-chao-leve: #333333;

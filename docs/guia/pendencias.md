@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**Feito em 18/12/2026.** Ajustes preserva a marca ao trocar de aba. Os perfis podem divulgar WhatsApp e Instagram por profissional junto dos contatos da loja. O endereço continua único por estabelecimento. [Migração e conferências](../implantacao-contatos-publicos-2026-12-18.md).
+
 **Feito em 06/12/2026.** O agendamento distingue horários que o cliente pode escolher de datas fechadas. As diretrizes de interface registram o uso do tracejado para indisponibilidade.
 
 **02/12/2026.** A vitrine e o perfil permitem concluir a escolha e conferir os detalhes do pré-agendamento em uma única página. O perfil fixa o profissional e começa em Serviço.

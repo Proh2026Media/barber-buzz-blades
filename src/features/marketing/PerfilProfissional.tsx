@@ -31,6 +31,8 @@ export type PerfilPublico = {
     nome: string;
     foto: string | null;
     bio: string | null;
+    whatsapp?: string | null;
+    instagram?: string | null;
     capa: string | null;
   };
   servicos: {
