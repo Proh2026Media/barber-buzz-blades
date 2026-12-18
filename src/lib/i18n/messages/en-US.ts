@@ -1,6 +1,40 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const enUS: Record<MessageKey, string> = {
+  "gstaff.accountInUse":
+    "This account has linked calendars. Reconnect the same account or unlink its calendars before switching.",
+  "gstaff.title": "Calendars by professional",
+  "gstaff.intro":
+    "Choose a professional at {shop} and their calendar. Each calendar is reserved for one person at this shop.",
+  "gstaff.readonly": "This calendar is read-only.",
+  "gstaff.inUse": "This calendar is already in use. Choose another to keep appointments separate.",
+  "gstaff.denied": "Check your access to the shop and make sure the professional is active.",
+  "gstaff.stale": "The link has changed. Refresh the list before continuing.",
+  "gstaff.googleError": "Check that the Google account still has access to this calendar.",
+  "gstaff.error": "We could not check the calendar links. Refresh the list.",
+  "gstaff.empty": "Add an active professional to choose a calendar.",
+  "gstaff.removed": "Calendar unlinked. Your Google account is still connected.",
+  "gstaff.synced": "Updated the calendar for {name}. Events imported from Google ({count}).",
+  "gstaff.partial": "Link saved. Select Sync calendar to retry the import.",
+  "gstaff.locked": "Set up by another administrator",
+  "gstaff.free": "Choose calendar",
+  "gstaff.choose": "Calendar for {name}",
+  "gstaff.busy": "In use",
+  "gstaff.previous": "Previously selected",
+  "gstaff.copy": "Send appointments for {name} at this shop to Google",
+  "gstaff.hint":
+    "Includes upcoming appointments, changes and cancellations. Client names stay in Aurset.",
+  "gstaff.save": "Save and sync",
+  "gstaff.enabled": "Automatic updates are on",
+  "gstaff.pending": "Pending updates to Google ({count})",
+  "gstaff.failed": "Some appointments need updating. Check edit access and save again.",
+  "gstaff.unlink": "Unlink calendar",
+  "gstaff.change": "Update link?",
+  "gstaff.review": "{name} · {calendar}",
+  "gstaff.removeCopies":
+    "Copies of this person’s upcoming appointments will be removed from the previous calendar. Bookings stay in Aurset.",
+  "gstaff.keepOthers": "Other professionals’ calendars stay the same.",
+  "gstaff.disconnect": "This removes this account’s links at every shop and all imported events.",
   "refresh.button": "Refresh page",
   "refresh.pull": "Pull to refresh",
   "refresh.release": "Release to refresh",

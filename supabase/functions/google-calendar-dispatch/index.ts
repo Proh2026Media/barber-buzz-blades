@@ -1,3 +1,4 @@
+import { dispatchStaff } from "../_shared/google-staff.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, ensureFreshAccessToken, googleOAuthConfig, json } from "../_shared/google.ts";
 
@@ -105,7 +106,10 @@ Deno.serve(async (req) => {
   if (claimError) return json({ error: claimError.message }, 500);
 
   const pushes = (batch ?? []) as Push[];
-  const tokens = new Map<string, { token: string; calendarId: string } | { error: string }>();
+  const tokens = new Map<
+    string,
+    { token: string; calendarId: string; canCopy: boolean } | { error: string }
+  >();
   let done = 0;
   let failed = 0;
 
@@ -136,7 +140,11 @@ Deno.serve(async (req) => {
               oauth.clientId,
               oauth.clientSecret,
             );
-            tokens.set(push.user_id, { token, calendarId });
+            tokens.set(push.user_id, {
+              token,
+              calendarId,
+              canCopy: connection.push_scope === "mine" || connection.push_scope === "shop",
+            });
           } catch (err) {
             tokens.set(push.user_id, {
               error: err instanceof Error ? err.message : "Conexão Google expirada.",
@@ -170,6 +178,12 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Uma tarefa pessoal que ficou na fila antes da delegação não pode
+      // cair na agenda de um profissional. Exclusões acima mantêm o destino original.
+      if (!auth.canCopy) {
+        await finish(false, { p_error: "Cópia pessoal desativada." });
+        continue;
+      }
       const { data: appt, error: apptError } = await admin
         .from("appointments")
         .select(
@@ -248,5 +262,34 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ok: true, claimed: pushes.length, done, failed });
+  try {
+    const staff = await dispatchStaff(
+      async (fn, args) => {
+        const { data, error } = await admin.rpc(fn, args);
+        if (error) throw new Error("GOOGLE_STAFF_QUEUE");
+        return data;
+      },
+      async (id) => {
+        const { data: connection, error } = await admin
+          .from("google_connections")
+          .select("*")
+          .eq("id", id)
+          .single();
+        if (error || !connection) throw new Error("GOOGLE_STAFF_ACCOUNT");
+        return ensureFreshAccessToken(admin, connection, oauth.clientId, oauth.clientSecret);
+      },
+    );
+    return json({
+      ok: true,
+      claimed: pushes.length + staff.claimed,
+      done: done + staff.done,
+      failed: failed + staff.failed,
+      staff,
+    });
+  } catch {
+    return json(
+      { ok: false, error: "GOOGLE_STAFF_QUEUE", claimed: pushes.length, done, failed },
+      500,
+    );
+  }
 });

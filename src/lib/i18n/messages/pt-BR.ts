@@ -1,5 +1,40 @@
 /** Dicionário principal (fonte). Toda chave nova nasce aqui, em pt-BR. */
 export const ptBR = {
+  "gstaff.accountInUse":
+    "Esta conta já tem agendas vinculadas. Reconecte a mesma conta ou desvincule as agendas antes de trocar.",
+  "gstaff.title": "Agenda por profissional",
+  "gstaff.intro":
+    "Escolha um profissional de {shop} e a agenda que ele usa. Cada agenda fica reservada para uma pessoa nessa loja.",
+  "gstaff.readonly": "Esta agenda permite apenas leitura.",
+  "gstaff.inUse": "Esta agenda já está em uso. Escolha outra para separar os horários.",
+  "gstaff.denied": "Verifique seu acesso à loja e se o profissional está ativo.",
+  "gstaff.stale": "O vínculo mudou. Atualize a lista antes de continuar.",
+  "gstaff.googleError": "Confira se a conta Google ainda tem acesso a essa agenda.",
+  "gstaff.error": "Não foi possível conferir os vínculos. Atualize a lista.",
+  "gstaff.empty": "Cadastre um profissional ativo para escolher uma agenda.",
+  "gstaff.removed": "Agenda desvinculada. A conta Google continua conectada.",
+  "gstaff.synced": "Agenda de {name} atualizada. Eventos importados do Google ({count}).",
+  "gstaff.partial": "Vínculo salvo. Toque em Sincronizar agenda para tentar importar novamente.",
+  "gstaff.locked": "Configurado por outro administrador",
+  "gstaff.free": "Escolher agenda",
+  "gstaff.choose": "Agenda de {name}",
+  "gstaff.busy": "Em uso",
+  "gstaff.previous": "Escolha anterior",
+  "gstaff.copy": "Enviar ao Google os horários de {name} nesta loja",
+  "gstaff.hint":
+    "Inclui horários futuros, remarcações e cancelamentos. Os nomes dos clientes ficam na Aurset.",
+  "gstaff.save": "Salvar e sincronizar",
+  "gstaff.enabled": "Envio automático ativado",
+  "gstaff.pending": "Cópias pendentes no Google ({count})",
+  "gstaff.failed": "Há horários sem atualizar. Confira o acesso de edição e salve novamente.",
+  "gstaff.unlink": "Desvincular agenda",
+  "gstaff.change": "Atualizar vínculo?",
+  "gstaff.review": "{name} · {calendar}",
+  "gstaff.removeCopies":
+    "As cópias dos horários futuros dessa pessoa serão retiradas da agenda anterior. As reservas seguem na Aurset.",
+  "gstaff.keepOthers": "As agendas dos outros profissionais continuam como estão.",
+  "gstaff.disconnect":
+    "Os vínculos desta conta em todas as lojas e os eventos importados serão removidos.",
   "refresh.button": "Atualizar página",
   "refresh.pull": "Puxe para atualizar",
   "refresh.release": "Solte para atualizar",

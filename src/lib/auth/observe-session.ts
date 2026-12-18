@@ -13,13 +13,13 @@ type SessionSource = {
  */
 export function observeSession(
   source: SessionSource,
-  onSession: (session: Session | null) => void,
+  onSession: (session: Session | null, event?: AuthChangeEvent) => void,
 ) {
   let active = true;
   let authVersion = 0;
-  const { data: listener } = source.onAuthStateChange((_event, session) => {
+  const { data: listener } = source.onAuthStateChange((event, session) => {
     authVersion++;
-    if (active) onSession(session);
+    if (active) onSession(session, event);
   });
   const versionAtRead = authVersion;
 

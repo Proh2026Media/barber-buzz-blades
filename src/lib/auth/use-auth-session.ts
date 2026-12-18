@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { observeSession } from "./observe-session";
+
+/** Só informa a identidade. Uma leitura inicial atrasada não pode restaurar a conta anterior. */
+export function observeViewer(change: (id: string | null, event?: AuthChangeEvent) => void) {
+  return observeSession(supabase.auth, (session, event) =>
+    change(session?.user?.id ?? null, event),
+  );
+}
 
 /** Sessão viva das janelas de entrada; a referência também protege ações antes do render. */
 export function useAuthSession(disabled = false) {

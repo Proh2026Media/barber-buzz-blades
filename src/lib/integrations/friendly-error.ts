@@ -13,6 +13,9 @@ function rawText(raw: unknown): string {
 }
 
 const PATTERNS: Array<{ test: RegExp; message: MessageKey }> = [
+  { test: /GOOGLE_CALENDAR_IN_USE/, message: "gstaff.inUse" },
+  { test: /GOOGLE_ACCOUNT_IN_USE/, message: "gstaff.accountInUse" },
+  { test: /GOOGLE_READ_FAILED|GOOGLE_INCOMPLETE/, message: "gstaff.googleError" },
   { test: /CHANNEL_RESERVED/, message: "plat.wa.reserved" },
   {
     test: /CHANNEL_IDENTITY_UNCONFIRMED|CHANNEL_STATE_UNSAVED/,

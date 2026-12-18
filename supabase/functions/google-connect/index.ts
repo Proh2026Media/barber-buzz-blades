@@ -1,3 +1,4 @@
+import { calendarsOf, staffRequest, type StaffRequest } from "../_shared/google-staff.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   authUrl,
@@ -14,7 +15,7 @@ import {
   revokeGoogleToken,
 } from "../_shared/google.ts";
 
-type Body = {
+type Body = StaffRequest & {
   action?:
     | "status"
     | "start"
@@ -22,6 +23,7 @@ type Body = {
     | "disconnect"
     | "list_calendars"
     | "set_calendar"
+    | "staff_calendar"
     | "sync_calendar"
     | "save_contact";
   return_path?: string;
@@ -31,8 +33,6 @@ type Body = {
   state?: string;
   time_min?: string;
   time_max?: string;
-  /** ID da agenda Google (ex.: primary ou e-mail do calendário). */
-  calendar_id?: string;
   contact?: {
     name?: string;
     email?: string;
@@ -111,20 +111,32 @@ Deno.serve(async (req) => {
 
       const { data: existing } = await admin
         .from("google_connections")
-        .select("id, refresh_token")
+        .select("id, refresh_token, google_email")
         .eq("user_id", parsed.userId)
         .maybeSingle();
 
+      const sameAccount = !!email && email === existing?.google_email;
+      if (existing && !sameAccount) {
+        const { data: bindings, error } = await admin
+          .from("google_staff_links")
+          .select("id")
+          .eq("connection_id", existing.id)
+          .limit(1);
+        if (error || bindings?.length) return json({ error: "GOOGLE_ACCOUNT_IN_USE" }, 409);
+      }
       const row = {
         user_id: parsed.userId,
         google_email: email,
         scopes,
         access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token ?? existing?.refresh_token ?? null,
+        refresh_token:
+          tokens.refresh_token ?? (sameAccount ? existing?.refresh_token : null) ?? null,
         token_expires_at: tokenExpiresAt,
-        // Agenda só após escolha explícita do usuário (não assume a principal).
-        selected_calendar_id: null,
-        selected_calendar_name: null,
+        // Reautorizar a mesma conta preserva suas escolhas. Nunca reaproveitar
+        // a seleção ou o token de atualização de outra identidade.
+        ...(!sameAccount
+          ? { selected_calendar_id: null, selected_calendar_name: null, push_scope: "off" }
+          : {}),
         last_error: null,
         updated_at: new Date().toISOString(),
       };
@@ -256,27 +268,40 @@ Deno.serve(async (req) => {
     }
 
     const { clientId, clientSecret } = googleOAuthConfig();
+    if (action === "staff_calendar") {
+      try {
+        const data = await staffRequest(
+          body,
+          user.id,
+          connection.id,
+          () => ensureFreshAccessToken(admin, connection, clientId, clientSecret),
+          async (fn, args) => {
+            const { data, error } = await admin.rpc(fn, args);
+            if (error)
+              throw new Error(error.code === "23505" ? "GOOGLE_CALENDAR_IN_USE" : error.message);
+            return data;
+          },
+        );
+        return json({ ok: true, staff: data });
+      } catch (err) {
+        const code = err instanceof Error ? err.message : "";
+        const issue = [
+          "GOOGLE_READ_ONLY",
+          "GOOGLE_FORBIDDEN",
+          "GOOGLE_STALE_BINDING",
+          "GOOGLE_CALENDAR_IN_USE",
+          "GOOGLE_READ_FAILED",
+          "GOOGLE_INCOMPLETE",
+        ].includes(code)
+          ? code
+          : "GOOGLE_STAFF_FAILED";
+        return json({ error: issue }, issue === "GOOGLE_FORBIDDEN" ? 403 : 409);
+      }
+    }
     const accessToken = await ensureFreshAccessToken(admin, connection, clientId, clientSecret);
 
     if (action === "list_calendars") {
-      const listRes = await fetch(
-        "https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250",
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-      const listData = (await listRes.json()) as {
-        error?: { message?: string };
-        items?: GoogleCalendarListItem[];
-      };
-      if (!listRes.ok) {
-        const msg = listData.error?.message || "Falha ao listar agendas Google";
-        await admin
-          .from("google_connections")
-          .update({ last_error: msg, updated_at: new Date().toISOString() })
-          .eq("id", connection.id);
-        return json({ error: msg }, 502);
-      }
-
-      const calendars = (listData.items ?? [])
+      const calendars = (await calendarsOf(accessToken))
         .filter((item): item is GoogleCalendarListItem & { id: string } => Boolean(item.id))
         .map((item) => ({
           id: item.id,
@@ -316,20 +341,7 @@ Deno.serve(async (req) => {
       const calendarId = body.calendar_id?.trim();
       if (!calendarId) return json({ error: "Informe a agenda (calendar_id)." }, 400);
 
-      const listRes = await fetch(
-        "https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=250",
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-      const listData = (await listRes.json()) as {
-        error?: { message?: string };
-        items?: GoogleCalendarListItem[];
-      };
-      if (!listRes.ok) {
-        const msg = listData.error?.message || "Falha ao validar agenda Google";
-        return json({ error: msg }, 502);
-      }
-
-      const match = (listData.items ?? []).find((item) => item.id === calendarId);
+      const match = (await calendarsOf(accessToken)).find((item) => item.id === calendarId);
       if (!match?.id) {
         return json({ error: "Essa agenda não está disponível nesta conta Google." }, 400);
       }

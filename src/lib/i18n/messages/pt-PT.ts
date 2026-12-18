@@ -1,6 +1,42 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const ptPT: Record<MessageKey, string> = {
+  "gstaff.accountInUse":
+    "Esta conta já tem calendários associados. Volte a ligar a mesma conta ou remova as associações antes de mudar.",
+  "gstaff.title": "Agenda por profissional",
+  "gstaff.intro":
+    "Escolha um profissional de {shop} e o respetivo calendário. Cada calendário fica reservado para uma pessoa nesta loja.",
+  "gstaff.readonly": "Este calendário permite apenas leitura.",
+  "gstaff.inUse": "Este calendário já está em uso. Escolha outro para separar as marcações.",
+  "gstaff.denied": "Verifique o seu acesso à loja e se o profissional está ativo.",
+  "gstaff.stale": "A associação mudou. Atualize a lista antes de continuar.",
+  "gstaff.googleError": "Verifique se a conta Google ainda tem acesso a este calendário.",
+  "gstaff.error": "Não foi possível verificar as associações. Atualize a lista.",
+  "gstaff.empty": "Registe um profissional ativo para escolher um calendário.",
+  "gstaff.removed": "Calendário desassociado. A conta Google continua ligada.",
+  "gstaff.synced": "Calendário de {name} atualizado. Eventos importados do Google ({count}).",
+  "gstaff.partial": "Associação guardada. Toque em Sincronizar agenda para importar novamente.",
+  "gstaff.locked": "Configurado por outro administrador",
+  "gstaff.free": "Escolher calendário",
+  "gstaff.choose": "Calendário de {name}",
+  "gstaff.busy": "Em uso",
+  "gstaff.previous": "Escolha anterior",
+  "gstaff.copy": "Enviar para o Google as marcações de {name} nesta loja",
+  "gstaff.hint":
+    "Inclui marcações futuras, alterações e cancelamentos. Os nomes dos clientes ficam na Aurset.",
+  "gstaff.save": "Guardar e sincronizar",
+  "gstaff.enabled": "Envio automático ativado",
+  "gstaff.pending": "Cópias pendentes no Google ({count})",
+  "gstaff.failed":
+    "Há marcações por atualizar. Verifique a permissão de edição e guarde novamente.",
+  "gstaff.unlink": "Desassociar calendário",
+  "gstaff.change": "Atualizar associação?",
+  "gstaff.review": "{name} · {calendar}",
+  "gstaff.removeCopies":
+    "As cópias das marcações futuras desta pessoa serão removidas do calendário anterior. As marcações ficam na Aurset.",
+  "gstaff.keepOthers": "Os calendários dos outros profissionais mantêm-se.",
+  "gstaff.disconnect":
+    "As associações desta conta em todas as lojas e os eventos importados serão removidos.",
   "refresh.button": "Atualizar página",
   "refresh.pull": "Puxe para atualizar",
   "refresh.release": "Solte para atualizar",

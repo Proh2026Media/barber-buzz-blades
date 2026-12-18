@@ -2780,7 +2780,20 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                         <>
                           {(canManageShopChannels || powers.googleOwn) && (
                             <GoogleConnectionCard
+                              key={shop.id + ":" + viewerId}
+                              viewerId={viewerId}
                               shopId={shop.id}
+                              management={
+                                managedShop && !demo
+                                  ? {
+                                      shopId: shop.id,
+                                      shopName: settings.display_name || shop.name,
+                                      staff: staff.filter(
+                                        (item) => item.active && item.barbershop_id === shop.id,
+                                      ),
+                                    }
+                                  : undefined
+                              }
                               returnPath={
                                 managedShop
                                   ? `/shop?gestao=${managedShop.id}&secao=avisos`

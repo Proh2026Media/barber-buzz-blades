@@ -19,7 +19,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { supabase } from "@/integrations/supabase/client";
+import { observeViewer } from "@/lib/auth/use-auth-session";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { vigiar } from "./campos";
 import { acompanhar, limite, sobreposto } from "./gesto";
@@ -197,28 +197,12 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
 
   // Cancela imediatamente qualquer gesto ou espera ao mudar de sessão/conta.
   useEffect(() => {
-    let montado = true;
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (montado) sessaoRef.current = data.session?.user?.id ?? null;
-      })
-      .catch(() => {});
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      const proximoId = session?.user?.id ?? null;
+    return observeViewer((proximoId, event) => {
       const trocou =
         proximoId !== sessaoRef.current || event === "SIGNED_IN" || event === "SIGNED_OUT";
       sessaoRef.current = proximoId;
       if (trocou) cancelarContexto();
     });
-
-    return () => {
-      montado = false;
-      subscription.unsubscribe();
-    };
   }, [cancelarContexto]);
 
   useClientEffect(() => {

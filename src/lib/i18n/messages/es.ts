@@ -1,6 +1,41 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const es: Record<MessageKey, string> = {
+  "gstaff.accountInUse":
+    "Esta cuenta ya tiene calendarios vinculados. Vuelve a conectar la misma cuenta o desvincula sus calendarios antes de cambiar.",
+  "gstaff.title": "Calendario por profesional",
+  "gstaff.intro":
+    "Elige un profesional de {shop} y su calendario. Cada calendario queda reservado para una persona de este local.",
+  "gstaff.readonly": "Este calendario es de solo lectura.",
+  "gstaff.inUse": "Este calendario ya está en uso. Elige otro para separar las citas.",
+  "gstaff.denied": "Comprueba tu acceso al local y si el profesional sigue activo.",
+  "gstaff.stale": "El vínculo cambió. Actualiza la lista antes de continuar.",
+  "gstaff.googleError": "Comprueba si la cuenta de Google aún tiene acceso a este calendario.",
+  "gstaff.error": "No se pudieron consultar los vínculos. Actualiza la lista.",
+  "gstaff.empty": "Registra un profesional activo para elegir un calendario.",
+  "gstaff.removed": "Calendario desvinculado. La cuenta de Google sigue conectada.",
+  "gstaff.synced": "Calendario de {name} actualizado. Eventos importados de Google ({count}).",
+  "gstaff.partial": "Vínculo guardado. Pulsa Sincronizar calendario para importar de nuevo.",
+  "gstaff.locked": "Configurado por otro administrador",
+  "gstaff.free": "Elegir calendario",
+  "gstaff.choose": "Calendario de {name}",
+  "gstaff.busy": "En uso",
+  "gstaff.previous": "Selección anterior",
+  "gstaff.copy": "Enviar a Google las citas de {name} en este local",
+  "gstaff.hint":
+    "Incluye citas futuras, cambios y cancelaciones. Los nombres de clientes se quedan en Aurset.",
+  "gstaff.save": "Guardar y sincronizar",
+  "gstaff.enabled": "Envío automático activado",
+  "gstaff.pending": "Copias pendientes en Google ({count})",
+  "gstaff.failed": "Hay citas sin actualizar. Comprueba el permiso de edición y vuelve a guardar.",
+  "gstaff.unlink": "Desvincular calendario",
+  "gstaff.change": "¿Actualizar vínculo?",
+  "gstaff.review": "{name} · {calendar}",
+  "gstaff.removeCopies":
+    "Se quitarán del calendario anterior las copias de las próximas citas de esta persona. Las reservas siguen en Aurset.",
+  "gstaff.keepOthers": "Los calendarios de los demás profesionales no cambian.",
+  "gstaff.disconnect":
+    "Se eliminarán los vínculos de esta cuenta en todos los locales y los eventos importados.",
   "refresh.button": "Actualizar página",
   "refresh.pull": "Tira para actualizar",
   "refresh.release": "Suelta para actualizar",

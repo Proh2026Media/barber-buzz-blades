@@ -189,3 +189,19 @@ test("sessão: rejeição depois de desmontar não publica nem fica sem tratamen
   await flush();
   assert.deepEqual(seen, []);
 });
+
+test("sessão: troca de administrador invalida a leitura anterior e preserva os sinais de entrada e saída", async () => {
+  const read = deferred();
+  const s = source(() => read.promise);
+  const seen: (string | undefined)[][] = [];
+  const stop = observeSession(s.auth, (value, event) => seen.push([value?.user.id, event]));
+  s.emit("SIGNED_OUT", null);
+  s.emit("SIGNED_IN", session("conta-b"));
+  read.resolve(result(session("conta-a")));
+  await flush();
+  assert.deepEqual(seen, [
+    [undefined, "SIGNED_OUT"],
+    ["conta-b", "SIGNED_IN"],
+  ]);
+  stop();
+});

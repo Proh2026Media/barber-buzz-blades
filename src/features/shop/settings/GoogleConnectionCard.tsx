@@ -1,3 +1,5 @@
+import { GoogleStaffCalendars, type StaffSnapshot } from "./GoogleStaffCalendars";
+import { observeViewer } from "@/lib/auth/use-auth-session";
 import { useViewportAtLeast } from "@/lib/device";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -109,6 +111,12 @@ const IMPORTED_EVENTS_LIMIT = 8;
 const CALENDAR_CARDS_MAX = 6;
 
 type GoogleConnectionCardProps = {
+  viewerId: string;
+  management?: {
+    shopId: string;
+    shopName: string;
+    staff: Array<{ id: string; display_name: string }>;
+  };
   /** Barbearia aberta no painel: define o fuso usado nos horários dos eventos importados. */
   shopId?: string;
   returnPath?: string;
@@ -116,10 +124,11 @@ type GoogleConnectionCardProps = {
   canCopyWholeShop?: boolean;
 };
 
-async function callGoogle(body: Record<string, unknown>) {
+async function callAsViewer(viewerId: string, body: Record<string, unknown>) {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData.session?.access_token;
-  if (!token) throw new Error(tNow("integr.err.session"));
+  if (!token || sessionData.session?.user.id !== viewerId)
+    throw new Error(tNow("integr.err.session"));
 
   const base = import.meta.env.VITE_SUPABASE_URL || "";
   const response = await guardedFetch(`${base}/functions/v1/google-connect`, {
@@ -140,6 +149,7 @@ async function callGoogle(body: Record<string, unknown>) {
     imported?: number;
     resourceName?: string | null;
     calendars?: GoogleCalendarOption[];
+    staff?: StaffSnapshot;
     selected_calendar_id?: string | null;
     selected_calendar_name?: string | null;
     calendar_id?: string | null;
@@ -157,6 +167,7 @@ async function callGoogle(body: Record<string, unknown>) {
     );
   }
   if (!response.ok) {
+    if (body.action === "staff_calendar") throw new Error(payload.error || "GOOGLE_STAFF_FAILED");
     // Traduz uma única vez aqui; quem chama não traduz de novo (friendlyIntegrationError
     // reconhece a frase já pronta).
     const detail = payload.error || payload.msg || `HTTP ${response.status}`;
@@ -324,13 +335,36 @@ function DirectionBlock({
  * cartões e as duas direções da sincronização, cada uma com seu estado. Conexão vencida vira
  * "Ação necessária" com um único botão "Reconectar conta Google".
  */
-export function GoogleConnectionCard({
+// Desmontar o painel na troca de conta descarta também respostas em trânsito.
+export function GoogleConnectionCard(props: GoogleConnectionCardProps) {
+  const demo = useDemo();
+  const { t } = useI18n();
+  const [viewer, setViewer] = useState<string | null>();
+  useEffect(() => {
+    if (demo) return;
+    return observeViewer((id) => setViewer(id));
+  }, [demo]);
+  if (demo) return <ConnectedGoogleCard {...props} management={undefined} />;
+  if (viewer === undefined)
+    return <LoadingState variant="list" count={1} label={t("integr.google.loadingCalendars")} />;
+  if (!viewer || viewer !== props.viewerId)
+    return <Notice tone="warning" title={t("integr.err.session")} />;
+  return <ConnectedGoogleCard {...props} />;
+}
+
+function ConnectedGoogleCard({
+  viewerId,
   shopId,
   returnPath = "/shop",
   canCopyWholeShop = false,
+  management,
 }: GoogleConnectionCardProps) {
   const demo = useDemo();
   const isDemo = Boolean(demo);
+  const callGoogle = useCallback(
+    (body: Record<string, unknown>) => callAsViewer(viewerId, body),
+    [viewerId],
+  );
   const { t, intlLocale } = useI18n();
   const nameOf = useTimeZoneName();
   const demoCalendars = useMemo<GoogleCalendarOption[]>(
@@ -419,7 +453,7 @@ export function GoogleConnectionCard({
     } finally {
       setLoadingCalendars(false);
     }
-  }, [applySelectedCalendar, demoCalendars, isDemo]);
+  }, [applySelectedCalendar, callGoogle, demoCalendars, isDemo]);
 
   const refresh = useCallback(async () => {
     if (isDemo) {
@@ -455,7 +489,7 @@ export function GoogleConnectionCard({
       setChecked(true);
       setBusy(false);
     }
-  }, [demoCalendars, isDemo, loadCalendars]);
+  }, [callGoogle, demoCalendars, isDemo, loadCalendars]);
 
   useEffect(() => {
     void refresh();
@@ -717,13 +751,14 @@ export function GoogleConnectionCard({
 
   // Mostra os eventos importados sempre que há conexão e agenda escolhida.
   useEffect(() => {
-    if (!connection.connected || !connection.selected_calendar_id) return;
+    if (management || !connection.connected || !connection.selected_calendar_id) return;
     if (importedEvents.status !== "idle") return;
     void loadImportedEvents();
   }, [
     connection.connected,
     connection.selected_calendar_id,
     importedEvents.status,
+    management,
     loadImportedEvents,
   ]);
 
@@ -931,257 +966,279 @@ export function GoogleConnectionCard({
           className={cn("space-y-4", needsReconnect && "pointer-events-none opacity-50")}
           aria-disabled={needsReconnect || undefined}
         >
-          <div className="space-y-2">
-            {wide && hasChosenCalendar && (
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-semibold"
-                aria-expanded={calendarExpanded}
-                aria-controls="google-calendar-options"
-                onClick={() => setCalendarExpanded((value) => !value)}
-              >
-                <span>
-                  {t("integr.google.calendarSelected", {
-                    name: connection.selected_calendar_name || selectedCalendarId,
-                  })}
-                </span>
-                <span>{t("integr.google.changeCalendar")}</span>
-              </button>
-            )}
-            <div
-              id="google-calendar-options"
-              style={{
-                display: wide && hasChosenCalendar && !calendarExpanded ? "none" : undefined,
-              }}
-              className="space-y-2"
-            >
-              <p className="text-sm font-bold">{t("integr.google.whichCalendar")}</p>
-              {loadingCalendars ? (
-                <LoadingState
-                  variant="list"
-                  count={2}
-                  label={t("integr.google.loadingCalendars")}
+          {management ? (
+            <GoogleStaffCalendars
+              {...management}
+              calendars={calendars}
+              loading={loadingCalendars}
+              disabled={busy || needsReconnect}
+              request={callGoogle}
+              previous={connection.selected_calendar_id}
+              reload={() => void loadCalendars()}
+            />
+          ) : (
+            <>
+              <div className="space-y-2">
+                {wide && hasChosenCalendar && (
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-semibold"
+                    aria-expanded={calendarExpanded}
+                    aria-controls="google-calendar-options"
+                    onClick={() => setCalendarExpanded((value) => !value)}
+                  >
+                    <span>
+                      {t("integr.google.calendarSelected", {
+                        name: connection.selected_calendar_name || selectedCalendarId,
+                      })}
+                    </span>
+                    <span>{t("integr.google.changeCalendar")}</span>
+                  </button>
+                )}
+                <div
+                  id="google-calendar-options"
+                  style={{
+                    display: wide && hasChosenCalendar && !calendarExpanded ? "none" : undefined,
+                  }}
+                  className="space-y-2"
+                >
+                  <p className="text-sm font-bold">{t("integr.google.whichCalendar")}</p>
+                  {loadingCalendars ? (
+                    <LoadingState
+                      variant="list"
+                      count={2}
+                      label={t("integr.google.loadingCalendars")}
+                    />
+                  ) : calendars.length === 0 ? (
+                    <button
+                      type="button"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-semibold disabled:opacity-50"
+                      disabled={busy}
+                      onClick={() => void loadCalendars()}
+                    >
+                      <RefreshCw className="size-4" aria-hidden />
+                      {t("integr.google.reloadCalendars")}
+                    </button>
+                  ) : calendars.length <= CALENDAR_CARDS_MAX ? (
+                    <ChoiceCards
+                      legend={t("integr.google.selectAria")}
+                      name="google-calendar-choice"
+                      value={selectedCalendarId || null}
+                      disabled={busy || needsReconnect}
+                      onChange={(id) => void chooseCalendar(id)}
+                      options={calendars.map((calendar) => ({
+                        value: calendar.id,
+                        title: calendar.name,
+                        icon: calendar.primary ? Star : CalendarDays,
+                        // "Principal" só quando o nome não diz isso ("Agenda principal").
+                        description:
+                          calendar.primary &&
+                          !calendar.name
+                            .toLocaleLowerCase()
+                            .includes(t("integr.google.primaryBadge").toLocaleLowerCase())
+                            ? t("integr.google.primaryBadge")
+                            : undefined,
+                      }))}
+                    />
+                  ) : (
+                    <select
+                      id="google-calendar-choice"
+                      className="h-11 w-full rounded-xl border border-border bg-background px-3 text-base sm:text-sm"
+                      value={selectedCalendarId}
+                      disabled={busy || needsReconnect}
+                      onChange={(event) => void chooseCalendar(event.target.value)}
+                      aria-label={t("integr.google.selectAria")}
+                    >
+                      <option value="" disabled={Boolean(selectedCalendarId)}>
+                        {t("integr.google.selectPlaceholder")}
+                      </option>
+                      {calendars.map((calendar) => (
+                        <option key={calendar.id} value={calendar.id}>
+                          {calendar.name}
+                          {calendar.primary ? ` · ${t("integr.google.primaryBadge")}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {!hasChosenCalendar && calendars.length > 0 && (
+                    <Notice tone="info" title={t("integr.google.chooseNow")} role="none" />
+                  )}
+                </div>
+                <ActionResult
+                  state={calendarResult?.state === "saving" ? null : calendarResult?.state}
+                  text={calendarResult?.text}
+                  autoHideMs={5000}
                 />
-              ) : calendars.length === 0 ? (
+              </div>
+
+              <DirectionBlock
+                collapsible={wide && hasChosenCalendar}
+                icon={ArrowDownToLine}
+                title={t("integr.google.importTitle")}
+                text={t("integr.google.importText")}
+                aside={
+                  <StatusBadge
+                    tone="neutral"
+                    icon={Eye}
+                    label={t("integr.google.readOnly")}
+                    size="sm"
+                  />
+                }
+              >
+                <p className="text-xs text-muted-foreground">
+                  {t("integr.google.lastSync", {
+                    when: formatWhen(
+                      connection.last_calendar_sync_at,
+                      intlLocale,
+                      t("integr.google.notYet"),
+                    ),
+                  })}
+                </p>
                 <button
                   type="button"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-semibold disabled:opacity-50"
-                  disabled={busy}
-                  onClick={() => void loadCalendars()}
+                  className="action-button action-confirm w-full sm:w-auto sm:px-5"
+                  disabled={busy || !hasChosenCalendar}
+                  onClick={() => void syncCalendar()}
                 >
-                  <RefreshCw className="size-4" aria-hidden />
-                  {t("integr.google.reloadCalendars")}
+                  {syncResult?.state === "saving" ? (
+                    <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
+                  ) : (
+                    <ArrowDownToLine className="size-4" aria-hidden />
+                  )}
+                  {t("integr.google.sync")}
                 </button>
-              ) : calendars.length <= CALENDAR_CARDS_MAX ? (
-                <ChoiceCards
-                  legend={t("integr.google.selectAria")}
-                  name="google-calendar-choice"
-                  value={selectedCalendarId || null}
-                  disabled={busy || needsReconnect}
-                  onChange={(id) => void chooseCalendar(id)}
-                  options={calendars.map((calendar) => ({
-                    value: calendar.id,
-                    title: calendar.name,
-                    icon: calendar.primary ? Star : CalendarDays,
-                    // "Principal" só quando o nome não diz isso ("Agenda principal").
-                    description:
-                      calendar.primary &&
-                      !calendar.name
-                        .toLocaleLowerCase()
-                        .includes(t("integr.google.primaryBadge").toLocaleLowerCase())
-                        ? t("integr.google.primaryBadge")
-                        : undefined,
-                  }))}
+                <ActionResult
+                  state={syncResult?.state === "saving" ? null : syncResult?.state}
+                  text={syncResult?.text}
+                  onRetry={() => void syncCalendar()}
                 />
-              ) : (
-                <select
-                  id="google-calendar-choice"
-                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-base sm:text-sm"
-                  value={selectedCalendarId}
-                  disabled={busy || needsReconnect}
-                  onChange={(event) => void chooseCalendar(event.target.value)}
-                  aria-label={t("integr.google.selectAria")}
-                >
-                  <option value="" disabled={Boolean(selectedCalendarId)}>
-                    {t("integr.google.selectPlaceholder")}
-                  </option>
-                  {calendars.map((calendar) => (
-                    <option key={calendar.id} value={calendar.id}>
-                      {calendar.name}
-                      {calendar.primary ? ` · ${t("integr.google.primaryBadge")}` : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {!hasChosenCalendar && calendars.length > 0 && (
-                <Notice tone="info" title={t("integr.google.chooseNow")} role="none" />
-              )}
-            </div>
-            <ActionResult
-              state={calendarResult?.state === "saving" ? null : calendarResult?.state}
-              text={calendarResult?.text}
-              autoHideMs={5000}
-            />
-          </div>
 
-          <DirectionBlock
-            collapsible={wide && hasChosenCalendar}
-            icon={ArrowDownToLine}
-            title={t("integr.google.importTitle")}
-            text={t("integr.google.importText")}
-            aside={
-              <StatusBadge
-                tone="neutral"
-                icon={Eye}
-                label={t("integr.google.readOnly")}
-                size="sm"
-              />
-            }
-          >
-            <p className="text-xs text-muted-foreground">
-              {t("integr.google.lastSync", {
-                when: formatWhen(
-                  connection.last_calendar_sync_at,
-                  intlLocale,
-                  t("integr.google.notYet"),
-                ),
-              })}
-            </p>
-            <button
-              type="button"
-              className="action-button action-confirm w-full sm:w-auto sm:px-5"
-              disabled={busy || !hasChosenCalendar}
-              onClick={() => void syncCalendar()}
-            >
-              {syncResult?.state === "saving" ? (
-                <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
-              ) : (
-                <ArrowDownToLine className="size-4" aria-hidden />
-              )}
-              {t("integr.google.sync")}
-            </button>
-            <ActionResult
-              state={syncResult?.state === "saving" ? null : syncResult?.state}
-              text={syncResult?.text}
-              onRetry={() => void syncCalendar()}
-            />
-
-            {hasChosenCalendar && (
-              <div className="space-y-2" aria-busy={importedEvents.status === "loading"}>
-                {(importedEvents.status === "loading" || importedEvents.status === "idle") && (
-                  <LoadingState variant="list" count={2} label={t("fix3.google.eventsLoading")} />
+                {hasChosenCalendar && (
+                  <div className="space-y-2" aria-busy={importedEvents.status === "loading"}>
+                    {(importedEvents.status === "loading" || importedEvents.status === "idle") && (
+                      <LoadingState
+                        variant="list"
+                        count={2}
+                        label={t("fix3.google.eventsLoading")}
+                      />
+                    )}
+                    {importedEvents.status === "error" && (
+                      <Notice
+                        tone="danger"
+                        title={t("fix3.google.eventsError")}
+                        action={{
+                          label: t("fix3.google.eventsRetry"),
+                          icon: RefreshCw,
+                          onClick: () => void loadImportedEvents(),
+                        }}
+                      />
+                    )}
+                    {importedEvents.status === "ready" && visibleEvents.length === 0 && (
+                      <p className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
+                        <CalendarX2 className="size-4 shrink-0" aria-hidden />
+                        {t("fix3.google.eventsEmpty")}
+                      </p>
+                    )}
+                    {importedEvents.status === "ready" && eventDays.length > 0 && (
+                      <>
+                        <ul className="space-y-3" aria-label={t("fix3.google.eventsTitle")}>
+                          {eventDays.map((group) => (
+                            <li key={group.day} className="space-y-1.5">
+                              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                                {group.day}
+                              </p>
+                              <ul className="space-y-1.5">
+                                {group.rows.map(({ event, time }) => (
+                                  <li
+                                    key={event.id}
+                                    className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2"
+                                  >
+                                    <span className="w-24 shrink-0 text-xs font-bold tabular-nums">
+                                      {time ?? t("fix3.google.eventAllDay")}
+                                    </span>
+                                    <span className="min-w-0 flex-1 break-words text-sm font-semibold">
+                                      {event.title?.trim() || t("fix3.google.eventUntitled")}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-xs text-muted-foreground">
+                          {t("fix3.google.eventsTimezone", { tz: nameOf(importedEvents.timezone) })}
+                        </p>
+                      </>
+                    )}
+                  </div>
                 )}
-                {importedEvents.status === "error" && (
-                  <Notice
-                    tone="danger"
-                    title={t("fix3.google.eventsError")}
-                    action={{
-                      label: t("fix3.google.eventsRetry"),
-                      icon: RefreshCw,
-                      onClick: () => void loadImportedEvents(),
-                    }}
+              </DirectionBlock>
+
+              <DirectionBlock
+                collapsible={wide && hasChosenCalendar}
+                icon={ArrowUpFromLine}
+                title={t("integr.push.title")}
+                text={t("integr.push.intro")}
+                aside={
+                  <span className="flex flex-wrap gap-1.5">
+                    {connection.push_pending ? (
+                      <StatusBadge
+                        tone="pending"
+                        size="sm"
+                        label={t(
+                          connection.push_pending === 1
+                            ? "integr.push.pendingOne"
+                            : "integr.push.pendingMany",
+                          { count: connection.push_pending },
+                        )}
+                      />
+                    ) : null}
+                  </span>
+                }
+              >
+                {/* Sem agenda escolhida: só uma dica cinza com cadeado (o aviso azul "Escolha uma
+                agenda" já aparece logo acima; dois avisos azuis iguais eram ruído). */}
+                {!hasChosenCalendar ? (
+                  <IconList
+                    items={[{ icon: Lock, tone: "muted", text: t("integr.push.chooseFirst") }]}
+                  />
+                ) : (
+                  <ChoiceCards
+                    legend={t("integr.push.title")}
+                    name="google-calendar-push"
+                    columns={1}
+                    value={connection.push_scope ?? "off"}
+                    disabled={busy || needsReconnect}
+                    onChange={(scope) => void changePush(scope)}
+                    options={pushOptions}
                   />
                 )}
-                {importedEvents.status === "ready" && visibleEvents.length === 0 && (
-                  <p className="flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
-                    <CalendarX2 className="size-4 shrink-0" aria-hidden />
-                    {t("fix3.google.eventsEmpty")}
-                  </p>
-                )}
-                {importedEvents.status === "ready" && eventDays.length > 0 && (
-                  <>
-                    <ul className="space-y-3" aria-label={t("fix3.google.eventsTitle")}>
-                      {eventDays.map((group) => (
-                        <li key={group.day} className="space-y-1.5">
-                          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                            {group.day}
-                          </p>
-                          <ul className="space-y-1.5">
-                            {group.rows.map(({ event, time }) => (
-                              <li
-                                key={event.id}
-                                className="flex items-start gap-3 rounded-xl border border-border bg-card px-3 py-2"
-                              >
-                                <span className="w-24 shrink-0 text-xs font-bold tabular-nums">
-                                  {time ?? t("fix3.google.eventAllDay")}
-                                </span>
-                                <span className="min-w-0 flex-1 break-words text-sm font-semibold">
-                                  {event.title?.trim() || t("fix3.google.eventUntitled")}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs text-muted-foreground">
-                      {t("fix3.google.eventsTimezone", { tz: nameOf(importedEvents.timezone) })}
-                    </p>
-                  </>
-                )}
-              </div>
-            )}
-          </DirectionBlock>
-
-          <DirectionBlock
-            collapsible={wide && hasChosenCalendar}
-            icon={ArrowUpFromLine}
-            title={t("integr.push.title")}
-            text={t("integr.push.intro")}
-            aside={
-              <span className="flex flex-wrap gap-1.5">
-                {connection.push_pending ? (
-                  <StatusBadge
-                    tone="pending"
-                    size="sm"
-                    label={t(
-                      connection.push_pending === 1
-                        ? "integr.push.pendingOne"
-                        : "integr.push.pendingMany",
-                      { count: connection.push_pending },
+                {connection.push_failed ? (
+                  <Notice
+                    tone="danger"
+                    title={t(
+                      connection.push_failed === 1
+                        ? "integr.push.failedOne"
+                        : "integr.push.failedMany",
+                      {
+                        count: connection.push_failed,
+                        reason:
+                          friendlyChannelLastError(connection.push_last_error) ??
+                          t("integr.google.errAction"),
+                      },
                     )}
                   />
                 ) : null}
-              </span>
-            }
-          >
-            {/* Sem agenda escolhida: só uma dica cinza com cadeado (o aviso azul "Escolha uma
-                agenda" já aparece logo acima; dois avisos azuis iguais eram ruído). */}
-            {!hasChosenCalendar ? (
-              <IconList
-                items={[{ icon: Lock, tone: "muted", text: t("integr.push.chooseFirst") }]}
-              />
-            ) : (
-              <ChoiceCards
-                legend={t("integr.push.title")}
-                name="google-calendar-push"
-                columns={1}
-                value={connection.push_scope ?? "off"}
-                disabled={busy || needsReconnect}
-                onChange={(scope) => void changePush(scope)}
-                options={pushOptions}
-              />
-            )}
-            {connection.push_failed ? (
-              <Notice
-                tone="danger"
-                title={t(
-                  connection.push_failed === 1 ? "integr.push.failedOne" : "integr.push.failedMany",
-                  {
-                    count: connection.push_failed,
-                    reason:
-                      friendlyChannelLastError(connection.push_last_error) ??
-                      t("integr.google.errAction"),
-                  },
-                )}
-              />
-            ) : null}
-            <ActionResult
-              state={pushResult?.state === "saving" ? null : pushResult?.state}
-              text={pushResult?.text}
-            />
-            <IconList items={[{ icon: ShieldCheck, tone: "muted", text: t("integr.push.note") }]} />
-          </DirectionBlock>
+                <ActionResult
+                  state={pushResult?.state === "saving" ? null : pushResult?.state}
+                  text={pushResult?.text}
+                />
+                <IconList
+                  items={[{ icon: ShieldCheck, tone: "muted", text: t("integr.push.note") }]}
+                />
+              </DirectionBlock>
+            </>
+          )}
 
           <details className="group rounded-2xl border border-border">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
@@ -1346,7 +1403,11 @@ export function GoogleConnectionCard({
         title={t("integr.google.disconnectTitle")}
         description={connection.google_email ?? undefined}
         consequences={[
-          { icon: CalendarX2, tone: "danger", text: t("integr.google.disconnectImported") },
+          {
+            icon: CalendarX2,
+            tone: "danger",
+            text: t(management ? "gstaff.disconnect" : "integr.google.disconnectImported"),
+          },
           { icon: ShieldCheck, tone: "muted", text: t("integr.google.disconnectCopies") },
           { icon: RotateCcw, tone: "muted", text: t("integr.google.disconnectBack") },
         ]}
