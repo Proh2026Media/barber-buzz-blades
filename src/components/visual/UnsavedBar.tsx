@@ -1,3 +1,4 @@
+import { useAtualizacao } from "@/features/refresh/registro";
 import { Loader2, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
@@ -14,6 +15,7 @@ import type { ActionState } from "./status";
  * formulário longo. Coloque-a como último filho do cartão do formulário.
  */
 export function UnsavedBar({
+  edicaoRegistrada = false,
   dirty,
   count,
   saving,
@@ -24,6 +26,8 @@ export function UnsavedBar({
   saveLabel,
   className,
 }: {
+  /** Evita duplicar registro quando o formulário pai já informa edição ao refresh global. */
+  edicaoRegistrada?: boolean;
   /** Há diferença em relação ao que está gravado. */
   dirty: boolean;
   /** Quantas mudanças (opcional). */
@@ -38,6 +42,10 @@ export function UnsavedBar({
   className?: string;
 }) {
   const { t } = useI18n();
+  useAtualizacao(
+    { edicao: dirty, ocupado: !!saving || state === "saving", descartar: onDiscard },
+    !edicaoRegistrada,
+  );
   const [showResult, setShowResult] = useState(false);
 
   useEffect(() => {

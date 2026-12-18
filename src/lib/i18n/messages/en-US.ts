@@ -1,6 +1,20 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const enUS: Record<MessageKey, string> = {
+  "refresh.button": "Refresh page",
+  "refresh.pull": "Pull to refresh",
+  "refresh.release": "Release to refresh",
+  "refresh.loading": "Refreshing…",
+  "refresh.done": "Page refreshed",
+  "refresh.pending": "Awaiting confirmation. The page was not refreshed.",
+  "refresh.title": "Refresh the page?",
+  "refresh.stay": "Keep editing",
+  "refresh.discard": "Discard and refresh",
+  "refresh.booking": "You will lose your selection. No booking will be made.",
+  "refresh.loss": "Refreshing will discard your changes.",
+  "refresh.offline": "Offline. The page was not refreshed.",
+  "refresh.failed": "Could not refresh.",
+  "refresh.changed": "The screen changed. Check your details before refreshing.",
   "agenda.datas": "More dates",
   "agenda.limpar": "Start over",
   "agenda.horarios": "Times",

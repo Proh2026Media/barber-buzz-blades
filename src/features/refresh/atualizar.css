@@ -1,0 +1,133 @@
+html.gesto-aurset,
+html.gesto-aurset body {
+  overscroll-behavior-y: contain;
+}
+
+.atualizar-estado:empty,
+.atualizar-janela [role="status"]:empty {
+  display: none;
+}
+
+.atualizar-estado {
+  position: fixed;
+  z-index: 70;
+  inset-block-start: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 0.65rem 1rem;
+  border: 1px solid currentColor;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  color: var(--foreground);
+  background: var(--background);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 18px #0002;
+}
+
+button.atualizar-reserva,
+button.atualizar-acao {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.atualizar-reserva {
+  color: var(--foreground);
+  background: var(--background);
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  margin: 12px;
+  border-radius: var(--radius);
+  border: 1px solid currentColor;
+}
+
+[role="alertdialog"].atualizar-janela {
+  --lateral: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --vertical: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  width: min(32rem, 100% - 2 * var(--lateral));
+  max-width: 32rem;
+  max-height: calc(100dvh - 2 * var(--vertical));
+  padding: clamp(12px, 4vw, 24px);
+  scroll-padding-block: 10px;
+  scroll-behavior: auto;
+  align-content: start;
+  gap: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: break-word;
+  font-family: var(--brand-font, inherit);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.atualizar-janela p {
+  color: inherit;
+  line-height: 1.5;
+}
+
+.atualizar-janela button.atualizar-botao {
+  height: auto;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.4;
+  margin: 0;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: min(0.65rem, 12px) min(0.8rem, 14px);
+  overflow-wrap: break-word;
+}
+
+.atualizar-janela button.atualizar-descartar {
+  background: #fff;
+  color: #a11222;
+}
+
+.dark .atualizar-janela button.atualizar-descartar {
+  background: #241417;
+  color: #ffbac2;
+}
+
+.atualizar-janela button:disabled {
+  opacity: 0.65;
+}
+
+.atualizar-janela button:focus-visible,
+button.atualizar-acao:focus-visible,
+button.atualizar-reserva:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role="alertdialog"].atualizar-janela {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 400px) {
+  [role="alertdialog"].atualizar-janela {
+    gap: 10px;
+    padding: 12px;
+  }
+  .atualizar-janela h2,
+  .atualizar-janela p,
+  .atualizar-janela button.atualizar-botao {
+    line-height: 1.25;
+  }
+  .atualizar-janela button.atualizar-botao {
+    padding: 8px;
+  }
+}

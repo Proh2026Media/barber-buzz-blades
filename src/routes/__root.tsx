@@ -1,3 +1,4 @@
+import { AtualizarPagina } from "@/features/refresh/AtualizarPagina";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -248,7 +249,9 @@ function RootComponent() {
         <PwaInstallBanner fallback />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <IdentidadeDeAbertura marca={identidade?.marca ?? null}>
-          <Outlet />
+          <AtualizarPagina>
+            <Outlet />
+          </AtualizarPagina>
         </IdentidadeDeAbertura>
       </PwaInstallProvider>
       <Toaster />

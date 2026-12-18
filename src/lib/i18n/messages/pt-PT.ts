@@ -1,6 +1,20 @@
 import type { MessageKey } from "./pt-BR.ts";
 
 export const ptPT: Record<MessageKey, string> = {
+  "refresh.button": "Atualizar página",
+  "refresh.pull": "Puxe para atualizar",
+  "refresh.release": "Solte para atualizar",
+  "refresh.loading": "A atualizar…",
+  "refresh.done": "Página atualizada",
+  "refresh.pending": "A aguardar confirmação. A página não foi atualizada.",
+  "refresh.title": "Atualizar a página?",
+  "refresh.stay": "Continuar a editar",
+  "refresh.discard": "Descartar e atualizar",
+  "refresh.booking": "Perderá a sua seleção. Não será feita qualquer reserva.",
+  "refresh.loss": "Ao atualizar, perderá as alterações.",
+  "refresh.offline": "Sem ligação. A página não foi atualizada.",
+  "refresh.failed": "Não foi possível atualizar.",
+  "refresh.changed": "O ecrã mudou. Verifique os dados antes de atualizar.",
   "agenda.datas": "Mais datas",
   "agenda.limpar": "Recomeçar",
   "agenda.horarios": "Horários",
