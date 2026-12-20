@@ -7,6 +7,7 @@ import { isOwnerRole } from "../roles-model";
 
 /** Cada linha lê uma capacidade com nome (a mesma regra que abre ou esconde a tela). */
 const ROWS: { key: string; label: MessageKey; allowed: (c: ShopCapabilities) => boolean }[] = [
+  { key: "notices", label: "access.notify", allowed: (c) => c.receiveAdminNotices },
   { key: "teamAgenda", label: "eq.mine.teamAgenda", allowed: (c) => c.viewFullShop },
   { key: "money", label: "eq.mine.money", allowed: (c) => c.viewMoney },
   { key: "financials", label: "eq.mine.financials", allowed: (c) => c.viewShopFinancials },
@@ -22,7 +23,7 @@ const ROWS: { key: string; label: MessageKey; allowed: (c: ShopCapabilities) => 
   },
   { key: "catalog", label: "eq.mine.catalog", allowed: (c) => c.manageCatalog },
   { key: "operations", label: "eq.mine.operations", allowed: (c) => c.manageOperations },
-  { key: "team", label: "eq.mine.team", allowed: (c) => c.manageTeam },
+  { key: "team", label: "access.team", allowed: (c) => c.manageTeam },
 ];
 
 /** Linhas de "Seu acesso" (✓ pode / — não pode), na ordem do cartão. */
@@ -36,7 +37,7 @@ function myAccessRows(role: string, capabilities: ShopCapabilities, hideApply: b
     rows.push({
       key: "apply",
       label: "eq.mine.applyNow",
-      allowed: capabilities.canApplyOperations,
+      allowed: capabilities.routineDirect || capabilities.canApplyOperations,
     });
   }
   return rows;
@@ -113,6 +114,9 @@ export function MyAccessCard({
         title={t("eq.mine.title")}
         aside={<RoleBadge role={role} percent={percent} size="md" />}
       />
+      {capabilities.minorityReadOnly && (
+        <p className="text-sm text-muted-foreground">{t("access.minority")}</p>
+      )}
       <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">

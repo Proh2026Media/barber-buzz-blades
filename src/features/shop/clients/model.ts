@@ -30,7 +30,21 @@ function str(value: unknown): string | null {
 /** Lê a resposta do banco (jsonb) sem confiar no formato. */
 export function parseFoundClient(value: unknown): FoundClient {
   const row = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
-  const kind = row.kind === "account" || row.kind === "manual" ? row.kind : "none";
+  // Em servidores anteriores, "limited" ainda pode incluir o nome e o identificador.
+  if (row.limited === true || (row.kind !== "account" && row.kind !== "manual")) {
+    return {
+      kind: "none",
+      customerId: null,
+      shopClientId: null,
+      name: null,
+      nickname: null,
+      whatsapp: str(row.whatsapp),
+      notifyWhatsapp: null,
+      recurring: false,
+      limited: false,
+    };
+  }
+  const kind = row.kind;
   return {
     kind,
     customerId: kind === "account" ? str(row.customer_id) : null,
@@ -40,7 +54,7 @@ export function parseFoundClient(value: unknown): FoundClient {
     whatsapp: str(row.whatsapp),
     notifyWhatsapp: typeof row.notify_whatsapp === "boolean" ? row.notify_whatsapp : null,
     recurring: row.recurring === true,
-    limited: row.limited === true,
+    limited: false,
   };
 }
 
@@ -155,7 +169,7 @@ export type DemoClientSource = {
 /** Quem procura: o próprio profissional e se vê a loja inteira (como `shop_client_visible`). */
 export type DemoViewer = { staffId: string | null; full: boolean };
 
-/** A mesma busca do banco, sobre os dados da demonstração (com o mesmo "limited"). */
+/** A busca por telefone só revela fichas que o profissional já pode consultar. */
 export function demoFindClient(
   source: DemoClientSource,
   e164: string,
@@ -170,37 +184,34 @@ export function demoFindClient(
           (shopClientId !== null && row.shop_client_id === shopClientId)),
     );
   const customer = source.customers.find((row) => row.whatsapp === e164);
-  if (customer) {
+  if (customer && sees(customer.id, null)) {
     const ficha = source.shopClients.find((row) => row.profile_id === customer.id);
-    const visible = sees(customer.id, null);
     return {
       kind: "account",
       customerId: customer.id,
       shopClientId: ficha?.id ?? null,
       name: customer.name,
-      nickname: visible ? (ficha?.nickname ?? null) : null,
+      nickname: ficha?.nickname ?? null,
       whatsapp: e164,
       notifyWhatsapp: null,
-      recurring:
-        visible && source.series.some((row) => row.customer_id === customer.id && row.active),
-      limited: !visible,
+      recurring: source.series.some((row) => row.customer_id === customer.id && row.active),
+      limited: false,
     };
   }
   const manual = source.shopClients.find(
     (row) => row.profile_id === null && row.whatsapp_e164 === e164,
   );
-  if (manual) {
-    const visible = sees(null, manual.id);
+  if (manual && sees(null, manual.id)) {
     return {
       kind: "manual",
       customerId: null,
       shopClientId: manual.id,
       name: manual.full_name,
-      nickname: visible ? manual.nickname : null,
+      nickname: manual.nickname,
       whatsapp: e164,
       notifyWhatsapp: manual.notify_whatsapp,
       recurring: false,
-      limited: !visible,
+      limited: false,
     };
   }
   return {

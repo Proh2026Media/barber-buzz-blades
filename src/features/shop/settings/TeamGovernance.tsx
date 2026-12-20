@@ -144,12 +144,23 @@ function WeekDiff({ week }: { week: WeekDiffDay[] }) {
 /** "O que muda": ícone do tipo, item afetado e as linhas antes → depois. */
 function ChangeSummary({ view }: { view: ChangeView }) {
   const { t } = useI18n();
-  const diffValue = (label: string, src?: string) => src ? (
-    <span className="inline-flex flex-col items-center gap-1">
-      <img src={src} alt="" width={80} height={52} loading="lazy" referrerPolicy="no-referrer" className="h-12 w-20 rounded-md object-contain" />
-      {label}
-    </span>
-  ) : label;
+  const diffValue = (label: string, src?: string) =>
+    src ? (
+      <span className="inline-flex flex-col items-center gap-1">
+        <img
+          src={src}
+          alt=""
+          width={80}
+          height={52}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-12 w-20 rounded-md object-contain"
+        />
+        {label}
+      </span>
+    ) : (
+      label
+    );
   const empty = !view.rows.length && !view.week && !view.note;
   return (
     <div className="space-y-2">
@@ -164,7 +175,7 @@ function ChangeSummary({ view }: { view: ChangeView }) {
       </div>
       {view.rows.length > 0 && (
         <DetailList
-          items={view.rows.map(row => ({
+          items={view.rows.map((row) => ({
             ...row,
             value: diffValue(row.value, row.image),
             previous: row.previous && diffValue(row.previous, row.previousImage),
@@ -318,14 +329,18 @@ export function TeamGovernance({
   }, [pending, settled]);
   const approvedByMe = (request: ChangeRequest) =>
     !settled[request.id] && !!approvals.get(request.id)?.has(me);
-  const toDecide = visible.filter((r) => r.requested_by !== me && !approvedByMe(r));
+  const toDecide = profile.capabilities?.minorityReadOnly
+    ? []
+    : visible.filter((r) => r.requested_by !== me && !approvedByMe(r));
   const alreadyApproved = visible.filter((r) => r.requested_by !== me && approvedByMe(r));
   const mine = visible.filter((r) => r.requested_by === me);
-  const waitingCount = awaitingMe(
-    pending,
-    me,
-    new Set(pending.filter((r) => approvals.get(r.id)?.has(me)).map((r) => r.id)),
-  ).length;
+  const waitingCount = profile.capabilities?.minorityReadOnly
+    ? 0
+    : awaitingMe(
+        pending,
+        me,
+        new Set(pending.filter((r) => approvals.get(r.id)?.has(me)).map((r) => r.id)),
+      ).length;
   /** Donos que ainda faltam aprovar um pedido (decisão em conjunto). */
   const missingNames = (request: ChangeRequest) => {
     const ok = approvals.get(request.id);
@@ -410,7 +425,8 @@ export function TeamGovernance({
     const view = describeChange(request.kind, request.payload, {
       t,
       locale: intlLocale,
-      logoBucketUrl: supabase.storage.from("barbershop-logos").getPublicUrl(shopId + "/").data.publicUrl,
+      logoBucketUrl: supabase.storage.from("barbershop-logos").getPublicUrl(shopId + "/").data
+        .publicUrl,
       timeZone,
       services,
       staff,
@@ -665,13 +681,17 @@ export function TeamGovernance({
         <IconList
           size="md"
           items={[
-            canApply
-              ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
-              : {
-                  icon: Hourglass,
-                  tone: "pending",
-                  text: t("eq.gov.effectWait", { names: decidersText }),
-                },
+            profile.capabilities?.minorityReadOnly
+              ? { icon: Hourglass, tone: "muted", text: t("access.minority") }
+              : profile.capabilities?.routineDirect
+                ? { icon: CheckCircle2, tone: "success", text: t("access.routine") }
+                : canApply
+                  ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
+                  : {
+                      icon: Hourglass,
+                      tone: "pending",
+                      text: t("eq.gov.effectWait", { names: decidersText }),
+                    },
           ]}
         />
         {mode !== "single" && (

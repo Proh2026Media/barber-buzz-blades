@@ -47,7 +47,7 @@ export type ClientHistoryRow = {
   service_name: string | null;
   staff_name: string | null;
   status: string;
-  amount_cents: number;
+  amount_cents: number | null;
 };
 
 export type ClientProfilePayload = {
@@ -59,7 +59,7 @@ export type ClientProfilePayload = {
   recurring?: boolean;
   avatar_url: string | null;
   visits: number;
-  total_spent_cents: number;
+  total_spent_cents: number | null;
   first_visit: string | null;
   last_visit: string | null;
   rhythm: RhythmPayload;
@@ -76,7 +76,7 @@ type WalkInPayload = {
   whatsapp: string | null;
   notify_whatsapp: boolean;
   visits: number;
-  total_spent_cents: number;
+  total_spent_cents: number | null;
   last_visit: string | null;
   history: ClientHistoryRow[];
 };
@@ -136,13 +136,14 @@ function HistoryList({
       />
     );
   };
-  const amount = (row: ClientHistoryRow) => (
-    <span
-      className={`text-xs font-bold tabular-nums ${row.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}
-    >
-      {formatBRL(row.amount_cents, intlLocale)}
-    </span>
-  );
+  const amount = (row: ClientHistoryRow) =>
+    row.amount_cents == null ? null : (
+      <span
+        className={`text-xs font-bold tabular-nums ${row.status === "cancelled" ? "text-muted-foreground line-through" : ""}`}
+      >
+        {formatBRL(row.amount_cents, intlLocale)}
+      </span>
+    );
   if (table) {
     return (
       <DataList
@@ -511,8 +512,12 @@ function AccountClientModal({
               <div className="agenda-client-aside space-y-5">
                 <EmailsDasReservas shopId={shopId} conta={customerId} />
                 {profile.contact_phone && (
-                  <a href={whatsappLink(profile.contact_phone, "")} target="_blank" rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] border border-border px-4 text-sm font-semibold">
+                  <a
+                    href={whatsappLink(profile.contact_phone, "")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[var(--button-radius)] border border-border px-4 text-sm font-semibold"
+                  >
                     <MessageCircle className="size-4" aria-hidden />
                     {t("client.walkIn.openChat")}
                   </a>
@@ -570,12 +575,14 @@ function AccountClientModal({
                         : t("team.profile.sinceStart")
                     }
                   />
-                  <StatTile
-                    icon={Wallet}
-                    label={t("team.profile.totalSpent")}
-                    value={formatBRL(profile.total_spent_cents, intlLocale)}
-                    hint={t("team.profile.sinceStart")}
-                  />
+                  {profile.total_spent_cents != null && (
+                    <StatTile
+                      icon={Wallet}
+                      label={t("team.profile.totalSpent")}
+                      value={formatBRL(profile.total_spent_cents, intlLocale)}
+                      hint={t("team.profile.sinceStart")}
+                    />
+                  )}
                 </div>
 
                 {(profile.first_visit || profile.last_visit || upcoming) && (
@@ -874,12 +881,14 @@ function WalkInClientModal({
                     value={client.visits}
                     hint={t("team.profile.sinceStart")}
                   />
-                  <StatTile
-                    icon={Wallet}
-                    label={t("team.profile.totalSpent")}
-                    value={formatBRL(client.total_spent_cents, intlLocale)}
-                    hint={t("team.profile.sinceStart")}
-                  />
+                  {client.total_spent_cents != null && (
+                    <StatTile
+                      icon={Wallet}
+                      label={t("team.profile.totalSpent")}
+                      value={formatBRL(client.total_spent_cents, intlLocale)}
+                      hint={t("team.profile.sinceStart")}
+                    />
+                  )}
                 </div>
 
                 <InviteCard

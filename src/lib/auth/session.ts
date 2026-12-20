@@ -187,12 +187,14 @@ export async function getSessionProfile(): Promise<SessionProfile | null> {
     memberships: list,
     shopActors,
     activeShopActor,
-    capabilities: capabilitiesFor(
-      activeShopActor,
-      governanceMode,
-      canApplyProtected,
-      activePermissions,
-    ),
+    capabilities: activePermissions
+      ? capabilitiesFor(
+          activeShopActor,
+          governanceMode,
+          canApplyProtected ?? false,
+          activePermissions,
+        )
+      : null,
     governanceMode,
     primaryRole: pickPrimaryRole(list),
   };

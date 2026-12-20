@@ -1,22 +1,14 @@
+import { PERMISSION } from "./permission-meta";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BarChart3,
   CalendarDays,
-  CalendarOff,
   Check,
-  Clock3,
-  EyeOff,
-  KeyRound,
-  Landmark,
   Lock,
   Minus,
   RefreshCw,
-  Scissors,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
-  TrendingUp,
-  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -67,62 +59,6 @@ const ROLES: { id: RoleId; label: MessageKey; icon: LucideIcon }[] = [
 const SERVICES = { manageAll: "manage_services", manageOwn: "manage_own_services" } as const;
 type ServiceLevel = "view" | "own" | "all";
 
-/** Texto curto e ícone de cada permissão; o texto do banco fica como alternativa. */
-const PERMISSION: Record<string, { label: MessageKey; hint: MessageKey; icon: LucideIcon }> = {
-  view_agenda_all: {
-    label: "eq.perm.view_agenda_all",
-    hint: "eq.perm.view_agenda_allHint",
-    icon: CalendarDays,
-  },
-  view_money: { label: "eq.perm.view_money", hint: "eq.perm.view_moneyHint", icon: Wallet },
-  view_financial_all: {
-    label: "eq.perm.view_financial_all",
-    hint: "eq.perm.view_financial_allHint",
-    icon: Landmark,
-  },
-  view_reports_global: {
-    label: "eq.perm.view_reports_global",
-    hint: "eq.perm.view_reports_globalHint",
-    icon: BarChart3,
-  },
-  view_reports_anonymized: {
-    label: "eq.perm.view_reports_anonymized",
-    hint: "eq.perm.view_reports_anonymizedHint",
-    icon: EyeOff,
-  },
-  view_own_score: {
-    label: "eq.perm.view_own_score",
-    hint: "eq.perm.view_own_scoreHint",
-    icon: TrendingUp,
-  },
-  manage_services: {
-    label: "eq.perm.services",
-    hint: "eq.perm.servicesHint",
-    icon: Scissors,
-  },
-  manage_own_services: {
-    label: "eq.perm.services",
-    hint: "eq.perm.servicesHint",
-    icon: Scissors,
-  },
-  manage_own_blocks: {
-    label: "eq.perm.manage_own_blocks",
-    hint: "eq.perm.manage_own_blocksHint",
-    icon: CalendarOff,
-  },
-  manage_operations: {
-    label: "eq.perm.manage_operations",
-    hint: "eq.perm.manage_operationsHint",
-    icon: Clock3,
-  },
-  manage_team: { label: "eq.perm.manage_team", hint: "eq.perm.manage_teamHint", icon: Users },
-  manage_permissions: {
-    label: "eq.perm.manage_permissions",
-    hint: "eq.perm.manage_permissionsHint",
-    icon: KeyRound,
-  },
-};
-
 /** Grupos: agenda, dinheiro e relatórios, gestão. "services" é a linha de 3 níveis. */
 const GROUPS: { id: string; title: MessageKey; icon: LucideIcon; rows: string[] }[] = [
   { id: "agenda", title: "eq.perm.group.agenda", icon: CalendarDays, rows: ["view_agenda_all"] },
@@ -142,26 +78,13 @@ const GROUPS: { id: string; title: MessageKey; icon: LucideIcon; rows: string[] 
     id: "manage",
     title: "eq.perm.group.manage",
     icon: Settings2,
-    rows: [
-      "services",
-      "manage_own_blocks",
-      "manage_operations",
-      "manage_team",
-      "manage_permissions",
-    ],
+    rows: ["services", "manage_own_blocks", "manage_operations", "manage_team"],
   },
 ];
 
-/** O dono sempre pode mudar as permissões (senão ninguém mais poderia). */
-const alwaysOwner = (role: string, permission: string) =>
-  role === "owner" && permission === "manage_permissions";
-
-/**
- * Célula travada: sempre ligada para o dono, ou sem efeito para o Contratado (o banco só aplica
- * mudanças da loja de dono ou sócio; a tela também ignora). Decisão do dono: "use Parceiro".
- */
+// A matriz só define padrões. A gestão de acessos segue a governança e não pode ser delegada.
 const isLocked = (role: string, permission: string) =>
-  alwaysOwner(role, permission) || permissionLockedForRole(role, permission);
+  permission === "manage_permissions" || permissionLockedForRole(role, permission);
 
 /** Valor que vale de fato: célula sem efeito para o papel aparece (e é salva) desligada. */
 function withRoleLocks(matrix: Matrix): Matrix {
@@ -315,13 +238,19 @@ export function ShopPermissionsMatrix({
     (entry) =>
       !GROUPS.some((group) => group.rows.includes(entry.permission)) &&
       entry.permission !== SERVICES.manageAll &&
-      entry.permission !== SERVICES.manageOwn,
+      entry.permission !== SERVICES.manageOwn &&
+      entry.permission !== "manage_permissions",
   );
   const roles = ROLES.filter((item) => item.id !== "partner" || showLegacy);
   const changes = countChanges(saved, matrix);
 
   const togglePermission = (permission: string, value: boolean, targetRole = role) => {
-    if (!canEdit || permissionLockedForRole(targetRole, permission)) return;
+    if (
+      !canEdit ||
+      permission === "manage_permissions" ||
+      permissionLockedForRole(targetRole, permission)
+    )
+      return;
     setMatrix((current) => ({
       ...current,
       [targetRole]: { ...(current[targetRole] ?? {}), [permission]: value },
@@ -382,7 +311,7 @@ export function ShopPermissionsMatrix({
     };
   };
 
-  // Célula sem efeito para o Contratado: cadeado + "use Parceiro", sem interruptor.
+  // As liberações de gestão para contratados são individuais.
   const LockedEmployee = ({ className }: { className?: string }) => (
     <span
       className={cn(
@@ -457,15 +386,7 @@ export function ShopPermissionsMatrix({
         <label htmlFor={canEdit && !locked ? id : undefined} className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{text.label}</span>
           {text.hint && <span className="block text-xs text-muted-foreground">{text.hint}</span>}
-          {locked &&
-            (alwaysOwner(role, permission) ? (
-              <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                <Lock className="size-3.5" aria-hidden />
-                {t("eq.perm.alwaysOwner")}
-              </span>
-            ) : (
-              <LockedEmployee className="mt-1" />
-            ))}
+          {locked && <LockedEmployee className="mt-1" />}
         </label>
         {canEdit && !locked ? (
           <Switch
@@ -557,9 +478,7 @@ export function ShopPermissionsMatrix({
                         <Switch
                           aria-label={`${text.label} · ${t(item.label)}`}
                           checked={on}
-                          disabled={
-                            state === "saving" || permissionLockedForRole(item.id, permission)
-                          }
+                          disabled={state === "saving" || isLocked(item.id, permission)}
                           onCheckedChange={(value) => togglePermission(permission, value, item.id)}
                         />
                       ) : (

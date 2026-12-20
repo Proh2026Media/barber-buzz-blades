@@ -1,5 +1,7 @@
 # Papéis, ambientes e permissões
 
+**20/12/2026 · Regra após a instalação das permissões individuais.** O vínculo pode herdar o papel ou receber exceções por área. Receber um aviso não dá permissão para editar. Parceiros recebem avisos por padrão e podem atuar no próprio escopo. Titulares em igualdade podem ajustar a rotina e a outra parte recebe o aviso. Titulares minoritários em sociedade com maioria acompanham sem gestão administrativa. Alterações de donos, percentuais e permissões permanecem protegidas. [Escopo e ativação na VPS](../implantacao-permissoes-individuais-2026-12-20.md).
+
 No domínio do estabelecimento, o login de um administrador global abre a gestão da própria loja. O servidor resolve a loja pelo domínio e o painel confere o papel da sessão. O link direto de um profissional segue essa mesma regra para o administrador.
 
 **P-120/P-121, complemento local:** o telefone confirmado é da pessoa, não de uma loja. A mesma conta pode ter múltiplos vínculos de cliente e grupos separados, sem ganhar função profissional. Nº 109 só permite a adesão pelo titular em sessão autenticada; entrar no grupo não confirma telefone. Prova por código necessária, sem exigir marketing. Múltiplas contas distintas não são fundidas por telefone. [Entrega](../pacotes/2026-11-11-p120-primeiro-acesso-grupo.md).

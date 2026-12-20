@@ -22,7 +22,7 @@ test("found client is read defensively from the database answer", () => {
       nickname: "Alemão",
       whatsapp: "+5511999990000",
       recurring: true,
-      limited: true,
+      limited: false,
     }),
     {
       kind: "account",
@@ -33,7 +33,7 @@ test("found client is read defensively from the database answer", () => {
       whatsapp: "+5511999990000",
       notifyWhatsapp: null,
       recurring: true,
-      limited: true,
+      limited: false,
     },
   );
   assert.equal(parseFoundClient({ kind: "manual", limited: "sim" }).limited, false);
@@ -41,6 +41,21 @@ test("found client is read defensively from the database answer", () => {
   assert.equal(parseFoundClient({ kind: "hacker", customer_id: "x" }).customerId, null);
   // Cliente do balcão nunca traz conta, mesmo que o pacote venha estranho.
   assert.equal(parseFoundClient({ kind: "manual", customer_id: "x" }).customerId, null);
+});
+
+test("a busca antiga também oculta o nome e os identificadores de uma ficha limitada", () => {
+  for (const kind of ["manual", "account"]) {
+    const resultado = parseFoundClient({
+      kind,
+      customer_id: "conta",
+      shop_client_id: "ficha",
+      name: "Exemplo",
+      nickname: "Privado",
+      limited: true,
+      recurring: true,
+    });
+    assert.deepEqual(resultado, parseFoundClient(null));
+  }
 });
 
 test("nickname is cleaned like the database does", () => {
@@ -132,7 +147,7 @@ test("demo lookup mirrors the database: account first, then walk-in, then nobody
   assert.equal(demoFindClient(source, "+5511900000000").kind, "none");
 });
 
-test("demo lookup hides another professional's client like the database (limited)", () => {
+test("busca por telefone omite a ficha do cliente de outro profissional", () => {
   const source: DemoClientSource = {
     customers: [{ id: "c1", name: "João Silva", whatsapp: "+5511955500001" }],
     shopClients: [
@@ -159,11 +174,14 @@ test("demo lookup hides another professional's client like the database (limited
       { staff_id: "leo", customer_id: "c1", shop_client_id: null },
     ],
   };
-  // Léo atende o João: vê apelido e recorrência. O Zé é só do dono: Léo vê o nome, sem o apelido.
+  // Léo atende o João: vê apelido e recorrência. Só o dono atende o Zé.
   const own = demoFindClient(source, "+5511955500001", { staffId: "leo", full: false });
   assert.deepEqual([own.limited, own.nickname, own.recurring], [false, "Alemão", true]);
   const other = demoFindClient(source, "+5511955599999", { staffId: "leo", full: false });
-  assert.deepEqual([other.limited, other.nickname, other.name], [true, null, "Zé da Padaria"]);
+  assert.deepEqual(
+    [other.kind, other.nickname, other.name, other.shopClientId],
+    ["none", null, null, null],
+  );
   // Quem vê a loja inteira vê tudo.
   const owner = demoFindClient(source, "+5511955599999", { staffId: "leo", full: true });
   assert.deepEqual([owner.limited, owner.nickname], [false, "Zé"]);

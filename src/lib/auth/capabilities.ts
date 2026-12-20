@@ -1,4 +1,10 @@
 export type ShopCapabilities = {
+  individualAccess: boolean;
+  routineDirect: boolean;
+  minorityReadOnly: boolean;
+  receiveAdminNotices: boolean;
+  viewOwnScore: boolean;
+  viewGlobalReports: boolean;
   viewFullShop: boolean;
   viewMoney: boolean;
   /** Relatórios financeiros completos da loja (permissão `view_financial_all`). */
@@ -56,10 +62,8 @@ export type ProfessionalActor = {
 /** Permissões efetivas vindas do banco, no formato `{ permissao: concedida }`. */
 export type ShopPermissionMap = Record<string, boolean>;
 
-/**
- * Permissões de gestão que não têm efeito para o Contratado: o banco só aplica mudanças da
- * loja de dono ou sócio. A matriz trava essas células ("use Parceiro") e a tela também ignora.
- */
+/** Para contratados, estas áreas ficam fora da matriz geral. A gestão de acessos
+ * continua protegida. As outras três só podem ser liberadas por pessoa. */
 export const EMPLOYEE_LOCKED_PERMISSIONS = [
   "manage_services",
   "manage_operations",
@@ -83,12 +87,18 @@ export function capabilitiesFor(
   const role = actor.role;
   const full = role === "owner" || role === "partner";
   const equalSociety = governanceMode === "equal";
+  const individualAccess = permissions?.individual_access === true;
+  const minorityReadOnly = permissions?.minority_read_only === true;
+  const routineDirect =
+    individualAccess && !minorityReadOnly && permissions?.routine_direct === true;
   const canApply = canApplyFromDatabase ?? (full && governanceMode !== "equal");
 
   // Sem a matriz carregada valem os padrões por papel, que reproduzem o
   // comportamento anterior. Com a matriz, ela decide as capacidades abaixo.
   const allowed = (permission: string, fallback: boolean) => {
-    if (permissionLockedForRole(role, permission)) return false;
+    if (minorityReadOnly && permission.startsWith("manage_")) return false;
+    if (permissionLockedForRole(role, permission) && !individualAccess) return false;
+    if (individualAccess) return permissions?.[permission] === true;
     return permissions && typeof permissions[permission] === "boolean"
       ? permissions[permission]!
       : fallback;
@@ -98,35 +108,48 @@ export function capabilitiesFor(
   const editOwnCatalog = allowed("manage_own_services", role === "associate");
   // Bloqueio da própria agenda: permissão própria (`manage_own_blocks`, 20261013210000). Sem
   // ela no banco, vale a regra antiga (junto com "serviços próprios").
-  const ownBlocks = !full && allowed("manage_own_blocks", editOwnCatalog);
+  const manageCatalog = allowed("manage_services", full);
+  const manageTeam = allowed("manage_team", full);
+  const manageOperations = allowed("manage_operations", full);
+  const ownBlocks =
+    (!full || (individualAccess && !manageOperations)) &&
+    allowed("manage_own_blocks", editOwnCatalog);
   // A mesma migration abriu a pasta da própria foto a qualquer profissional da equipe.
   const ownPhotoFolder = !!permissions && typeof permissions.manage_own_blocks === "boolean";
 
   return {
+    individualAccess,
+    minorityReadOnly,
+    routineDirect,
+    receiveAdminNotices: allowed("receive_admin_notices", full || role === "associate"),
+    viewOwnScore: allowed("view_own_score", true),
+    viewGlobalReports: allowed("view_reports_global", full),
     viewFullShop: allowed("view_agenda_all", full),
     // Valores do dia e o próprio recebimento (dono, sócio e parceiro no padrão).
     viewMoney,
     // Relatórios financeiros completos da loja, que liberam a RPC de indicadores.
-    viewShopFinancials: allowed("view_financial_all", full),
+    viewShopFinancials: viewMoney && allowed("view_financial_all", full),
     editOwnCatalog,
-    manageCatalog: allowed("manage_services", full),
-    manageTeam: allowed("manage_team", full),
-    manageOperations: allowed("manage_operations", full),
+    manageCatalog,
+    manageTeam,
+    manageOperations,
     viewReportsAnonymized: allowed("view_reports_anonymized", role === "associate"),
     // Governança societária continua dependendo do papel e do modo da sociedade,
     // não da matriz: é uma decisão de sociedade, não uma capacidade de trabalho.
     manageSociety: canApply,
-    canProposeOperations: full,
+    canProposeOperations:
+      !minorityReadOnly &&
+      (full || (routineDirect && (manageCatalog || manageTeam || manageOperations))),
     canApplyOperations: canApply,
     requiresApproval: full && equalSociety,
     viewTeamSchedule: true,
 
     society: full,
     ownPayments: role === "associate",
-    ownCatalog: !full && editOwnCatalog,
+    ownCatalog: (!full || individualAccess) && editOwnCatalog && !manageCatalog,
     suggestToPeers: role === "associate" && editOwnCatalog,
     ownBlocks,
-    ownProfile: true,
+    ownProfile: !minorityReadOnly,
     // Envio de foto: dono, sócio e parceiro, quem tem serviços próprios ou, com a pasta
     // própria no banco, também o Contratado (só a própria foto).
     ownPhoto: role !== "employee" || editOwnCatalog || ownPhotoFolder,
@@ -135,6 +158,6 @@ export function capabilitiesFor(
     // O Contratado sai sem levar clientes (decisão do dono, plano de ambientes, decisão 7).
     takeClientsOnLeave: role !== "employee",
     googleOwnAgenda: true,
-    googleWholeShop: full,
+    googleWholeShop: full && allowed("view_agenda_all", full),
   };
 }

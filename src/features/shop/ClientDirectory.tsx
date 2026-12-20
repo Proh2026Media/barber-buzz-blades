@@ -37,7 +37,7 @@ type ClientRow = {
   customer_id: string | null;
   customer_name: string | null;
   visits: number;
-  total_spent_cents: number;
+  total_spent_cents: number | null;
   last_visit: string;
   /** Migration 20261016130000 (ausentes antes dela): ficha do balcão, apelido e se tem conta. */
   shop_client_id?: string | null;
@@ -313,7 +313,9 @@ export function ClientDirectory({
       width: "8rem",
       align: "end",
       cell: (client) => (
-        <span className="tabular-nums">{formatBRL(client.total_spent_cents, intlLocale)}</span>
+        <span className="tabular-nums">
+          {client.total_spent_cents == null ? "—" : formatBRL(client.total_spent_cents, intlLocale)}
+        </span>
       ),
     },
     {
@@ -584,7 +586,9 @@ export function ClientDirectory({
                                         : "team.clients.visitMany",
                                       { count: client.visits },
                                     )}{" "}
-                                · {formatBRL(client.total_spent_cents, intlLocale)}
+                                {client.total_spent_cents != null && (
+                                  <>· {formatBRL(client.total_spent_cents, intlLocale)}</>
+                                )}
                               </span>
                               {ago && <Tag icon={Clock3}>{ago}</Tag>}
                             </span>

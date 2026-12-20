@@ -244,3 +244,70 @@ test("P-49: Parceiro independente conecta a própria conta; sócio e contratado 
   );
   assert.equal(shopPowers({ kind: "legacy-admin", actor: null }, null).ownPayments, false);
 });
+
+test("A exceção individual libera o catálogo sem abrir a gestão de pessoas ou finanças", () => {
+  const individual = {
+    individual_access: true,
+    routine_direct: true,
+    manage_services: true,
+    manage_own_blocks: true,
+  };
+  const p = powersOf("employee", individual);
+  assert.equal(p.createServices, true);
+  assert.equal(p.ownBlocksOnly, true);
+  assert.equal(p.editBusinessHours, false);
+  assert.equal(p.manageTeam, false);
+  assert.equal(p.manageBranding, false);
+  assert.equal(p.viewMoney, false);
+  assert.equal(p.society, false);
+});
+
+test("Receber avisos não libera edição e o bloqueio de valores inclui o caixa", () => {
+  const c = caps("associate", {
+    individual_access: true,
+    routine_direct: true,
+    view_money: false,
+    view_financial_all: true,
+    receive_admin_notices: true,
+  });
+  assert.equal(c.receiveAdminNotices, true);
+  assert.equal(c.canProposeOperations, false);
+  assert.equal(c.ownWallet, false);
+  assert.equal(c.viewShopFinancials, false);
+});
+
+test("Dono minoritário fica em consulta mesmo com papéis amplos", () => {
+  const c = capabilitiesFor({ role: "owner" }, "majority", false, {
+    individual_access: true,
+    minority_read_only: true,
+    receive_admin_notices: true,
+    manage_operations: true,
+    manage_team: true,
+    manage_services: true,
+  });
+  const p = shopPowers({ kind: "member", actor: { role: "owner" } }, c);
+  assert.equal(c?.receiveAdminNotices, true);
+  assert.equal(
+    p.manageTeam ||
+      p.editServices ||
+      p.manageShopSettings ||
+      p.ownProfile ||
+      p.manageBranding ||
+      p.manageShopChannels,
+    false,
+  );
+  assert.equal(p.writeMode, "none");
+});
+
+test("Partes iguais têm rotina imediata sem ganhar decisão societária individual", () => {
+  const c = capabilitiesFor({ role: "owner" }, "equal", false, {
+    individual_access: true,
+    routine_direct: true,
+    manage_operations: true,
+    receive_admin_notices: true,
+  });
+  assert.equal(c?.routineDirect, true);
+  assert.equal(c?.manageSociety, false);
+  assert.equal(c?.canApplyOperations, false);
+  assert.equal(c?.manageCatalog, false);
+});

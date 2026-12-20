@@ -123,6 +123,36 @@ Deno.serve(async (req) => {
       return json({ error: "email and barbershop_id are required" }, 400);
     }
 
+    // Autoriza o convite antes de consultar a loja, listar contas ou criar um usuário.
+    // A verificação usa o token da pessoa. shop_add_member confere outra vez ao gravar.
+    if (!["owner", "associate", "employee"].includes(role)) {
+      return json({ error: "Papel inválido." }, 400);
+    }
+    const shopArgs = { p_shop_id: barbershopId };
+    const { data: platform, error: platformError } = await userClient.rpc("is_platform_admin");
+    if (platformError) return json({ error: "Não foi possível verificar o acesso." }, 503);
+    const isPlatformAdmin = platform === true;
+    let isShopAccountManager = false;
+    const forbidden = () => json({ error: "Você não pode enviar este convite." }, 403);
+    if (!isPlatformAdmin) {
+      if (asAccountManager) return forbidden();
+      const manager = await userClient.rpc("is_account_manager_of", shopArgs);
+      if (manager.error) return json({ error: "Não foi possível verificar o acesso." }, 503);
+      isShopAccountManager = manager.data === true;
+      if (!isShopAccountManager) {
+        const access = await userClient.rpc("get_my_shop_permissions", shopArgs);
+        const privileges = access.data?.permissions;
+        if (
+          access.error ||
+          !["owner", "partner"].includes(access.data?.role) ||
+          privileges?.individual_access !== true ||
+          privileges?.minority_read_only !== false ||
+          privileges?.manage_team !== true
+        )
+          return forbidden();
+      }
+    }
+
     const { data: shop, error: shopError } = await admin
       .from("barbershops")
       .select("id, name, slug, custom_domain, custom_domain_status")
@@ -152,61 +182,6 @@ Deno.serve(async (req) => {
       ) {
         return json({ error: "ownership_percent must be between 0 and 100 for co-owners" }, 400);
       }
-    }
-
-    const { data: platformMembership, error: roleError } = await admin
-      .from("memberships")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("role", "platform_admin")
-      .maybeSingle();
-    if (roleError) return json({ error: roleError.message }, 500);
-    const isPlatformAdmin = Boolean(platformMembership);
-
-    const { data: isAccountManager, error: amError } = await admin.rpc("is_account_manager_of", {
-      p_shop_id: barbershopId,
-    });
-    // rpc with service role won't have auth.uid() — check table instead
-    const { data: amRow } = await admin
-      .from("account_manager_shops")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .eq("barbershop_id", barbershopId)
-      .maybeSingle();
-    const isShopAccountManager = Boolean(amRow?.user_id);
-    void isAccountManager;
-    void amError;
-
-    // Dono/co-dono: shop_add_member autentica via JWT do userClient.
-    const { data: canApply, error: canApplyError } = await userClient.rpc(
-      "can_apply_protected_change",
-      { p_shop_id: barbershopId },
-    );
-    const { data: isOwnerMember } = await admin
-      .from("shop_members")
-      .select("id, role")
-      .eq("barbershop_id", barbershopId)
-      .eq("user_id", user.id)
-      .eq("active", true)
-      .in("role", ["owner", "partner"])
-      .maybeSingle();
-
-    const isShopSocietyActor = Boolean(isOwnerMember);
-    const canInviteTeam =
-      isPlatformAdmin || isShopAccountManager || isShopSocietyActor || canApply === true;
-    void canApplyError;
-
-    if (asAccountManager) {
-      if (!isPlatformAdmin) {
-        return json({ error: "Forbidden: only platform_admin assigns account managers" }, 403);
-      }
-    } else if (!canInviteTeam) {
-      return json(
-        {
-          error: "Forbidden: dono/co-dono, gerente da loja ou admin global necessários",
-        },
-        403,
-      );
     }
 
     let userId: string | null = null;

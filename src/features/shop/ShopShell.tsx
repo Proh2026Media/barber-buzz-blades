@@ -34,6 +34,7 @@ import { demoClientFields } from "@/features/demo/clients";
 import { TeamGovernance } from "@/features/shop/settings/TeamGovernance";
 import { countDecisionsForMe } from "@/features/shop/settings/decision-queue";
 import { PartnerCatalogSuggestions } from "./PartnerCatalogSuggestions";
+import { ShopAdminInbox } from "./ShopAdminInbox";
 import { ShopTeamAccessCard } from "./ShopTeamAccessCard";
 import { TeamInviteContext, type TeamInviteRequest } from "./team-invite";
 import { ShopSetupChecklist } from "./ShopSetupChecklist";
@@ -379,63 +380,93 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       ? access.capabilities
       : null;
   const isDemo = Boolean(demo);
-  // Poderes de quem age (lib/auth/shop-acting): vêm da matriz de permissões (com padrões por
-  // papel enquanto ela não carrega) e são capacidades com nome (catálogo próprio, bloqueios
+  // Os poderes vêm das permissões efetivas da pessoa. Durante a consulta o painel fica protegido.
+  // A tela usa as capacidades de trabalho (catálogo próprio, bloqueios
   // próprios, saída, Google…), nunca o nome do papel. Sem papel definido não há poder nenhum;
   // o shop_admin antigo mantém os poderes de dono. A demonstração segue as mesmas regras.
   const powers = shopPowers(acting, capabilities);
+  const [accessFailed, setAccessFailed] = useState<string | null>(null);
+  const [accessRetry, setAccessRetry] = useState(0);
   useEffect(() => {
     if (!actor || isDemo) return;
     saveShopActor(viewerId, actor.id);
     let active = true;
-    void Promise.all([
-      supabase.rpc("get_shop_access_context", { p_shop_id: actor.barbershop_id }),
-      supabase.rpc("get_my_shop_permissions", { p_shop_id: actor.barbershop_id }),
-    ]).then(([contextResult, permissionResult]) => {
-      if (!active) return;
-      let mode: SessionProfile["governanceMode"] = null;
-      let canApply = false;
-      if (
-        !contextResult.error &&
-        contextResult.data &&
-        typeof contextResult.data === "object" &&
-        !Array.isArray(contextResult.data)
-      ) {
-        const context = contextResult.data as {
-          governance_mode?: unknown;
-          can_apply_protected_change?: unknown;
-        };
-        if (["single", "equal", "majority"].includes(String(context.governance_mode))) {
-          mode = context.governance_mode as SessionProfile["governanceMode"];
-        }
-        canApply = context.can_apply_protected_change === true;
-      }
-      let permissions: Record<string, boolean> | null = null;
-      if (
-        !permissionResult.error &&
-        permissionResult.data &&
-        typeof permissionResult.data === "object" &&
-        !Array.isArray(permissionResult.data)
-      ) {
-        const payload = permissionResult.data as { permissions?: unknown };
+    let sequence = 0;
+    const refresh = () => {
+      const request = ++sequence;
+      void Promise.all([
+        supabase.rpc("get_shop_access_context", { p_shop_id: actor.barbershop_id }),
+        supabase.rpc("get_my_shop_permissions", { p_shop_id: actor.barbershop_id }),
+      ]).then(([contextResult, permissionResult]) => {
+        if (!active || request !== sequence) return;
+        let mode: SessionProfile["governanceMode"] = null;
+        let canApply = false;
         if (
-          payload.permissions &&
-          typeof payload.permissions === "object" &&
-          !Array.isArray(payload.permissions)
+          !contextResult.error &&
+          contextResult.data &&
+          typeof contextResult.data === "object" &&
+          !Array.isArray(contextResult.data)
         ) {
-          permissions = payload.permissions as Record<string, boolean>;
+          const context = contextResult.data as {
+            governance_mode?: unknown;
+            can_apply_protected_change?: unknown;
+          };
+          if (["single", "equal", "majority"].includes(String(context.governance_mode))) {
+            mode = context.governance_mode as SessionProfile["governanceMode"];
+          }
+          canApply = context.can_apply_protected_change === true;
         }
-      }
-      setAccess({
-        actorId: actor.id,
-        governanceMode: mode,
-        capabilities: capabilitiesFor(actor, mode, canApply, permissions),
+        let permissions: Record<string, boolean> | null = null;
+        if (
+          !permissionResult.error &&
+          permissionResult.data &&
+          typeof permissionResult.data === "object" &&
+          !Array.isArray(permissionResult.data)
+        ) {
+          const payload = permissionResult.data as { permissions?: unknown };
+          if (
+            payload.permissions &&
+            typeof payload.permissions === "object" &&
+            !Array.isArray(payload.permissions)
+          ) {
+            permissions = payload.permissions as Record<string, boolean>;
+          }
+        }
+        const record = permissionResult.data as {
+          member_id?: string;
+          role?: string;
+          staff_id?: string;
+        } | null;
+        const valid =
+          permissions &&
+          !contextResult.error &&
+          (!record?.member_id ||
+            (record.member_id === actor.id &&
+              record.staff_id === actor.staff_id &&
+              record.role === actor.role));
+        setAccessFailed(valid ? null : actor.id);
+        const next = {
+          actorId: actor.id,
+          governanceMode: mode,
+          capabilities: valid ? capabilitiesFor(actor, mode, canApply, permissions) : null,
+        };
+        setAccess((previous) =>
+          JSON.stringify(previous) === JSON.stringify(next) ? previous : next,
+        );
       });
-    });
+    };
+    refresh();
+    const visible = () => {
+      if (!document.hidden) refresh();
+    };
+    window.addEventListener("focus", visible);
+    const timer = window.setInterval(visible, 30000);
     return () => {
       active = false;
+      window.removeEventListener("focus", visible);
+      window.clearInterval(timer);
     };
-  }, [actor, isDemo, viewerId]);
+  }, [actor, isDemo, viewerId, accessRetry]);
   const effectiveProfile: SessionProfile = {
     ...profile,
     activeShopActor: actor,
@@ -475,7 +506,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   // Agenda e contador no menu de Ajustes. Conta como o painel de decisões (sem os próprios
   // pedidos nem os que a pessoa já aprovou), para o mesmo dado ter um número só.
   const [pendingDecisions, setPendingDecisions] = useState(0);
-  const reviewsDecisions = !demo && powers.society;
+  const reviewsDecisions = !demo && powers.society && !capabilities?.minorityReadOnly;
   useEffect(() => {
     if (!reviewsDecisions || !actor) {
       setPendingDecisions(0);
@@ -514,7 +545,10 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   // Salvar das abas protegidas avisam antes. Na demonstração a mudança vale na hora, então o
   // aviso diz o que aconteceria no real ("No real, vai para aprovação de Ana").
   const governed =
-    powers.writeMode === "governed" && capabilities && !capabilities.canApplyOperations;
+    powers.writeMode === "governed" &&
+    capabilities &&
+    !capabilities.routineDirect &&
+    !capabilities.canApplyOperations;
   const approvalNote = governed
     ? demo
       ? t("approval.demo", { names: approvers?.join(", ") || t("eq.gov.otherOwners") })
@@ -729,9 +763,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   }
 
   /**
-   * Atendimentos de um dia da loja. Quem tem papel na equipe lê pela RPC get_team_schedule
-   * (que esconde os cancelados); os cancelados que o RLS libera para a pessoa vêm de uma
-   * consulta direta, para o contador e o filtro "Cancelado" funcionarem.
+   * A consulta da equipe devolve os agendamentos e os cancelamentos filtrados pelo banco.
+   * A consulta direta fica restrita à gestão da plataforma, ao legado e à transição da versão.
    */
   async function fetchDayAppointments(
     day: string,
@@ -758,10 +791,14 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       if (result.error) return { data: null, error: result.error };
       return { data: (result.data ?? []) as DayAppointment[], error: null };
     }
-    const [scheduleResult, cancelledResult] = await Promise.all([
-      supabase.rpc("get_team_schedule", { p_shop_id: shopId, p_from: dayStart, p_to: dayEnd }),
-      directQuery(true),
-    ]);
+    // A versão nova inclui os cancelados no mesmo escopo. Só usamos a leitura antiga antes da migração.
+    const rangeArgs = { p_shop_id: shopId, p_from: dayStart, p_to: dayEnd };
+    const [scheduleResult, cancelledResult] = capabilities?.individualAccess
+      ? ([
+          await supabase.rpc("get_shop_day_schedule", rangeArgs),
+          { error: null, data: [] },
+        ] as const)
+      : await Promise.all([supabase.rpc("get_team_schedule", rangeArgs), directQuery(true)]);
     if (scheduleResult.error) return { data: null, error: scheduleResult.error };
     const rows = Array.isArray(scheduleResult.data) ? scheduleResult.data : [];
     const scheduled: DayAppointment[] = rows.map((value) => {
@@ -837,9 +874,15 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   }
 
   useEffect(() => {
+    if (actor && !powers.ready) {
+      catalogRequestRef.current++;
+      setAppointments([]);
+      return;
+    }
+    setAppointments([]);
     void loadCatalog();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when shop changes
-  }, [shop?.id, demo, agendaDay]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Recarrega quando muda o acesso efetivo.
+  }, [shop?.id, demo, agendaDay, access, powers.ready]);
 
   // Vale também para quem tem papel na equipe: a lista vem da mesma RPC usada na carga.
   useAvailabilitySignal(!demo && tab === "agenda" ? shop?.id : null, () =>
@@ -937,13 +980,20 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       const { error: updateError } =
         status === "reschedule_requested"
           ? await supabase.rpc("withdraw_appointment_confirmation", { p_id: row.id })
-          : await supabase
-              .from("appointments")
-              .update({ status })
-              .eq("id", row.id)
-              .eq("status", row.status)
-              .select("id")
-              .single();
+          : capabilities?.individualAccess
+            ? await supabase.rpc("set_shop_appointment_status", {
+                p_shop_id: row.barbershop_id,
+                p_id: row.id,
+                p_expected: row.status,
+                p_status: status,
+              })
+            : await supabase
+                .from("appointments")
+                .update({ status })
+                .eq("id", row.id)
+                .eq("status", row.status)
+                .select("id")
+                .single();
       if (updateError) throw updateError;
       await loadCatalog();
       await waiting.refresh();
@@ -1391,7 +1441,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   async function saveOwnProfile(draft: StaffDraft): Promise<SaveOutcome> {
     const own = ownStaffRow;
     if (!shop?.id || !own) throw new Error(t("shop.error.shopNotFound"));
-    if (powers.society) return saveStaff(draft, own);
+    if (powers.society && powers.manageTeam) return saveStaff(draft, own);
     const change = {
       display_name: draft.display_name,
       bio: draft.bio,
@@ -1531,7 +1581,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
           block: { ...block, id: crypto.randomUUID(), created_at: demo.now.toISOString() },
         });
         return "applied";
-      } else if (powers.writeMode === "governed") {
+      } else if (powers.writeMode === "governed" && !ownBlocksOnly) {
         const applied = await submitProtectedChange("availability.create", block);
         setGovernanceMessage(null);
         if (!applied) return "pending";
@@ -1562,7 +1612,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
         }
         demo.dispatch({ type: "block.delete", id });
         return "applied";
-      } else if (powers.writeMode === "governed") {
+      } else if (powers.writeMode === "governed" && !ownBlocksOnly) {
         const applied = await submitProtectedChange("availability.delete", { id });
         setGovernanceMessage(null);
         if (!applied) return "pending";
@@ -1708,7 +1758,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     demo: Boolean(demo),
     active: tab === "servicos" || tab === "equipe",
     withAccess: powers.society,
-    withApprovals: !!actor && !!capabilities?.canProposeOperations,
+    withApprovals: !!actor && powers.society && !capabilities?.minorityReadOnly,
     revision: governanceRevision + services.length * 1000 + staff.length,
   });
   const catalogLinkOrigin = shop?.slug
@@ -1807,6 +1857,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const ownBlocksOnly = powers.ownBlocksOnly;
   // Ajustes da loja continuam restritos a quem gerencia a operação inteira.
   const canManageShopSettings = powers.manageShopSettings;
+  const generalSettings = canManageShopSettings && powers.ownerLike;
   const canViewMoney = powers.viewMoney;
   // Identidade visual só da marca da loja: dono/co-dono com poder de aplicar.
   const canManageBranding = powers.manageBranding;
@@ -1822,12 +1873,10 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const settingsSections: SettingsSection[] = [
     ...(canManageBranding ? (["aparencia"] as const) : []),
     ...(canManageShopSettings ? (["agendamento"] as const) : []),
-    ...(!demo && (canManageShopSettings || (device !== "celular" && settingsSection === "pontos"))
-      ? (["pontos"] as const)
-      : []),
+    ...(!demo && generalSettings ? (["pontos"] as const) : []),
     ...(canManageShopChannels || powers.googleOwn ? (["avisos"] as const) : []),
     ...(powers.society || (powers.ownPayments && ownStaffRow) ? (["pagamentos"] as const) : []),
-    ...(!demo && canManageShopSettings ? (["enderecos"] as const) : []),
+    ...(!demo && generalSettings ? (["enderecos"] as const) : []),
     // Meu perfil e link: todo profissional (foto, nome, "sobre" e o link para divulgar).
     ...(powers.ownProfile && ownStaffRow ? (["perfil"] as const) : []),
     // Equipe e sociedade: todo papel vê "Seu acesso nesta barbearia" (e, quando pode, a saída).
@@ -1845,7 +1894,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     active: tab === "configuracoes" && settingsSection === null,
     demo: Boolean(demo),
     channels: false,
-    loyalty: canManageShopSettings && settings?.loyalty_enabled === true,
+    loyalty: generalSettings && settings?.loyalty_enabled === true,
   });
   // Passo do guia "Deixe sua barbearia pronta" (Agenda e "Precisa da sua atenção" em Ajustes).
   const activeStaffCount = staff.filter((member) => member.active).length;
@@ -1870,7 +1919,9 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const [teamPanel, setTeamPanel] = useState("decisions");
   const [addressPanel, setAddressPanel] = useState("link");
   function openTeamSection(anchor: string) {
-    setTeamPanel(anchor === "team-access" ? "people" : "decisions");
+    setTeamPanel(
+      anchor === "team-access" ? "people" : anchor === "team-mine" ? "access" : "decisions",
+    );
     setTab("configuracoes");
     setSettingsSection("equipe");
     window.setTimeout(
@@ -1884,7 +1935,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     teamSectionOpen && !managedShop ? () => openTeamSection("team-decisions") : undefined;
   // Pessoas e papéis, convites e permissões (dono/sócio). Com nome: abre o convite já preenchido.
   const openTeamAccess =
-    teamSectionOpen && powers.society
+    teamSectionOpen && powers.society && powers.manageTeam
       ? (invite?: { name?: string; staffId?: string }) => {
           if (invite)
             setTeamInvite({ nonce: Date.now(), name: invite.name, staffId: invite.staffId });
@@ -2153,8 +2204,76 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
         }`}
       >
         <PwaInstallBanner />
+        {!demo && actor && shop && capabilities?.individualAccess && (
+          <ShopAdminInbox
+            key={actor.id}
+            shopId={shop.id}
+            timeZone={shopTimeZone}
+            showHistory={tab === "configuracoes" && settingsSection === "equipe"}
+            ownActions={{
+              services:
+                powers.ownCatalog && ownStaffRow
+                  ? { label: "eq.mine.ownServices", open: () => setTab("servicos") }
+                  : undefined,
+              hours:
+                ownBlocksOnly && ownStaffRow
+                  ? { label: "eq.mine.ownBlocks", open: () => setTab("horarios") }
+                  : undefined,
+              team:
+                powers.ownProfile && ownStaffRow
+                  ? {
+                      label: "settingsHub.section.perfil",
+                      open: () => {
+                        setTab("configuracoes");
+                        setSettingsSection("perfil");
+                      },
+                    }
+                  : undefined,
+            }}
+            actions={{
+              services: canChangeGlobalCatalog ? () => setTab("servicos") : undefined,
+              hours: canEditBusinessHours ? () => setTab("horarios") : undefined,
+              team: canManageTeam ? () => setTab("equipe") : undefined,
+              settings: canManageShopSettings
+                ? () => {
+                    setTab("configuracoes");
+                    setSettingsSection("agendamento");
+                  }
+                : undefined,
+              brand: canManageBranding
+                ? () => {
+                    setTab("configuracoes");
+                    setSettingsSection("aparencia");
+                  }
+                : undefined,
+              members: openPeople,
+              calendar:
+                powers.googleOwn && powers.ownerLike && !capabilities.minorityReadOnly
+                  ? () => {
+                      setTab("configuracoes");
+                      setSettingsSection("avisos");
+                    }
+                  : undefined,
+              permissions: capabilities.manageSociety
+                ? () => openTeamSection("team-access")
+                : undefined,
+              shop: generalSettings
+                ? () => {
+                    setTab("configuracoes");
+                    setSettingsSection("enderecos");
+                  }
+                : undefined,
+              loyalty: generalSettings
+                ? () => {
+                    setTab("configuracoes");
+                    setSettingsSection("pontos");
+                  }
+                : undefined,
+            }}
+          />
+        )}
         <ApprovalNoteContext.Provider value={approvalNote}>
-          <div key={tab} className="mb-panel space-y-6">
+          <div key={JSON.stringify([tab, actor?.id, capabilities])} className="mb-panel space-y-6">
             {/* 2 ou mais lojas e nenhuma escolha salva: a pessoa escolhe (e fica lembrado). */}
             {entryStep === "choose" && (
               <section className="app-action-card space-y-3 p-4 sm:p-5">
@@ -2189,7 +2308,17 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                 />
               ))}
             {/* Troca de loja: nada da loja anterior fica valendo enquanto as permissões chegam. */}
-            {opening && shop && (
+            {opening && actor && accessFailed === actor.id && (
+              <Notice
+                tone="danger"
+                title={t("team.perm.loadError")}
+                action={{
+                  label: t("eq.common.retry"),
+                  onClick: () => setAccessRetry((n) => n + 1),
+                }}
+              />
+            )}
+            {opening && shop && accessFailed !== actor?.id && (
               <LoadingState
                 variant="cards"
                 count={2}
@@ -2236,6 +2365,10 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                 actor={actor ? { role: actor.role, staff_id: actor.staff_id } : null}
                 canSeeTeam={powers.seeTeam}
                 canViewMoney={canViewMoney}
+                canViewScore={
+                  !actor || !!capabilities?.viewOwnScore || !!capabilities?.viewGlobalReports
+                }
+                canViewTeamMoney={!actor || !!capabilities?.viewShopFinancials}
                 canManageOperations={canManageOperations}
                 onOpenHours={() => setTab("horarios")}
                 day={agendaDay}
@@ -2275,7 +2408,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                   !demo &&
                   !loading &&
                   settings &&
-                  powers.ownerLike && (
+                  powers.ownerLike &&
+                  !capabilities?.minorityReadOnly && (
                     <>
                       {/* Mudanças esperando a decisão dos donos: no topo, com um botão que leva lá. */}
                       {pendingDecisions > 0 && openApprovals && (
@@ -2535,7 +2669,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                     !ownBlocksOnly &&
                     (!!demo ||
                       powers.writeMode === "direct" ||
-                      (!!capabilities?.canApplyOperations && !!capabilities.manageOperations)),
+                      ((!!capabilities?.canApplyOperations || !!capabilities?.routineDirect) &&
+                        !!capabilities?.manageOperations)),
                   onChanged: () => {
                     if (!demo) {
                       setGovernanceRevision((value) => value + 1);
@@ -2841,7 +2976,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                           staff={ownStaffRow}
                           linkOrigin={catalogLinkOrigin}
                           // O endereço do link e a foto seguem o que o banco aceita de cada papel.
-                          slugLocked={!powers.society}
+                          slugLocked={!powers.society || !powers.manageTeam}
                           photoLocked={!powers.ownPhoto}
                           onSave={saveOwnProfile}
                           onUploadPhoto={(file) => uploadCatalogPicture(file, "staff")}
@@ -2900,7 +3035,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                                     demoMembers={demo ? (team ?? []) : undefined}
                                     shopId={shop.id}
                                     canApplyProtected={!!capabilities?.canApplyOperations}
-                                    canEditSociety={powers.society && !demo}
+                                    canEditSociety={powers.society && powers.manageTeam && !demo}
                                     staff={staff}
                                     currentUserId={profile.user.id}
                                     onOpenDecisions={openApprovals}
@@ -2927,7 +3062,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                               viewerId={viewerId}
                               role={actor.role}
                               onOpenPeople={openPeople}
-                              canApproveRelease={powers.society}
+                              canApproveRelease={powers.society && powers.manageTeam}
                               canRequestDeparture={powers.leaveShop}
                               canTakeClients={powers.takeClients}
                               timeZone={shopTimeZone}

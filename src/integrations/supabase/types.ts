@@ -1722,6 +1722,28 @@ export type Database = {
       get_customer_rhythm: { Args: { p_shop_id: string }; Returns: Json };
       get_partner_rhythm: { Args: { p_shop_id: string }; Returns: Json };
       get_my_shop_permissions: { Args: { p_shop_id: string }; Returns: Json };
+      get_shop_member_permissions: {
+        Args: { p_shop_id: string; p_member_id: string };
+        Returns: Json;
+      };
+      save_shop_member_permissions: {
+        Args: { p_shop_id: string; p_member_id: string; p_overrides: Json; p_expected: Json };
+        Returns: Json;
+      };
+      shop_admin_inbox: { Args: { p_shop_id: string; p_read_ids?: string[] }; Returns: Json };
+      get_shop_day_schedule: {
+        Args: { p_shop_id: string; p_from: string; p_to: string };
+        Returns: Json;
+      };
+      set_shop_appointment_status: {
+        Args: {
+          p_shop_id: string;
+          p_id: string;
+          p_expected: Database["public"]["Enums"]["appointment_status"];
+          p_status: Database["public"]["Enums"]["appointment_status"];
+        };
+        Returns: undefined;
+      };
       get_shop_permissions: { Args: { p_shop_id: string }; Returns: Json };
       save_shop_permissions: {
         Args: { p_shop_id: string; p_matrix: Json };

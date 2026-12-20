@@ -99,15 +99,19 @@ export function RoleAccessButton({
           <IconList
             size="md"
             items={[
-              capabilities.canApplyOperations
-                ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
-                : {
-                    icon: Hourglass,
-                    tone: "pending",
-                    text: approvers?.length
-                      ? t("eq.gov.effectWait", { names: approvers.join(", ") })
-                      : t("eq.mine.waitOwners"),
-                  },
+              capabilities.minorityReadOnly
+                ? { icon: KeyRound, tone: "muted", text: t("access.minority") }
+                : capabilities.routineDirect
+                  ? { icon: CheckCircle2, tone: "success", text: t("access.routine") }
+                  : capabilities.canApplyOperations
+                    ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
+                    : {
+                        icon: Hourglass,
+                        tone: "pending",
+                        text: approvers?.length
+                          ? t("eq.gov.effectWait", { names: approvers.join(", ") })
+                          : t("eq.mine.waitOwners"),
+                      },
             ]}
           />
         )}

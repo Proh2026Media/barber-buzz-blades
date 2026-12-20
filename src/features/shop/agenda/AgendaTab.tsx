@@ -144,6 +144,8 @@ export function AgendaTab({
   actor,
   canSeeTeam,
   canViewMoney,
+  canViewScore = true,
+  canViewTeamMoney = true,
   canManageOperations,
   onOpenHours,
   day,
@@ -177,6 +179,8 @@ export function AgendaTab({
   /** Pode ver a agenda da equipe toda. */
   canSeeTeam: boolean;
   canViewMoney: boolean;
+  canViewScore?: boolean;
+  canViewTeamMoney?: boolean;
   canManageOperations: boolean;
   onOpenHours: () => void;
   day: string;
@@ -287,7 +291,10 @@ export function AgendaTab({
   const filtered = !!statusFilter || !!query || !!activeStaffFilter;
   const isToday = day === today;
   const offset = dayOffset(day, today);
-  const money = canViewMoney ? moneyOf(daySet, (row) => row.service?.price_cents ?? 0) : null;
+  const money =
+    canViewMoney && (effectiveScope === "mine" || canViewTeamMoney)
+      ? moneyOf(daySet, (row) => row.service?.price_cents ?? 0)
+      : null;
   const formatMoney = (cents: number) =>
     (cents / 100).toLocaleString(intlLocale, {
       style: "currency",
@@ -594,7 +601,7 @@ export function AgendaTab({
     canHold(row.starts_at, waiting.now, settings.waiting_enabled, settings.waiting_cutoff_minutes);
 
   // Mesmos dados e permissões em todas as larguras; só muda o lugar em que aparecem.
-  const dayInsights = actor ? (
+  const dayInsights = !canViewScore ? null : actor ? (
     <AgendaInsights
       shopId={shopId}
       day={day}

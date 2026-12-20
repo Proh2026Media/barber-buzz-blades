@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**20/12/2026 · Permissões individuais e avisos.** Implementação feita. Falta aplicar a migração e atualizar a função de convite na VPS, conferir as permissões em duas contas de teste e validar os vínculos de cada estabelecimento. [Roteiro da TI](../implantacao-permissoes-individuais-2026-12-20.md).
+
 **Feito em 18/12/2026.** Ajustes preserva a marca ao trocar de aba. Os perfis podem divulgar WhatsApp e Instagram por profissional junto dos contatos da loja. O endereço continua único por estabelecimento. [Migração e conferências](../implantacao-contatos-publicos-2026-12-18.md).
 
 **Feito em 06/12/2026.** O agendamento distingue horários que o cliente pode escolher de datas fechadas. As diretrizes de interface registram o uso do tracejado para indisponibilidade.

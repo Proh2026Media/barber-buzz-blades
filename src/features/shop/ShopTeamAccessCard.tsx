@@ -43,6 +43,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { guardedFetch } from "@/lib/demo-guard";
 import { useViewportAtLeast } from "@/lib/device";
 import type { Tables } from "@/integrations/supabase/types";
+import { IndividualPermissions } from "./IndividualPermissions";
 import { ShopPermissionsMatrix } from "@/features/shop/ShopPermissionsMatrix";
 import { t as tNow, useI18n } from "@/lib/i18n";
 import { friendlyAuthError } from "@/lib/auth/friendly-error";
@@ -836,7 +837,16 @@ export function ShopTeamAccessCard({
         </ul>
       )}
 
-      {/* O que cada papel pode fazer: logo abaixo das pessoas que têm esses papéis. */}
+      {loaded && !loadError && !demoMembers && canApplyProtected && (
+        <IndividualPermissions
+          key={shopId}
+          shopId={shopId}
+          members={members}
+          userId={currentUserId}
+        />
+      )}
+
+      {/* A matriz altera o padrão. As exceções de cada profissional têm precedência. */}
       <div className="border-t border-border/60 pt-4">
         <ShopPermissionsMatrix
           demo={!!demoMembers}
