@@ -16,7 +16,7 @@ export type DayAppointment = Tables<"appointments"> & {
   staff: Pick<Tables<"staff">, "display_name"> | null;
   customer: Pick<Tables<"profiles">, "full_name"> | null;
   /** `busy`: horário de outro profissional, sem dados do cliente (privacidade). */
-  visibility?: "full" | "busy";
+  visibility?: "full" | "busy" | "shared";
   /**
    * Migration 20261016130000 (ausentes antes dela): apelido que a equipe usa; se o cliente tem
    * conta no app (`false` = cliente do balcão); se foi marcado pela equipe; ritmo da série e se o

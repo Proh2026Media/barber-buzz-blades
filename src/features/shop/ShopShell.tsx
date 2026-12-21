@@ -27,6 +27,7 @@ import {
   type StaffDraft,
 } from "./catalog/types";
 import type { CancellationReason } from "@/features/insights/cancellation";
+import { agendaTeam, parseAgendaView, type VisibleLevels } from "./agenda/access";
 import { AgendaTab, type BookRequest } from "./agenda/AgendaTab";
 import type { DayAppointment } from "./agenda/types";
 import { BookClientDialog } from "./agenda/BookClientDialog";
@@ -489,6 +490,16 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const [services, setServices] = useState<Tables<"services">[]>([]);
   const [staff, setStaff] = useState<Tables<"staff">[]>([]);
   const [appointments, setAppointments] = useState<DayAppointment[]>([]);
+  const [agendaLevels, setAgendaLevels] = useState<VisibleLevels>({});
+  const scopedAgendas = !!(actor && capabilities?.agendaScopes && !demo);
+  const scheduleTeam = useMemo(
+    () => (scopedAgendas ? agendaTeam(staff, agendaLevels, actor?.staff_id ?? null) : null),
+    [staff, agendaLevels, actor?.staff_id, scopedAgendas],
+  );
+  useEffect(() => {
+    setAgendaLevels({});
+  }, [actor?.id, shop?.id, scopedAgendas]);
+  const agendaKey = JSON.stringify([actor?.id, shop?.id, scopedAgendas ? agendaLevels : null]);
   const [businessHours, setBusinessHours] = useState<Tables<"business_hours">[]>([]);
   const [blocks, setBlocks] = useState<AvailabilityBlock[]>([]);
   const [settings, setSettings] = useState<Tables<"barbershop_settings"> | null>(null);
@@ -634,6 +645,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     null,
   );
   const catalogRequestRef = useRef(0);
+  const dayRequestRef = useRef(0);
 
   async function loadCatalog() {
     if (demo) {
@@ -684,6 +696,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     // Só a carga mais recente aplica o resultado: em rede lenta, trocar de dia várias vezes
     // não deixa uma resposta antiga sobrescrever a agenda do dia escolhido.
     const requestId = ++catalogRequestRef.current;
+    const dayRequest = ++dayRequestRef.current;
     setLoading(true);
     setError(null);
     const [
@@ -742,9 +755,18 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       setError(catalogFailure);
     } else setStaff(staffResult.data ?? []);
     setCatalogLoadError(catalogFailure);
-    if (appointmentsResult.error) {
-      setError(friendlyAuthError(appointmentsResult.error, t("shop.error.refreshAgenda")));
-    } else setAppointments(appointmentsResult.data ?? []);
+    if (dayRequest === dayRequestRef.current) {
+      if (appointmentsResult.error) {
+        setError(friendlyAuthError(appointmentsResult.error, t("shop.error.refreshAgenda")));
+        if (scopedAgendas) {
+          setAgendaLevels({});
+          setAppointments([]);
+        }
+      } else {
+        setAppointments(appointmentsResult.data ?? []);
+        setAgendaLevels(appointmentsResult.levels ?? {});
+      }
+    }
     if (hoursResult.error) setError(friendlyAuthError(hoursResult.error));
     else setBusinessHours(hoursResult.data?.length ? hoursResult.data : defaultHours(shop.id));
     if (blocksResult.error) setError(friendlyAuthError(blocksResult.error));
@@ -768,7 +790,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
    */
   async function fetchDayAppointments(
     day: string,
-  ): Promise<{ data: DayAppointment[]; error: null } | { data: null; error: unknown }> {
+  ): Promise<{ data: DayAppointment[] | null; error: unknown; levels?: VisibleLevels }> {
     if (!shop?.id) return { data: [], error: null };
     const shopId = shop.id;
     const range = shopDayRange(day, shopTimeZone);
@@ -795,16 +817,25 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     const rangeArgs = { p_shop_id: shopId, p_from: dayStart, p_to: dayEnd };
     const [scheduleResult, cancelledResult] = capabilities?.individualAccess
       ? ([
-          await supabase.rpc("get_shop_day_schedule", rangeArgs),
+          scopedAgendas
+            ? await supabase.rpc("get_shop_agenda_view", rangeArgs)
+            : await supabase.rpc("get_shop_day_schedule", rangeArgs),
           { error: null, data: [] },
         ] as const)
       : await Promise.all([supabase.rpc("get_team_schedule", rangeArgs), directQuery(true)]);
     if (scheduleResult.error) return { data: null, error: scheduleResult.error };
-    const rows = Array.isArray(scheduleResult.data) ? scheduleResult.data : [];
-    const scheduled: DayAppointment[] = rows.map((value) => {
+    const view = scopedAgendas ? parseAgendaView(scheduleResult.data) : null;
+    if (scopedAgendas && !view)
+      return { data: null, error: new Error(t("shop.error.refreshAgenda")) };
+    const rows =
+      view?.appointments ?? (Array.isArray(scheduleResult.data) ? scheduleResult.data : []);
+    const scheduled: DayAppointment[] = rows.map((value, index) => {
       const row = value as Record<string, unknown>;
       return {
-        id: String(row.id),
+        id:
+          typeof row.id === "string"
+            ? row.id
+            : "time-" + String(row.staff_id) + "-" + String(row.starts_at) + "-" + index,
         barbershop_id: shopId,
         // Só vem para quem pode ver o cliente (dono ou o próprio atendimento): abre a ficha.
         customer_id: typeof row.customer_id === "string" ? row.customer_id : null,
@@ -823,7 +854,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
           : null,
         staff: { display_name: String(row.staff_name ?? t("shop.staffFallback")) },
         customer: row.customer_name ? { full_name: String(row.customer_name) } : null,
-        visibility: row.visibility === "full" ? "full" : "busy",
+        visibility:
+          row.visibility === "full" ? "full" : row.visibility === "shared" ? "shared" : "busy",
         // Migration 20261016130000 (sem ela as chaves não vêm e tudo fica como antes).
         shop_client_id: typeof row.shop_client_id === "string" ? row.shop_client_id : null,
         customer_nickname: typeof row.customer_nickname === "string" ? row.customer_nickname : null,
@@ -868,12 +900,14 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
       }
     }
     return {
+      levels: view?.levels,
       data: [...scheduled, ...cancelled].sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
       error: null,
     };
   }
 
   useEffect(() => {
+    dayRequestRef.current++;
     if (actor && !powers.ready) {
       catalogRequestRef.current++;
       setAppointments([]);
@@ -890,18 +924,31 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   );
 
   useEffect(() => {
-    if (demo || !shop?.id || tab !== "agenda" || busy || updatingAppointment) return;
+    if (demo || !shop?.id || !powers.ready || tab !== "agenda" || busy || updatingAppointment)
+      return;
     let cancelled = false;
     let running = false;
     const refresh = async () => {
       if (running || document.visibilityState !== "visible") return;
       running = true;
+      const dayRequest = ++dayRequestRef.current;
       setRefreshingAgenda(true);
       try {
-        const result = await fetchDayAppointments(agendaDay);
-        if (cancelled) return;
-        if (result.error) setError(tNow("shop.error.refreshAgenda"));
-        else {
+        const [result, scopedBlocks] = await Promise.all([
+          fetchDayAppointments(agendaDay),
+          scopedAgendas ? fetchUpcomingShopBlocks(shop.id) : null,
+        ]);
+        if (cancelled || dayRequest !== dayRequestRef.current) return;
+        if (result.error || scopedBlocks?.error) {
+          if (scopedAgendas) {
+            setAgendaLevels({});
+            setAppointments([]);
+            setBlocks([]);
+          }
+          setError(tNow("shop.error.refreshAgenda"));
+        } else {
+          if (scopedBlocks) setBlocks(scopedBlocks.data ?? []);
+          if (result.levels) setAgendaLevels(result.levels);
           setAppointments(result.data ?? []);
           // Só apaga o aviso da própria atualização: o efeito roda de novo quando uma ação
           // termina (busy/updatingAppointment) e não pode sumir com o erro dessa ação.
@@ -909,14 +956,21 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
           setError((current) => (current === refreshError ? null : current));
         }
       } catch {
-        if (!cancelled) setError(tNow("shop.error.refreshAgenda"));
+        if (!cancelled && dayRequest === dayRequestRef.current) {
+          if (scopedAgendas) {
+            setAgendaLevels({});
+            setAppointments([]);
+            setBlocks([]);
+          }
+          setError(tNow("shop.error.refreshAgenda"));
+        }
       } finally {
         running = false;
         if (!cancelled) setRefreshingAgenda(false);
       }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
+    const timer = window.setInterval(() => void refresh(), scopedAgendas ? 30_000 : 60_000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -933,6 +987,9 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
     tab,
     agendaDay,
     agendaRefresh,
+    access,
+    scopedAgendas,
+    powers.ready,
     busy,
     updatingAppointment,
     shopTimeZone,
@@ -1768,9 +1825,13 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
         customDomainStatus: shop.custom_domain_status,
       })
     : null;
-  // "Agendar cliente" só aparece quando o banco já tem a função (migration 20261016130000) e para
-  // quem atende (marca na própria agenda) ou vê a loja inteira (marca para qualquer profissional).
-  const canBookClients = !!(actor?.staff_id || powers.seeTeam);
+  const canBookClients = scheduleTeam
+    ? scheduleTeam.manageable.length > 0
+    : !!(actor?.staff_id || powers.seeTeam);
+  // Não reaproveita um formulário de reserva se a gestão foi retirada enquanto estava aberto.
+  useEffect(() => {
+    setBookOpen(false);
+  }, [agendaKey]);
   useEffect(() => {
     if (demo) {
       setBookingReady(true);
@@ -2360,10 +2421,12 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
 
             {tab === "agenda" && shop && !opening && (
               <AgendaTab
+                key={agendaKey}
+                agendaLevels={scopedAgendas ? agendaLevels : undefined}
                 shopId={shop.id}
                 timeZone={shopTimeZone}
                 actor={actor ? { role: actor.role, staff_id: actor.staff_id } : null}
-                canSeeTeam={powers.seeTeam}
+                canSeeTeam={scheduleTeam?.seeTeam ?? powers.seeTeam}
                 canViewMoney={canViewMoney}
                 canViewScore={
                   !actor || !!capabilities?.viewOwnScore || !!capabilities?.viewGlobalReports
@@ -2391,10 +2454,14 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                 onRefresh={demo ? null : () => setAgendaRefresh((value) => value + 1)}
                 revision={agendaRefresh}
                 appointments={appointments}
-                staff={staff}
+                staff={scheduleTeam?.visible ?? staff}
                 services={services}
                 businessHours={businessHours}
-                blocks={blocks}
+                blocks={
+                  scopedAgendas
+                    ? blocks.filter((b) => !b.staff_id || Object.hasOwn(agendaLevels, b.staff_id))
+                    : blocks
+                }
                 settings={settings}
                 cancellationDetails={cancellationDetails}
                 waiting={waiting}
@@ -2538,11 +2605,11 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                 publicOrigin={catalogLinkOrigin}
                 timeZone={shopTimeZone}
                 today={agendaToday}
-                staff={staff}
+                staff={scheduleTeam?.manageable ?? staff}
                 services={services}
                 businessHours={businessHours}
                 ownStaffId={actor?.staff_id ?? null}
-                canBookForOthers={powers.seeTeam}
+                canBookForOthers={scheduleTeam?.bookForOthers ?? powers.seeTeam}
                 horizonDays={settings?.booking_horizon_days ?? 14}
                 request={bookRequest}
                 onBooked={({ day }) => {

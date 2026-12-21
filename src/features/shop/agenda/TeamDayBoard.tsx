@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { Lock, Moon, Repeat, Timer } from "lucide-react";
+import { Eye, Lock, Moon, Repeat, Timer } from "lucide-react";
 import { ServiceIcon } from "@/components/ui/service-icon";
 import { PersonAvatar, STATE, StatusBadge, TONE_CLASS, personColor } from "@/components/visual";
 import type { Tables } from "@/integrations/supabase/types";
@@ -446,6 +446,12 @@ export function TeamDayBoard({
                               )}
                             >
                               <span className="flex min-w-0 items-center gap-1">
+                                {row.visibility === "shared" && (
+                                  <Eye
+                                    aria-label={t("agendaAccess.readOnly")}
+                                    className="size-3 shrink-0"
+                                  />
+                                )}
                                 <StatusBadge
                                   tone={meta.tone}
                                   icon={meta.icon}

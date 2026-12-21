@@ -1,3 +1,4 @@
+import type { VisibleLevels } from "./access";
 import { WorkspaceHeaderAction, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { toast } from "sonner";
@@ -143,6 +144,7 @@ export function AgendaTab({
   timeZone,
   actor,
   canSeeTeam,
+  agendaLevels,
   canViewMoney,
   canViewScore = true,
   canViewTeamMoney = true,
@@ -176,7 +178,8 @@ export function AgendaTab({
   shopId: string;
   timeZone: string;
   actor: { role: "owner" | "partner" | "associate" | "employee"; staff_id: string | null } | null;
-  /** Pode ver a agenda da equipe toda. */
+  /** Só recebe os profissionais e os intervalos liberados pelo servidor. */
+  agendaLevels?: VisibleLevels;
   canSeeTeam: boolean;
   canViewMoney: boolean;
   canViewScore?: boolean;
@@ -259,7 +262,15 @@ export function AgendaTab({
   const effectiveScope = canSeeTeam && hasOwnAgenda ? scope : hasOwnAgenda ? "mine" : "team";
   const showStaff = effectiveScope === "team";
   const showStaffFilter = showStaff && staff.length > 1;
-  const activeStaffFilter = showStaffFilter ? staffFilter : "";
+  const activeStaffFilter =
+    showStaffFilter && staff.some((p) => p.id === staffFilter) ? staffFilter : "";
+  const selectedStaff = activeStaffFilter || (showStaff && staff.length === 1 ? staff[0].id : "");
+  const selectedLevel = selectedStaff ? agendaLevels?.[selectedStaff] : undefined;
+  const readOnly = selectedLevel === "availability" || selectedLevel === "shared";
+  const showScopeHint =
+    showStaff &&
+    !!agendaLevels &&
+    (readOnly || (!activeStaffFilter && Object.values(agendaLevels).some((l) => l !== "manage")));
 
   // Trocar de dia ou de escopo limpa o filtro de situação (as contagens mudam).
   useEffect(() => {
@@ -286,13 +297,17 @@ export function AgendaTab({
         ).includes(query),
       )
     : daySet;
+  const actionable = daySet.filter(
+    (row) => row.visibility !== "busy" && row.visibility !== "shared",
+  );
   const counts = countGroups(daySet, now);
+  const needsAction = countGroups(actionable, now);
   const visible = base.filter((row) => !statusFilter || groupOf(row, now) === statusFilter);
-  const filtered = !!statusFilter || !!query || !!activeStaffFilter;
+  const filtered = !!statusFilter || !!query || (!!activeStaffFilter && !agendaLevels);
   const isToday = day === today;
   const offset = dayOffset(day, today);
   const money =
-    canViewMoney && (effectiveScope === "mine" || canViewTeamMoney)
+    !readOnly && canViewMoney && (effectiveScope === "mine" || canViewTeamMoney)
       ? moneyOf(daySet, (row) => row.service?.price_cents ?? 0)
       : null;
   const formatMoney = (cents: number) =>
@@ -302,7 +317,7 @@ export function AgendaTab({
       currencyDisplay: "narrowSymbol",
     });
 
-  const fullRows = daySet.filter((row) => row.visibility !== "busy");
+  const fullRows = actionable;
   const next = isToday ? nextUp(fullRows, now) : null;
   const current = isToday ? happeningNow(fullRows, now) : [];
   const staffById = new Map(staff.map((member) => [member.id, member]));
@@ -342,7 +357,8 @@ export function AgendaTab({
         .filter(
           (row) =>
             row.status !== "cancelled" &&
-            (row.status !== "reschedule_requested" ||
+            (row.visibility === "shared" ||
+              row.status !== "reschedule_requested" ||
               waiting.waits.some((wait) => wait.appointment_id === row.id)),
         )
         .map((row) => [Date.parse(row.starts_at), Date.parse(row.ends_at)] as Interval),
@@ -396,7 +412,8 @@ export function AgendaTab({
       Date.parse(wait.starts_at) >= range.start.getTime() &&
       Date.parse(wait.starts_at) <= range.end.getTime() &&
       (effectiveScope === "team" || !actor?.staff_id || wait.staff_id === actor.staff_id) &&
-      (!activeStaffFilter || wait.staff_id === activeStaffFilter),
+      (!activeStaffFilter || wait.staff_id === activeStaffFilter) &&
+      (!agendaLevels || agendaLevels[wait.staff_id] === "manage"),
   );
   const shownIds = new Set(timelineRows.map((row) => row.id));
   const orphanWaits = dayWaits.filter(
@@ -506,28 +523,28 @@ export function AgendaTab({
   }
 
   const attention: AttentionItem[] = [];
-  if (counts.unresolved > 0) {
+  if (needsAction.unresolved > 0) {
     attention.push({
       id: "unresolved",
       tone: AGENDA_STATE.unresolved.tone,
       icon: AGENDA_STATE.unresolved.icon ?? Clock3,
       title: t(
-        counts.unresolved === 1
+        needsAction.unresolved === 1
           ? "agenda.attention.unresolvedOne"
           : "agenda.attention.unresolvedMany",
-        { count: counts.unresolved },
+        { count: needsAction.unresolved },
       ),
       action: { label: t("agenda.attention.resolve"), onClick: () => showList("unresolved") },
     });
   }
-  if (counts.pending > 0) {
+  if (needsAction.pending > 0) {
     attention.push({
       id: "pending",
       tone: AGENDA_STATE.pending.tone,
       icon: AGENDA_STATE.pending.icon ?? Hourglass,
       title: t(
-        counts.pending === 1 ? "agenda.attention.pendingOne" : "agenda.attention.pendingMany",
-        { count: counts.pending },
+        needsAction.pending === 1 ? "agenda.attention.pendingOne" : "agenda.attention.pendingMany",
+        { count: needsAction.pending },
       ),
       // O toque leva até os horários (com o botão Confirmar em cada um); não confirma sozinho.
       action: {
@@ -535,7 +552,9 @@ export function AgendaTab({
         icon: ListChecks,
         onClick: () => {
           const only =
-            counts.pending === 1 ? daySet.find((row) => groupOf(row, now) === "pending") : null;
+            needsAction.pending === 1
+              ? actionable.find((row) => groupOf(row, now) === "pending")
+              : null;
           if (only && !query && !activeStaffFilter) jumpTo(only.id);
           else showList("pending");
         },
@@ -574,7 +593,8 @@ export function AgendaTab({
         : t("agenda.summary.titleMine");
   // Sem conseguir ler a agenda não dá para dizer que o dia está livre: mostra só o erro.
   const loadFailed = !!error && !loading && scoped.length === 0;
-  const emptyDay = !loading && !error && scoped.length === 0;
+  const emptyDay =
+    !loading && !error && scoped.length === 0 && !(showStaff && agendaLevels && hours?.is_open);
   const closedDay = hours ? !hours.is_open : false;
   const backToday =
     offset !== 0 ? (
@@ -695,7 +715,7 @@ export function AgendaTab({
             </span>
           </button>
         )}
-        {onBookClient && (
+        {onBookClient && !readOnly && (
           // Mesmo botão de ação do topo de Serviços e Equipe (fundo escuro, texto azul) nos dois
           // temas: o bg-primary virava um botão claro no tema escuro.
           <WorkspaceHeaderAction>
@@ -738,6 +758,15 @@ export function AgendaTab({
                 </button>
               </div>
             )}
+            {showScopeHint && (
+              <p className="text-xs leading-relaxed text-muted-foreground" role="status">
+                {selectedLevel === "availability"
+                  ? t("agendaAccess.availabilityHint")
+                  : selectedLevel === "shared"
+                    ? t("agendaAccess.sharedHint")
+                    : t("agendaAccess.teamHint")}
+              </p>
+            )}
             <AgendaDayNav
               day={day}
               today={today}
@@ -754,6 +783,7 @@ export function AgendaTab({
             <LoadingState variant="stats" count={2} hideLabel />
           ) : (
             !emptyDay &&
+            !readOnly &&
             !loadFailed && (
               <DaySummary
                 title={summaryTitle}
@@ -911,7 +941,7 @@ export function AgendaTab({
                     hideLabel
                     scroll={phone}
                     className="agenda-staff-chips"
-                    value={staffFilter}
+                    value={activeStaffFilter}
                     onChange={setStaffFilter}
                     options={[
                       { value: "", label: t("shop.agenda.allTeam") },
@@ -966,7 +996,8 @@ export function AgendaTab({
 
                 {closedDay && visible.length > 0 && !boardMode && <ClosedRow />}
 
-                {visible.length === 0 ? (
+                {visible.length === 0 &&
+                !(agendaLevels && !filtered && (boardMode || gaps.length || dayBlocks.length)) ? (
                   <EmptyState
                     tone="search"
                     title={t("agenda.empty.filtered")}
@@ -1044,7 +1075,7 @@ export function AgendaTab({
                         return (
                           // Fundo do cartão por baixo: no tema escuro a faixa segue off-white.
                           <li key={entry.key} className="agenda-gap rounded-2xl bg-card">
-                            {onBookClient && singleProfessional ? (
+                            {onBookClient && singleProfessional && !readOnly ? (
                               <button
                                 type="button"
                                 onClick={() =>

@@ -1,5 +1,6 @@
 export type ShopCapabilities = {
   individualAccess: boolean;
+  agendaScopes: boolean;
   routineDirect: boolean;
   minorityReadOnly: boolean;
   receiveAdminNotices: boolean;
@@ -119,6 +120,7 @@ export function capabilitiesFor(
 
   return {
     individualAccess,
+    agendaScopes: individualAccess && permissions?.agenda_scopes === true,
     minorityReadOnly,
     routineDirect,
     receiveAdminNotices: allowed("receive_admin_notices", full || role === "associate"),

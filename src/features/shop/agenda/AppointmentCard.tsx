@@ -8,6 +8,7 @@ import {
   ClipboardPen,
   Clock3,
   ContactRound,
+  Eye,
   Loader2,
   Lock,
   MessageSquarePlus,
@@ -254,7 +255,39 @@ export function WaitPanel({
 export function AppointmentCard(props: CardProps) {
   const { row, timeZone } = props;
   if (row.visibility === "busy") return <BusyRow row={row} timeZone={timeZone} />;
+  if (row.visibility === "shared")
+    return <SharedAppointment row={row} timeZone={timeZone} showStaff={props.showStaff} />;
   return <FullCard {...props} />;
+}
+
+// Consulta não monta componentes de ficha, presença, pesquisa, avisos ou comandos.
+function SharedAppointment({
+  row,
+  timeZone,
+  showStaff,
+}: Pick<CardProps, "row" | "timeZone" | "showStaff">) {
+  const { t } = useI18n();
+  const time = useShopTime(timeZone);
+  return (
+    <div className="flex flex-wrap items-start gap-3 rounded-2xl bg-card p-3">
+      <div className="min-w-0 flex-1 basis-36 break-words">
+        <p className="font-semibold">{agendaClientName(row, t("shop.customerFallback"))}</p>
+        <p className="text-sm text-muted-foreground">
+          {row.service?.name ?? t("shop.serviceFallback")}
+          {showStaff && row.staff?.display_name ? " · " + row.staff.display_name : ""}
+        </p>
+      </div>
+      <div className="space-y-1 text-sm">
+        <p className="font-semibold tabular-nums">
+          {time(row.starts_at)}–{time(row.ends_at)}
+        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <Eye aria-hidden className="size-4" />
+          {t("agendaAccess.readOnly")}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function FullCard({

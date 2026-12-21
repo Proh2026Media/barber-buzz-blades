@@ -294,12 +294,11 @@ create temporary table cb_sched as
 select public.get_team_schedule(:'shop_id', now(), now() + interval '5 days') j;
 reset role;
 select pg_temp.check_cb(
-  (select bool_and(case when (e->>'id')::uuid = (select ap_employee from cb_ctx) then e->>'customer_id' = (select cust_id from cb_ctx)::text
-                        when (e->>'id')::uuid = (select ap_colleague from cb_ctx) then e->'customer_id' = 'null'::jsonb
-                        else true end)
-   from cb_sched, jsonb_array_elements(j) e)
-  and (select jsonb_array_length(j) = 2 from cb_sched),
-  'Agenda da equipe: o Contratado recebe a ficha do próprio cliente e não a do colega');
+  (select jsonb_array_length(j)=1
+    and (j#>>'{0,id}')::uuid=(select ap_employee from cb_ctx)
+    and (j#>>'{0,customer_id}')::uuid=(select cust_id from cb_ctx)
+   from cb_sched),
+  'Agenda privada do contratado contém somente o próprio atendimento, sem identificador do colega');
 
 select pg_temp.as_user(:'owner_id');
 set local role authenticated;

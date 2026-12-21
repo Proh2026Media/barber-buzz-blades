@@ -2002,6 +2002,24 @@ export const ptPT: Record<MessageKey, string> = {
   "invite.page.expired": "Este convite expirou",
   "invite.page.invalid": "Esta ligação de convite já não é válida",
   "invite.page.askNew": "Peça ao dono do estabelecimento para enviar um novo convite.",
+  "agendaAccess.title": "O que {name} pode ver",
+  "agendaAccess.direction":
+    "Cada escolha aplica-se apenas a quem consulta. O acesso inverso e os dados financeiros são independentes.",
+  "agendaAccess.default": "Padrão",
+  "agendaAccess.others": "Padrão para as restantes agendas",
+  "agendaAccess.of": "Agenda de {name}",
+  "agendaAccess.private": "Privado",
+  "agendaAccess.privateHint": "A agenda fica oculta.",
+  "agendaAccess.availability": "Disponibilidade",
+  "agendaAccess.availabilityHint": "Mostra apenas horários livres e ocupados.",
+  "agendaAccess.shared": "Partilhado",
+  "agendaAccess.sharedHint":
+    "Mostra horários, nomes dos clientes e serviços, sem permitir alterações.",
+  "agendaAccess.manage": "Gestão",
+  "agendaAccess.manageHint": "Permite marcar, confirmar, concluir e cancelar atendimentos.",
+  "agendaAccess.readOnly": "Apenas consulta",
+  "agendaAccess.teamHint":
+    "O cadeado indica um horário ocupado. O olho indica uma marcação que pode consultar.",
   "access.title": "Permissões por pessoa",
   "access.hint":
     "Escolha quem pode editar cada área ou só receber avisos. As escolhas aplicam-se apenas a este espaço.",
@@ -2074,7 +2092,7 @@ export const ptPT: Record<MessageKey, string> = {
   "eq.perm.level.all": "Todos",
   "eq.perm.view_agenda_all": "Gerir a agenda da equipa",
   "eq.perm.view_agenda_allHint":
-    "Ver fichas e marcar ou cancelar horários de toda a equipa. Os valores têm autorização separada.",
+    "Acesso geral às fichas e aos horários da equipa. As restrições individuais têm prioridade. Os valores têm autorização separada.",
   "eq.perm.view_money": "Ver valores do dia",
   "eq.perm.view_moneyHint": "Quanto entrou no dia e o próprio recebimento.",
   "eq.perm.view_financial_all": "Ver o financeiro da loja",

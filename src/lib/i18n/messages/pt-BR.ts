@@ -1997,6 +1997,24 @@ export const ptBR = {
   "invite.page.expired": "Este convite venceu",
   "invite.page.invalid": "Este link de convite não vale mais",
   "invite.page.askNew": "Peça ao dono do estabelecimento para enviar um novo convite.",
+  "agendaAccess.title": "O que {name} pode ver",
+  "agendaAccess.direction":
+    "Cada escolha vale só para quem consulta. O acesso inverso e o financeiro são separados.",
+  "agendaAccess.default": "Padrão",
+  "agendaAccess.others": "Padrão para as outras agendas",
+  "agendaAccess.of": "Agenda de {name}",
+  "agendaAccess.private": "Privado",
+  "agendaAccess.privateHint": "A agenda fica oculta.",
+  "agendaAccess.availability": "Disponibilidade",
+  "agendaAccess.availabilityHint": "Mostra apenas horários livres e ocupados.",
+  "agendaAccess.shared": "Compartilhado",
+  "agendaAccess.sharedHint":
+    "Mostra horários, nomes dos clientes e serviços, sem permitir alterações.",
+  "agendaAccess.manage": "Gestão",
+  "agendaAccess.manageHint": "Permite agendar, confirmar, concluir e cancelar atendimentos.",
+  "agendaAccess.readOnly": "Somente consulta",
+  "agendaAccess.teamHint":
+    "O cadeado indica um horário ocupado. O olho indica uma reserva que você pode consultar.",
   "access.title": "Permissões por pessoa",
   "access.hint":
     "Escolha quem pode editar cada área ou só receber avisos. As escolhas valem apenas nesta loja.",
@@ -2069,7 +2087,7 @@ export const ptBR = {
   "eq.perm.level.all": "Todos",
   "eq.perm.view_agenda_all": "Gerenciar a agenda da equipe",
   "eq.perm.view_agenda_allHint":
-    "Ver as fichas e agendar ou cancelar horários de toda a equipe. Os valores têm permissão separada.",
+    "Acesso geral às fichas e aos horários da equipe. Restrições individuais têm prioridade. Os valores têm permissão separada.",
   "eq.perm.view_money": "Ver valores do dia",
   "eq.perm.view_moneyHint": "Quanto entrou no dia e o próprio recebimento.",
   "eq.perm.view_financial_all": "Ver o financeiro da loja",

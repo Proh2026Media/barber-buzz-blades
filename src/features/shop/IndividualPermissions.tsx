@@ -12,6 +12,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { TeamMember } from "./team-model";
 import { isOwnerRole, roleMeta } from "./roles-model";
+import { AgendaPermissions } from "./AgendaPermissions";
+import {
+  agendaChanges,
+  inheritedLevel,
+  type AgendaChoices,
+  type AgendaConfig,
+} from "./agenda/access";
 import { PERMISSION } from "./permission-meta";
 
 type Choices = Record<string, boolean>;
@@ -21,6 +28,7 @@ type Access = {
   minority: boolean;
   defaults: Choices;
   overrides: Choices;
+  agenda?: AgendaConfig;
   revision: string | null;
 };
 const names: Record<string, MessageKey> = {
@@ -110,11 +118,14 @@ function MemberEditor({
   const [error, setError] = useState<MessageKey | null>(null);
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<ActionState | null>(null);
+  const [agenda, setAgenda] = useState<AgendaChoices | null>(null);
   const keys = [
     "receive_admin_notices",
     ...Object.keys(PERMISSION).filter((k) => k !== "manage_permissions"),
   ];
-  const changes = keys.filter((k) => choices[k] !== data?.overrides[k]).length;
+  const changes =
+    keys.filter((k) => choices[k] !== data?.overrides[k]).length +
+    (data?.agenda && agenda ? agendaChanges(data.agenda, agenda) : 0);
   useEffect(() => {
     onDirty(changes > 0);
   }, [changes, onDirty]);
@@ -140,6 +151,7 @@ function MemberEditor({
           setError(result.error?.code === "PGRST202" ? "access.pending" : "team.perm.loadError");
           return;
         }
+        setAgenda(value.agenda ?? null);
         setChoices(value.overrides);
         setData(value);
       });
@@ -153,7 +165,9 @@ function MemberEditor({
     const result = await supabase.rpc("save_shop_member_permissions", {
       p_shop_id: shopId,
       p_member_id: person.id,
-      p_overrides: choices,
+      p_overrides: agenda
+        ? { ...choices, agenda: { default: agenda.default, levels: agenda.levels } }
+        : choices,
       p_expected: data,
     });
     const value = result.data as unknown as Access | null;
@@ -167,6 +181,7 @@ function MemberEditor({
       return;
     }
     setData(value);
+    setAgenda(value.agenda ?? null);
     setChoices(value.overrides);
     setState("saved");
   }
@@ -194,9 +209,30 @@ function MemberEditor({
           {t("access.minority")}
         </Hint>
       )}
+      {data.agenda && agenda && (
+        <AgendaPermissions
+          name={person.display_name}
+          staff={data.agenda.staff}
+          choices={agenda}
+          inherited={inheritedLevel(
+            data.role,
+            data.defaults.view_agenda_all,
+            choices.view_agenda_all,
+            data.minority,
+          )}
+          minority={data.minority}
+          disabled={state === "saving"}
+          onChange={(next) => {
+            setState(null);
+            setAgenda(next);
+          }}
+        />
+      )}
       <ul className="divide-y divide-border/60 rounded-2xl bg-background/70 px-3">
         {keys
-          .filter((k) => Object.hasOwn(data.defaults, k))
+          .filter(
+            (k) => Object.hasOwn(data.defaults, k) && !(data.agenda && k === "view_agenda_all"),
+          )
           .map((k) => {
             const meta = PERMISSION[k];
             const Icon = meta?.icon ?? Bell;
@@ -271,8 +307,14 @@ function MemberEditor({
       <button
         type="button"
         className="action-button min-h-11"
-        disabled={state === "saving" || !Object.keys(choices).length}
+        disabled={
+          state === "saving" ||
+          (!Object.keys(choices).length &&
+            !agenda?.default &&
+            !Object.keys(agenda?.levels ?? {}).length)
+        }
         onClick={() => {
+          if (data.agenda) setAgenda({ default: null, levels: {} });
           setChoices({});
           setState(null);
         }}
@@ -294,6 +336,7 @@ function MemberEditor({
         }
         onSave={() => void save()}
         onDiscard={() => {
+          setAgenda(data.agenda ?? null);
           setChoices(data.overrides);
           setState(null);
         }}

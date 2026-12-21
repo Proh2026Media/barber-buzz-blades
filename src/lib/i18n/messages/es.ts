@@ -2009,6 +2009,24 @@ export const es: Record<MessageKey, string> = {
   "invite.page.expired": "Esta invitación venció",
   "invite.page.invalid": "Este enlace de invitación ya no es válido",
   "invite.page.askNew": "Pide al dueño del establecimiento que envíe una nueva invitación.",
+  "agendaAccess.title": "Qué puede ver {name}",
+  "agendaAccess.direction":
+    "Cada elección solo afecta a quien consulta. El acceso inverso y los datos financieros se configuran por separado.",
+  "agendaAccess.default": "Predeterminado",
+  "agendaAccess.others": "Acceso a las demás agendas",
+  "agendaAccess.of": "Agenda de {name}",
+  "agendaAccess.private": "Privado",
+  "agendaAccess.privateHint": "La agenda se mantiene oculta.",
+  "agendaAccess.availability": "Disponibilidad",
+  "agendaAccess.availabilityHint": "Solo muestra los horarios libres y ocupados.",
+  "agendaAccess.shared": "Compartido",
+  "agendaAccess.sharedHint":
+    "Muestra los horarios, los nombres de clientes y los servicios sin permitir cambios.",
+  "agendaAccess.manage": "Gestión",
+  "agendaAccess.manageHint": "Permite reservar, confirmar, completar y cancelar citas.",
+  "agendaAccess.readOnly": "Solo consulta",
+  "agendaAccess.teamHint":
+    "El candado indica un horario ocupado. El ojo indica una cita que puedes consultar.",
   "access.title": "Permisos por persona",
   "access.hint":
     "Elige quién puede editar cada área o solo recibir avisos. Las opciones se aplican solo a este establecimiento.",
@@ -2080,7 +2098,7 @@ export const es: Record<MessageKey, string> = {
   "eq.perm.level.all": "Todos",
   "eq.perm.view_agenda_all": "Gestionar la agenda del equipo",
   "eq.perm.view_agenda_allHint":
-    "Ver fichas y reservar o cancelar citas de todo el equipo. Los importes requieren otro permiso.",
+    "Acceso general a las fichas y a las agendas del equipo. Las restricciones individuales tienen prioridad. Los importes requieren otro permiso.",
   "eq.perm.view_money": "Ver importes del día",
   "eq.perm.view_moneyHint": "Lo que entró en el día y lo que cobró uno mismo.",
   "eq.perm.view_financial_all": "Ver las finanzas del local",

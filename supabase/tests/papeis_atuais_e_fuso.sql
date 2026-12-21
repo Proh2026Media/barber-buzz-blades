@@ -183,13 +183,32 @@ reset role;
 select set_config('request.jwt.claim.sub', :'socio_id', true);
 set local role authenticated;
 select pg_temp.check_pf(
+  jsonb_array_length(public.get_appointment_cancellations(:'shop_id')) = 0,
+  'Sócio minoritário não recebe motivos de cancelamentos dos colegas');
+select pg_temp.check_pf(
+  exists (select from jsonb_array_elements(public.get_shop_day_schedule(:'shop_id',
+    '-infinity'::timestamptz, 'infinity'::timestamptz)) r
+    where r->>'visibility'='shared' and r->>'customer_name'='Cliente PF' and not (r ? 'id')),
+  'Sócio minoritário consulta o nome sem receber identificadores');
+select pg_temp.check_pf(
+  not exists (select from public.profiles where id = (select cust_id from pf_ctx)),
+  'Consulta compartilhada não dá acesso direto ao perfil');
+select pg_temp.expect_pf_error(format('select public.cancel_appointment(%L, ''other'')', :'ap_assoc'),
+  'Sócio minoritário não cancela atendimento do parceiro', 'P0001');
+select pg_temp.expect_pf_ok(format('select public.get_service_interest_insights(%L, now() - interval ''30 days'', now())', :'shop_id'),
+  'Sócio minoritário lê os números de interesse');
+reset role;
+
+select set_config('request.jwt.claim.sub', :'owner_id', true);
+set local role authenticated;
+select pg_temp.check_pf(
   (select jsonb_array_length(public.get_appointment_cancellations(:'shop_id')) = 1),
-  'Sócio vê os cancelamentos da loja');
+  'Dono com gestão vê os cancelamentos da loja');
 select pg_temp.check_pf(
   exists (select 1 from public.profiles where id = (select cust_id from pf_ctx) and full_name = 'Cliente PF'),
-  'Sócio lê o nome do cliente dos atendimentos da loja');
+  'Dono com gestão lê o perfil do cliente dos atendimentos da loja');
 select pg_temp.expect_pf_ok(format('select public.cancel_appointment(%L, ''other'')', :'ap_assoc'),
-  'Sócio (30%) cancela atendimento do Parceiro (antes: Not allowed)');
+  'Dono com gestão cancela atendimento do parceiro');
 select pg_temp.expect_pf_ok(format('select public.get_service_interest_insights(%L, now() - interval ''30 days'', now())', :'shop_id'),
   'Sócio lê os números de interesse');
 reset role;

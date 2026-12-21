@@ -1731,6 +1731,10 @@ export type Database = {
         Returns: Json;
       };
       shop_admin_inbox: { Args: { p_shop_id: string; p_read_ids?: string[] }; Returns: Json };
+      get_shop_agenda_view: {
+        Args: { p_shop_id: string; p_from: string; p_to: string };
+        Returns: Json;
+      };
       get_shop_day_schedule: {
         Args: { p_shop_id: string; p_from: string; p_to: string };
         Returns: Json;
