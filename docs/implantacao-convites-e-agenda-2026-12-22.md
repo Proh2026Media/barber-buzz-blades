@@ -1,5 +1,16 @@
 # Convites opcionais e cancelamento pelo Google Agenda
 
+## Ativação concluída em 22/12/2026
+
+A versão `43b0b506` foi ativada com autorização do responsável. A instalação abaixo é o histórico da operação. **Não repetir a migração nesta base.**
+
+- Antes da operação, passaram a checagem das duas funções, 14 testes específicos e 58 verificações no banco isolado. O backup ficou privado na VPS. Foram conferidos os arquivos, a leitura integral do dump e o ensaio em transação com reversão.
+- A migração e as quatro fontes foram aplicadas com as filas livres. Só as funções reiniciaram. Os horários de início do banco e da autenticação permaneceram iguais. Ambas as funções rejeitaram requisições sem autenticação.
+- O teste usou apenas a agenda principal do titular, na ficha dele na Arena — Testes, sem cliente real, convidados ou contato de terceiros. O evento privado foi criado na primeira tentativa. A página publicada abriu sem login. Manter preservou o horário. Confirmar gerou um único cancelamento com origem Google. O link deixou de funcionar, o horário foi liberado e o Google confirmou a retirada do evento.
+- O vínculo de teste foi removido. A comparação dos vínculos confirmou os dois originais em leitura. O teste deixou uma reserva cancelada para conferência e nenhum convite, e-mail, push, bloqueio de horário, chave de cancelamento ou tarefa pendente. O envio de convites reais não foi testado a pedido do responsável.
+
+## Pacote de instalação
+
 Pacote de 22/12/2026 para o agente da VPS. Base do repositório `Proh2026Media/barber-buzz-blades` em `61076eac29f66db02ffd0f6d8454417ba9a98362`. Conferir os hashes abaixo antes da instalação. O site é publicado pelo fluxo de `origin/main`. Este pacote trata do banco e das funções. Não contém credenciais.
 
 ## Escopo

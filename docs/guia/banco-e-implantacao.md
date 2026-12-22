@@ -1,6 +1,6 @@
 # Banco, servidores e publicação
 
-**22/12/2026 · Convites e Google Agenda.** A migração `20261222194500_cancelamento_google_agenda.sql` deve preceder a atualização das funções de convites e de cópia de eventos. O [roteiro da VPS](../implantacao-convites-e-agenda-2026-12-22.md) reúne os arquivos, as verificações, a cópia de segurança, o ensaio reversível e o retorno. Não há chaves de configuração novas. Confirmar a ativação antes de usar os novos controles.
+**22/12/2026 · Convites e Google Agenda em produção.** A migração `20261222194500_cancelamento_google_agenda.sql` foi aplicada antes das quatro fontes de `43b0b506`. O backup foi conferido e o ensaio foi revertido. Somente as funções reiniciaram. O [roteiro da VPS](../implantacao-convites-e-agenda-2026-12-22.md) reúne os arquivos, as verificações, a cópia de segurança, o ensaio reversível e o retorno. Não há chaves de configuração novas. A agenda pessoal de teste confirmou o cancelamento e a remoção do evento. Os dois vínculos dos profissionais seguem em leitura.
 
 **27/11/2026 — Ilustração de serviço.** A migração `20261127234500_ilustracao_servico_por_secao.sql` adiciona `midia_secoes` aos serviços da loja e aos serviços próprios dos profissionais. O campo `icon` continua sendo o padrão. As consultas públicas resolvem a ilustração da seção para a loja e o profissional do link. A edição da loja respeita as aprovações de sociedade.
 
