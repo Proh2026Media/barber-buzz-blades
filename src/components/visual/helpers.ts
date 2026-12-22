@@ -7,10 +7,10 @@ export function readableLink(url: string) {
 }
 
 const PERSON_PALETTE = [
-  { bg: "var(--au-forma)", fg: "var(--au-sobre-forma)", linha: "var(--au-detalhe)" },
-  { bg: "var(--action-primary)", fg: "var(--ink-on-primary)", linha: "var(--action-primary)" },
-  { bg: "var(--bg-subtle)", fg: "var(--ink-primary)", linha: "var(--ink-primary)" },
-  { bg: "var(--au-chao-meio)", fg: "var(--ink-primary)", linha: "var(--accent-editorial)" },
+  { bg: "var(--au-forma)", fg: "var(--au-sobre-forma)" },
+  { bg: "var(--action-primary)", fg: "var(--ink-on-primary)" },
+  { bg: "var(--bg-subtle)", fg: "var(--ink-primary)" },
+  { bg: "var(--au-chao-meio)", fg: "var(--ink-primary)" },
 ] as const;
 
 /** Cada pessoa mantém o mesmo par de papéis de cor ao trocar o tema do menu. */

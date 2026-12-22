@@ -20,7 +20,7 @@ import {
   UserX,
   XCircle,
 } from "lucide-react";
-import { ServiceIcon } from "@/components/ui/service-icon";
+import { FotoServico } from "@/components/ui/FotoServico";
 import {
   Countdown,
   MoreActions,
@@ -28,7 +28,6 @@ import {
   PersonAvatar,
   StatusBadge,
   Tag,
-  personColor,
   type MoreAction,
 } from "@/components/visual";
 import { cancellationReasonLabel } from "@/features/insights/cancellation";
@@ -248,7 +247,7 @@ export function WaitPanel({
 }
 
 /**
- * Um atendimento na linha do tempo: horário (início, fim e barra da duração), cliente,
+ * Um atendimento na linha do tempo: horário de início e fim, cliente,
  * serviço, selo de situação e no máximo UM botão principal conforme o momento. O resto fica
  * no menu "⋯". Cancelados viram uma linha compacta e esmaecida.
  */
@@ -533,70 +532,51 @@ function FullCard({
     });
   }
 
-  const stripe = showStaff ? personColor(row.staff_id).linha : undefined;
-
   return (
     <article
       id={anchorId ? `agenda-row-${row.id}` : undefined}
       tabIndex={-1}
       aria-label={`${start} · ${customer} · ${t(meta.labelKey)}`}
-      // As classes agenda-card-* só servem ao CSS do tablet e do computador
-      // (src/styles/agenda.css): cartão mais baixo com a ação à direita a partir de 768 px e
-      // linha compacta a partir de 1280 px. No celular é o cartão de sempre.
       className={cn(
         "agenda-card app-action-card scroll-mt-28 overflow-hidden",
         row.status === "completed" && "shadow-none",
-        nextMinutes !== undefined && "outline-2 -outline-offset-2 outline-gold",
+        nextMinutes !== undefined && "agenda-card-next",
         state === "unresolved" &&
           "tone-warning outline-2 -outline-offset-2 outline-solid outline-[color:var(--tone-line)]",
       )}
-      style={stripe ? { borderLeft: `4px solid ${stripe}` } : undefined}
     >
-      <div className="agenda-card-body flex gap-3 p-3 sm:p-4">
+      <div className="agenda-card-body grid gap-x-3 gap-y-2 p-3">
         <div
-          className="agenda-card-time flex w-14 shrink-0 flex-col items-center text-center"
+          className="agenda-card-time flex shrink-0 flex-col items-start gap-1 pt-0.5"
           aria-hidden
         >
-          <span className="text-base font-extrabold leading-none tabular-nums text-gold">
+          <span className="text-base font-extrabold leading-none tabular-nums text-foreground">
             {start}
           </span>
-          <span
-            className="agenda-card-time-bar my-1.5 w-1 rounded-full bg-gold/35"
-            style={{ height: `${Math.min(44, Math.max(12, duration * 0.5))}px` }}
-          />
           <span className="text-xs font-semibold leading-none tabular-nums text-muted-foreground">
             {end}
           </span>
         </div>
-        <div className="agenda-card-main min-w-0 flex-1 space-y-1.5">
-          <p className="agenda-card-name text-[15px] font-bold leading-snug break-words">
-            <span className="sr-only">{`${start}–${end} · `}</span>
-            <CustomerName row={row} name={customer} onOpen={handlers.onOpenClient} />
-          </p>
-          <p className="agenda-card-service flex items-center gap-1.5 text-sm text-muted-foreground">
-            <ServiceIcon
-              icon={serviceIcon}
-              className="size-4 shrink-0 text-gold"
-              imageClassName="size-5 shrink-0 rounded-md"
-            />
-            {/* Serviço e duração em texto corrido: quebra entre palavras (nunca "Premiu/m") e a
-                duração desce inteira, sem linha a mais. Quando ela começa a linha, o "·" fica na
-                faixa recortada à esquerda (margem negativa + overflow-hidden; o recuo do nome se
-                repete em cada linha com box-decoration-clone): nenhuma linha começa por ele. */}
-            <span className="min-w-0 overflow-hidden">
-              <span className="-ms-3 block break-words">
-                <span className="box-decoration-clone ps-3">{service}</span>{" "}
-                <span className="whitespace-nowrap">
-                  <span className="inline-block w-3 text-center" aria-hidden>
-                    ·
-                  </span>
-                  {t("agenda.minutes", { minutes: duration })}
-                </span>
-              </span>
+
+        <p className="agenda-card-name flex min-w-0 items-center text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">
+          <span className="sr-only">{`${start}–${end} · `}</span>
+          <CustomerName row={row} name={customer} onOpen={handlers.onOpenClient} />
+        </p>
+        <p className="agenda-card-service flex min-w-0 items-center gap-2">
+          <FotoServico nome={service} icone={serviceIcon} className="size-9 [&_svg]:size-4" />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium leading-snug [overflow-wrap:anywhere]">
+              {service}
             </span>
-          </p>
+            <span className="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+              <Clock3 aria-hidden className="size-3 shrink-0" />
+              {t("agenda.minutes", { minutes: duration })}
+            </span>
+          </span>
+        </p>
+        <div className="agenda-card-meta flex min-w-0 flex-wrap items-center justify-between gap-2">
           {showStaff && row.staff?.display_name && (
-            <p className="agenda-card-staff flex items-center gap-1.5 text-xs font-semibold">
+            <p className="agenda-card-staff flex min-w-0 items-center gap-1.5 text-xs font-semibold [overflow-wrap:anywhere]">
               <PersonAvatar
                 name={row.staff.display_name}
                 src={staffPhoto}
@@ -606,15 +586,13 @@ function FullCard({
               <span className="min-w-0 break-words">{row.staff.display_name}</span>
             </p>
           )}
-          <div className="agenda-card-badges flex flex-wrap items-center gap-1.5 pt-0.5 empty:hidden">
-            {/* "Confirmado" é o normal do dia (a loja confirma sozinha): o selo só aparece quando
-                diz algo diferente (agora, a confirmar, passou do horário, concluído…). O estado
-                continua no nome acessível do cartão. */}
-            {state !== "confirmed" && (
+          <div className="agenda-card-badges flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
+            {(state !== "confirmed" || nextMinutes === undefined) && (
               <StatusBadge
                 tone={meta.tone}
                 icon={meta.icon}
                 label={t(meta.labelKey)}
+                variant={state === "confirmed" ? "dot" : "pill"}
                 live={state === "inProgress"}
                 size="sm"
               />
@@ -656,7 +634,7 @@ function FullCard({
             actions={actions}
             label={t("agenda.menu.label", { time: start, name: customer })}
             title={`${start} · ${customer}`}
-            className="agenda-card-more -me-1 -mt-1 shrink-0"
+            className="agenda-card-more shrink-0"
           />
         )}
       </div>

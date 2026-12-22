@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Cartões da agenda.** A lista e o quadro da equipe identificam os profissionais pelo avatar e pelo nome. A foto ou o ícone do serviço acompanha a duração, sem faixas nas bordas.
+
 **22/12/2026 · Imagens nos avisos.** Os e-mails usam os elementos visuais do agendamento sem a faixa de cor no topo.
 
 **22/12/2026 · E-mails da Aurset.** Avisos com marca da loja, acesso com Aurset e fila com tentativas individuais. [Operação e retorno](guia/emails-aurset.md).
@@ -516,6 +518,13 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
 - Nos modelos padrão de reserva, a foto ou o ícone segue a opção da seção Agendamento, com prioridade para a personalização do profissional. Os horários continuam no texto original. Fotos personalizadas precisam pertencer à mesma loja.
 - Os ícones de contexto também aparecem nos convites e nos modelos de acesso. São PNGs estáticos sem identificação do cliente. O catálogo é exportado pelo script documentado no [guia de e-mails](guia/emails-aurset.md).
 - Conferidos os modelos com e sem imagens e as restrições de origem, sem reenviar convites ou amostras.
+
+## Entrega — Cartões da agenda (22/12, Codex)
+
+- A lista adapta as colunas à largura disponível. O nome continua abrindo a ficha e os horários privados continuam mostrando apenas a ocupação e o profissional autorizado.
+- No quadro, o botão respeita a altura do intervalo. A régua é comum à equipe e cresce quando o serviço mais curto ocuparia menos de 24 px. Em blocos baixos e largos o serviço aparece ao lado do cliente. Bloqueios mantêm a sinalização própria.
+- Ensaios com dados fictícios no navegador de 320 a 1440 px, nos dois temas e nas três opções de canto, incluindo falha da foto, consulta, ocupação, nomes longos, ações e serviços consecutivos. Aplicação sem mudança de banco ou de integração com calendários.
+- Os modelos com imagens do envio anterior foram ativados nas funções. A fila permaneceu saudável, sem repetir a mensagem de teste.
 
 ## Entrega — transição das capas (22/12, Codex)
 

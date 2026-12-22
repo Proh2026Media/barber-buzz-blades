@@ -2,11 +2,11 @@ import { Moon, Store } from "lucide-react";
 import { PersonAvatar, STATE, StatusBadge } from "@/components/visual";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { BLOCK_HATCH, useBlockInfo } from "./board";
+import { useBlockInfo } from "./board";
 import type { AgendaBlock } from "./types";
 
 /**
- * Bloqueio na linha do tempo do celular: listra vermelha à esquerda (a mesma de Horários), selo
+ * Bloqueio na linha do tempo do celular com selo
  * "Bloqueado", motivo com ícone, de quem é (profissional ou a barbearia toda) e o horário.
  */
 export function BlockRow({
@@ -29,10 +29,8 @@ export function BlockRow({
   const info = useBlockInfo(timeZone)(block, day, open);
   const Icon = info.icon;
   return (
-    // Fundo do cartão por baixo: no tema escuro a faixa segue off-white, como os cartões.
     <div className="rounded-2xl bg-card">
       <div className="tone-danger flex overflow-hidden rounded-2xl border border-[color:var(--tone-border)] bg-[color:var(--tone-soft)]">
-        <span aria-hidden className="w-2.5 shrink-0" style={BLOCK_HATCH} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
           <StatusBadge {...STATE.blocked} label={t("agenda.blocked")} size="sm" />
           {info.reason && (

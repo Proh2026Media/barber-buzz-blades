@@ -397,7 +397,7 @@ Estados prontos: `APPOINTMENT_STATUS` (situação do atendimento: a confirmar �
 - `SegmentBar` — barra dividida nas cores dos estados com legenda em selos e frase equivalente ("3 de 10 concluídos"); serve também para "3 de 5" e comparação (duas barras com o mesmo `total`).
 - `DetailList` — resumo "rótulo → valor" (item numa janela, conferência), com antes riscado → agora e a diferença em pílula.
 - `SettingRow` — linha de ajuste ou atalho: ícone, título, resumo e, à direita, interruptor/selo ou seta; a linha inteira é tocável.
-- `PersonAvatar` — foto ou iniciais numa cor fixa por pessoa (`personColor` serve também para a faixa lateral de cartões).
+- `PersonAvatar` — foto ou iniciais numa cor estável por pessoa. Na agenda, o avatar e o nome identificam o profissional. Evite faixas decorativas nas laterais e no topo. Mostre a foto ou o ícone do serviço e a situação em texto quando couber. Preserve o cadeado dos horários privados, a marcação de bloqueios e o indicador de hora atual.
 
 **Escolhas, etapas e exemplos**
 

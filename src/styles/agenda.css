@@ -1,14 +1,5 @@
-/* P-101 (29/10/2026): composições de computador compacto desde 1024 px;
-   celular abaixo de 768 px preservado. Regras históricas abaixo são refinadas pelas composições da área. */
-/* Agenda do painel (onda 3): CSS de tablet e computador desta área
-   (docs/dispositivos-2026-10-21.md, seção 6, item 3). Regra de ouro: abaixo de 768 px nada
-   muda, então toda regra fica atrás de @media (min-width: 768px) ou maior. Carregado depois de
-   src/styles.css (via src/dispositivos.css), vence os utilitários do Tailwind, que ficam em
-   camada. As classes agenda-* saem de src/features/shop/agenda/* e src/features/shop/Client*.
-
-   Tablet e computador: navegação do dia e resumo em faixas acima da lista/quadro.
-   Computador 1280+: alvos menores com mouse e ⋯ ao passar o mouse. O formato do
-   cartão de atendimento segue a largura da lista (container query), não a da janela. */
+/* Agenda do painel. Os cartões se adaptam à largura disponível na lista
+   ou na janela de detalhes. Navegação, resumo e quadro seguem a tela. */
 
 /* ===== Tablet e computador: navegação e resumo em faixas ===== */
 @media (min-width: 768px) {
@@ -135,133 +126,135 @@
     flex: 1 1 14rem;
     max-width: 22rem;
   }
+}
 
-  /* Cartão de atendimento mais baixo: horário | cliente e serviço | ⋯ numa grade, com a ação
-     principal abaixo do texto em largura natural (não a largura toda). Esperas e avisos ocupam a
-     linha inteira. A lista (.agenda-timeline) é um contêiner: quando ela tem 36rem ou mais, a
-     ação vai para a direita, na mesma linha; com 52rem ou mais, vira uma linha só
-     (hora · cliente · serviço · profissional · selos · ação · ⋯). Assim o mesmo cartão serve à
-     coluna de 1024 px, à lista de 1280 px e ao monitor largo. */
-  .agenda-timeline {
-    container-type: inline-size;
+/* O toque no nome continua com 44px. A área extra ocupa o respiro em torno
+   da linha em vez de empurrar o serviço para baixo. */
+.agenda-card-name > button {
+  align-items: center;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+}
+.arena-workspace main .agenda-card .agenda-card-body .agenda-card-name > button {
+  font-size: inherit;
+}
+.agenda-card-name > button::after {
+  content: none;
+}
+.agenda-card-body {
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: start;
+}
+.agenda-card-time {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.agenda-card-name {
+  grid-column: 2;
+  grid-row: 1;
+}
+.agenda-card-service {
+  grid-column: 2;
+  grid-row: 2;
+}
+.agenda-card-more {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.agenda-card-meta {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+.agenda-card-next .agenda-card-time > :first-child {
+  color: var(--gold);
+}
+
+/* Nome e serviço dividem a linha apenas quando a coluna comporta ambos. */
+.agenda-board-slot {
+  container: agenda-slot / inline-size;
+}
+.agenda-board-inline-service {
+  display: none;
+}
+@container agenda-slot (min-width: 13rem) {
+  .agenda-board-inline-service {
+    display: block;
+    margin-inline-start: auto;
+    max-width: 45%;
   }
+}
+
+/* A altura de cada botão acompanha o intervalo desenhado pela régua. */
+.arena-workspace main .agenda-board .agenda-board-slot button.agenda-board-appointment[id] {
+  min-height: 0;
+}
+
+/* Em uma lista larga, nome do cliente e profissional formam uma coluna.
+   Cada serviço fica junto da sua duração, com situação e comandos à direita. */
+@container agenda-timeline (min-width: 36rem) {
   .agenda-card:not(.agenda-card-cancelled) {
     display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr) max-content max-content;
-    column-gap: 0.75rem;
+    grid-template-columns: max-content minmax(0, 1.05fr) minmax(0, 1fr) minmax(9rem, 1fr) auto;
     align-items: center;
+    gap: 0.375rem 0.875rem;
+    padding: 0.875rem;
   }
-  .agenda-card-body {
+  .agenda-card-body,
+  .agenda-card-meta {
     display: contents;
   }
   .agenda-card-time {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: start;
-    padding: 0.75rem 0 0.75rem 1rem;
-  }
-  .agenda-card-main {
-    grid-column: 2 / 4;
-    grid-row: 1;
-    /* Nome alinhado ao horário de início (os dois começam no topo). */
-    align-self: start;
-    padding-block: 0.75rem;
-  }
-  .agenda-card-more {
-    grid-column: 4;
-    grid-row: 1;
-    align-self: start;
-    margin: 0.5rem 0.5rem 0.5rem 0;
-  }
-  .agenda-card-footer {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    border-top: 0;
-    background: transparent;
-    padding: 0 1rem 0.75rem 0;
-    justify-content: flex-start;
-  }
-  .agenda-card-footer > button {
-    flex: 0 0 auto;
-  }
-  .agenda-card-extra {
-    grid-column: 1 / -1;
-  }
-}
-@container (min-width: 36rem) {
-  .agenda-card:not(.agenda-card-cancelled) {
-    grid-template-columns: 3.5rem minmax(0, 1fr) max-content max-content;
-  }
-  .agenda-card-main {
-    grid-column: 2;
-  }
-  .agenda-card-more {
     align-self: center;
-  }
-  .agenda-card-footer {
-    grid-column: 3;
-    grid-row: 1;
-    padding: 0.5rem 0;
-    justify-content: flex-end;
-  }
-  /* Sem ação principal, o ⋯ fica onde ela estaria (sem coluna vazia). */
-  .agenda-card:not(:has(.agenda-card-footer)) .agenda-card-more {
-    grid-column: 3 / -1;
-  }
-}
-@container (min-width: 52rem) {
-  /* Uma linha por atendimento: hora · cliente · serviço · profissional · selos · ação · ⋯ */
-  .agenda-card:not(.agenda-card-cancelled) {
-    grid-template-columns:
-      6.75rem minmax(9rem, 1.2fr) minmax(8rem, 1fr) max-content minmax(0, max-content)
-      max-content max-content;
-  }
-  .agenda-card-main {
-    display: contents;
-  }
-  .agenda-card-time {
-    flex-direction: row;
-    align-items: baseline;
-    align-self: center;
-    justify-content: flex-start;
-    gap: 0.3rem;
-    width: auto;
-    padding-block: 0.625rem;
-  }
-  .agenda-card-time-bar {
-    display: none;
-  }
-  .agenda-card-time > span:last-child::before {
-    content: "–";
-    margin-inline-end: 0.1rem;
+    padding: 0;
   }
   .agenda-card-name {
+    align-self: end;
+  }
+  .agenda-card-body:not(:has(.agenda-card-staff)) .agenda-card-name {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .agenda-card-staff {
     grid-column: 2;
-    grid-row: 1;
-    padding-block: 0.625rem;
+    grid-row: 2;
+    align-self: start;
   }
   .agenda-card-service {
     grid-column: 3;
-    grid-row: 1;
-  }
-  .agenda-card-staff {
-    grid-column: 4;
-    grid-row: 1;
+    grid-row: 1 / span 2;
   }
   .agenda-card-badges {
-    grid-column: 5;
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    justify-content: end;
+  }
+  .agenda-card:has(.agenda-card-footer) .agenda-card-badges {
     grid-row: 1;
-    padding-top: 0;
-    justify-content: flex-end;
   }
   .agenda-card-footer {
-    grid-column: 6;
+    grid-column: 4;
+    grid-row: 2;
+    justify-content: end;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .agenda-card-footer > button {
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+    white-space: normal;
   }
   .agenda-card-more {
-    grid-column: 7;
+    grid-column: 5;
+    align-self: center;
   }
-  .agenda-card:not(:has(.agenda-card-footer)) .agenda-card-more {
-    grid-column: 6 / -1;
+  .agenda-card-extra,
+  .agenda-card > details {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-inline: 0;
   }
 }
 
@@ -658,65 +651,10 @@
     order: 2;
   }
   #agenda-list .agenda-timeline .agenda-card:not(.agenda-card-cancelled) {
-    grid-template-columns: 4.5rem minmax(8rem, 1fr) max-content max-content;
-    gap: 0.25rem 0.75rem;
-    align-items: center;
+    padding-inline: 0;
   }
-  #agenda-list .agenda-timeline .agenda-card-main {
-    display: contents;
-  }
-  #agenda-list .agenda-timeline .agenda-card-time {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    padding: 0.75rem 0;
-    align-self: center;
-    align-items: start;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-  #agenda-list .agenda-timeline .agenda-card-time-bar {
-    display: none;
-  }
-  #agenda-list .agenda-timeline .agenda-card-time > span:last-child::before {
-    content: none;
-  }
-  #agenda-list .agenda-timeline .agenda-card-name {
-    grid-column: 2;
-    grid-row: 1;
-    padding: 0.75rem 0 0;
-  }
-  #agenda-list .agenda-timeline .agenda-card-service {
-    grid-column: 2;
-    grid-row: 2;
-    margin: 0;
-    padding-bottom: 0.5rem;
-  }
-  #agenda-list .agenda-timeline .agenda-card-staff {
-    grid-column: 2;
-    grid-row: 3;
-    margin: 0;
-  }
-  #agenda-list .agenda-timeline .agenda-card-badges {
-    grid-column: 3;
-    grid-row: 2 / span 2;
-    margin: 0;
-    padding: 0 0 0.5rem;
-    justify-content: end;
-  }
-  #agenda-list .agenda-timeline .agenda-card-footer {
-    grid-column: 3;
-    grid-row: 1;
-    margin: 0;
-    padding: 0.5rem 0 0;
-  }
-  #agenda-list .agenda-timeline .agenda-card-more {
-    grid-column: 4;
-    grid-row: 1 / span 3;
-    margin: 0;
-  }
-  #agenda-list .agenda-timeline .agenda-card:not(:has(.agenda-card-footer)) .agenda-card-badges {
-    grid-row: 1 / span 3;
-    padding-block: 0.75rem;
+  #agenda-list .agenda-timeline .agenda-card-next:not(:focus-within) {
+    background: color-mix(in oklab, var(--gold) 5%, transparent);
   }
 }
 
@@ -776,46 +714,6 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  @container agenda-timeline (max-width: 36rem) {
-    #agenda-list .agenda-timeline .agenda-card:not(.agenda-card-cancelled) {
-      grid-template-columns: 4rem minmax(0, 1fr) max-content;
-    }
-    #agenda-list .agenda-timeline .agenda-card-time {
-      grid-column: 1;
-      grid-row: 1;
-      padding: 0.75rem 0;
-      align-self: start;
-    }
-    #agenda-list .agenda-timeline .agenda-card-main {
-      display: flex;
-      flex-direction: column;
-      gap: 0.375rem;
-      grid-column: 2;
-      grid-row: 1;
-      padding-block: 0.75rem;
-    }
-    #agenda-list .agenda-timeline .agenda-card-main > * {
-      grid-column: auto;
-      grid-row: auto;
-      margin: 0;
-      padding: 0;
-    }
-    #agenda-list .agenda-timeline .agenda-card-footer {
-      grid-column: 2 / -1;
-      grid-row: 2;
-      justify-content: start;
-      padding: 0 0 0.75rem;
-    }
-    #agenda-list .agenda-timeline .agenda-card-more,
-    #agenda-list .agenda-timeline .agenda-card:not(:has(.agenda-card-footer)) .agenda-card-more {
-      grid-column: 3;
-      grid-row: 1;
-      align-self: start;
-    }
-    #agenda-list .agenda-timeline .agenda-card-badges {
-      justify-content: start;
-    }
-  }
 }
 @container agenda-workspace (max-width: 18rem) {
   .agenda-workspace > *,
@@ -838,37 +736,35 @@
     flex-wrap: wrap;
   }
 }
-@container agenda-timeline (max-width: 18rem) {
+@container agenda-timeline (max-width: 19rem) {
   .agenda-timeline > * {
     overflow-wrap: anywhere;
   }
-  .agenda-timeline :is(.agenda-card-service, .agenda-card-staff) {
-    flex-wrap: wrap;
-  }
-}
-@container agenda-timeline (max-width: 12rem) {
   .agenda-card-body {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .agenda-card-time {
-    grid-column: 1;
     grid-row: 1;
-    width: auto;
     flex-direction: row;
-    justify-content: start;
-    gap: 0.25rem;
+    align-items: baseline;
   }
-  .agenda-card-time-bar {
-    display: none;
-  }
-  .agenda-card-main {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .agenda-card-time > span:last-child::before {
+    content: "–";
+    margin-inline-end: 0.25rem;
   }
   .agenda-card-more {
     grid-column: 2;
-    grid-row: 1;
+  }
+  .agenda-card-name {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .agenda-card-service {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .agenda-card-meta {
+    grid-row: 4;
   }
   .agenda-card-footer > button {
     min-width: 0;
@@ -1001,12 +897,6 @@
   }
 }
 
-@media (min-width: 768px) {
-  .agenda-timeline .agenda-card-time {
-    width: auto;
-    padding-inline: 0.25rem;
-  }
-}
 @container agenda-book (max-width: 12rem) {
   .agenda-book-header {
     display: grid;

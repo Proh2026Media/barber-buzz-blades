@@ -1,25 +1,22 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Eye, Lock, Moon, Repeat, Timer } from "lucide-react";
-import { ServiceIcon } from "@/components/ui/service-icon";
-import { PersonAvatar, STATE, StatusBadge, TONE_CLASS, personColor } from "@/components/visual";
+import { FotoServico } from "@/components/ui/FotoServico";
+import { PersonAvatar, STATE, StatusBadge, TONE_CLASS } from "@/components/visual";
 import type { Tables } from "@/integrations/supabase/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BLOCK_HATCH, BLOCK_HATCH_SOFT, boardState, useBlockInfo } from "./board";
-import { placeInLanes } from "./model";
+import { boardHourHeight, placeInLanes } from "./model";
 import { useShopTime } from "./summary-model";
 import { AGENDA_STATE, agendaClientName, type AgendaBlock, type DayAppointment } from "./types";
 
 const MINUTE = 60_000;
-/** Altura de uma hora no quadro (px). Meia hora = 48 px: cabe horário, nome e serviço. */
-const HOUR_PX = 96;
-const PX = HOUR_PX / 60;
 const MIN_BLOCK_PX = 24;
 /** Altura de uma linha da etiqueta do bloqueio (px). */
 const LABEL_LINE_PX = 22;
 
 /**
- * Agenda da equipe no tablet e no computador: uma coluna por profissional (foto, nome e cor no topo),
+ * Agenda da equipe no tablet e no computador: uma coluna por profissional (foto e nome no topo),
  * atendimentos como blocos na altura do horário e na cor da situação, bloqueios em vermelho
  * listrado, horário fechado em cinza e a linha dourada do "agora". Tocar num atendimento abre o
  * cartão completo, com as mesmas ações da lista.
@@ -101,8 +98,10 @@ export function TeamDayBoard({
   let last = marks.length ? Math.ceil(Math.max(...marks) / 60) * 60 : 20 * 60;
   first = Math.max(0, first);
   last = Math.min(24 * 60, Math.max(last, first + 4 * 60));
-  const height = (last - first) * PX;
-  const y = (minute: number) => (Math.min(last, Math.max(first, minute)) - first) * PX;
+  const hourHeight = boardHourHeight(rows, MIN_BLOCK_PX);
+  const pxPerMinute = hourHeight / 60;
+  const height = (last - first) * pxPerMinute;
+  const y = (minute: number) => (Math.min(last, Math.max(first, minute)) - first) * pxPerMinute;
   const hours = Array.from({ length: (last - first) / 60 + 1 }, (_, index) => first + index * 60);
   const nowMinute = now !== null ? minuteOf(now) : null;
   const showNow = nowMinute !== null && nowMinute >= first && nowMinute <= last;
@@ -144,7 +143,7 @@ export function TeamDayBoard({
 
   const bodyStyle: CSSProperties = {
     height,
-    backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HOUR_PX}px)`,
+    backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${hourHeight}px)`,
   };
   // Largura mínima de cada coluna: 10rem; em telas menores o CSS da área baixa a variável
   // --agenda-board-col (src/styles/agenda.css: 7.5rem no tablet em pé, 7rem de 1024 a 1279,
@@ -193,33 +192,29 @@ export function TeamDayBoard({
               aria-hidden
               className="agenda-board-corner h-[4.5rem] border-b border-e border-border"
             />
-            {columns.map(({ member, count }) => {
-              const color = personColor(member.id);
-              return (
-                <header
-                  key={member.id}
-                  className="flex h-[4.5rem] min-w-0 items-center gap-2 border-b border-e border-border px-2.5 last:border-e-0"
-                  style={{ borderTop: `4px solid ${color.linha}` }}
-                >
-                  <PersonAvatar
-                    name={member.display_name}
-                    src={member.avatar_url}
-                    seed={member.id}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 break-words text-sm font-bold leading-tight">
-                      {member.display_name}
-                    </p>
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      {t(count === 1 ? "agenda.board.countOne" : "agenda.board.countMany", {
-                        count,
-                      })}
-                    </p>
-                  </div>
-                </header>
-              );
-            })}
+            {columns.map(({ member, count }) => (
+              <header
+                key={member.id}
+                className="flex h-[4.5rem] min-w-0 items-center gap-2 border-b border-e border-border px-2.5 last:border-e-0"
+              >
+                <PersonAvatar
+                  name={member.display_name}
+                  src={member.avatar_url}
+                  seed={member.id}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <p className="line-clamp-2 break-words text-sm font-bold leading-tight">
+                    {member.display_name}
+                  </p>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t(count === 1 ? "agenda.board.countOne" : "agenda.board.countMany", {
+                      count,
+                    })}
+                  </p>
+                </div>
+              </header>
+            ))}
           </div>
         </div>
         <div
@@ -292,7 +287,7 @@ export function TeamDayBoard({
                       // conflito continuar visível sem tapar o texto.
                       const free = (a: number, b: number) =>
                         !placed.some(({ at, end }) => at < b && end > a);
-                      const lineMin = LABEL_LINE_PX / PX;
+                      const lineMin = LABEL_LINE_PX / pxPerMinute;
                       const where: "top" | "bottom" | "corner" =
                         size < LABEL_LINE_PX
                           ? "corner"
@@ -321,12 +316,7 @@ export function TeamDayBoard({
                             aria-hidden
                             className="tone-danger absolute inset-x-0 z-[1] overflow-hidden rounded-lg border border-[color:var(--tone-line)]"
                             style={{ top, height: size, ...BLOCK_HATCH_SOFT }}
-                          >
-                            <span
-                              className="absolute inset-y-0 start-0 w-1.5"
-                              style={BLOCK_HATCH}
-                            />
-                          </div>
+                          />
                           {conflict ? (
                             <span
                               className="pointer-events-none absolute end-1 z-[3] rounded-full bg-card"
@@ -345,7 +335,7 @@ export function TeamDayBoard({
                               role="note"
                               aria-label={fullLabel}
                               className={cn(
-                                "tone-danger pointer-events-none absolute end-1 start-2.5 z-[3] flex min-w-0 flex-col items-start",
+                                "tone-danger pointer-events-none absolute inset-x-1 z-[3] flex min-w-0 flex-col items-start",
                                 where === "bottom" && "-translate-y-full",
                               )}
                               style={{ top: where === "bottom" ? top + size - 2 : top + 2 }}
@@ -428,7 +418,11 @@ export function TeamDayBoard({
                         const service = row.service?.name ?? t("shop.serviceFallback");
                         const isNext = nextId === row.id;
                         return (
-                          <li key={row.id} className="absolute z-[2]" style={position}>
+                          <li
+                            key={row.id}
+                            className="agenda-board-slot absolute z-[2]"
+                            style={position}
+                          >
                             <button
                               type="button"
                               id={`agenda-row-${row.id}`}
@@ -438,7 +432,8 @@ export function TeamDayBoard({
                               }`}
                               className={cn(
                                 TONE_CLASS[meta.tone],
-                                "flex size-full scroll-mt-28 flex-col items-stretch overflow-hidden rounded-lg border border-[color:var(--tone-border)] border-s-4 border-s-[color:var(--tone-line)] bg-[color:var(--tone-soft)] px-1.5 py-1 text-start transition hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold",
+                                "agenda-board-appointment flex size-full scroll-mt-28 flex-col items-stretch overflow-hidden rounded-lg border border-[color:var(--tone-border)] bg-[color:var(--tone-soft)] px-1.5 py-0.5 text-start transition hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold",
+                                size >= 44 && "py-1",
                                 row.status === "completed" && "opacity-80",
                                 isNext && "outline-2 -outline-offset-2 outline-gold",
                                 state === "unresolved" &&
@@ -466,6 +461,11 @@ export function TeamDayBoard({
                                 <span className="min-w-0 truncate text-xs font-bold text-foreground">
                                   {customer}
                                 </span>
+                                {size < 40 && (
+                                  <span className="agenda-board-inline-service min-w-0 truncate text-xs text-muted-foreground">
+                                    {service}
+                                  </span>
+                                )}
                                 {recurring && (
                                   <Repeat
                                     className="tone-highlight size-3.5 shrink-0 text-[color:var(--tone-ink)]"
@@ -480,11 +480,18 @@ export function TeamDayBoard({
                                 )}
                               </span>
                               {size >= 40 && (
-                                <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
-                                  <ServiceIcon
-                                    icon={serviceIconFor(row)}
-                                    className="size-3 shrink-0 text-gold"
-                                    imageClassName="size-3.5 shrink-0 rounded"
+                                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
+                                  <FotoServico
+                                    nome={service}
+                                    icone={serviceIconFor(row)}
+                                    className={cn(
+                                      "bg-transparent",
+                                      size >= 84
+                                        ? "size-8 [&_svg]:size-4"
+                                        : size >= 66
+                                          ? "size-5 [&_svg]:size-3.5"
+                                          : "size-3.5 [&_svg]:size-3",
+                                    )}
                                   />
                                   <span className="truncate">{service}</span>
                                 </span>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  boardHourHeight,
   buildTimeline,
   countGroups,
   dayOffset,
@@ -149,6 +150,19 @@ test("moneyOf separates done and expected values", () => {
     moneyOf(rows, () => 1000),
     { done: 1000, expected: 2000 },
   );
+});
+
+test("A régua preserva a escala habitual e comporta até os atendimentos curtos consecutivos", () => {
+  const intervalo = (min: number) => ({ starts_at: iso(9), ends_at: iso(9, min) });
+  assert.equal(boardHourHeight([], 24), 96);
+  assert.equal(boardHourHeight([intervalo(30), intervalo(15)], 24), 96);
+  for (const min of [5, 10, 12, 15, 20, 30]) {
+    const escala = boardHourHeight([intervalo(30), intervalo(min)], 24);
+    const proximo = (escala * min) / 60;
+    assert.ok(proximo >= 24);
+    assert.ok(Math.max(24, proximo - 2) <= proximo);
+  }
+  assert.equal(boardHourHeight([intervalo(0), intervalo(-10)], 24), 96);
 });
 
 test("placeInLanes divide só os atendimentos que se sobrepõem", () => {

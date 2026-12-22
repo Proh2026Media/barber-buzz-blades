@@ -48,6 +48,17 @@ export type TimedRow = { starts_at: string; ends_at: string; status: AgendaStatu
 
 const MINUTE = 60_000;
 
+/** Uma régua para toda a equipe. Só amplia os 96 px/h quando um bloco
+ * mínimo invadiria o início do atendimento seguinte (ex. serviço de 10 min). */
+export function boardHourHeight(rows: Pick<TimedRow, "starts_at" | "ends_at">[], minBlock: number) {
+  let height = 96;
+  for (const row of rows) {
+    const minutes = (Date.parse(row.ends_at) - Date.parse(row.starts_at)) / MINUTE;
+    if (minutes > 0) height = Math.max(height, Math.ceil((60 * minBlock) / Math.max(1, minutes)));
+  }
+  return height;
+}
+
 function time(value: string) {
   return Date.parse(value);
 }
