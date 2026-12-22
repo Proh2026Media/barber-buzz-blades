@@ -1,6 +1,6 @@
 # Pendências — lista única e priorizada
 
-**Feito em 22/12/2026.** Transição suave entre o topo da página e as fotos de capa da loja e do profissional na agenda. Os ícones continuam na área segura de toque.
+**Feito em 22/12/2026.** Transição entre o topo da página e as fotos de capa da loja e do profissional na agenda, com opacidade reforçada e a mesma altura. Os ícones continuam na área segura de toque.
 
 **20/12/2026 · Permissões individuais e avisos.** Implementação feita. Falta aplicar a migração e atualizar a função de convite na VPS, conferir as permissões em duas contas de teste e validar os vínculos de cada estabelecimento. [Roteiro da TI](../implantacao-permissoes-individuais-2026-12-20.md).
 

@@ -494,7 +494,7 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
 
 ## Entrega — transição das capas (22/12, Codex)
 
-- **O que mudou** — A agenda suaviza a borda superior da foto e mantém os botões de Instagram e tema na área segura de toque. O enquadramento e o degradê inferior permanecem iguais.
+- **O que mudou** — A agenda suaviza a borda superior da foto e mantém os botões de Instagram e tema na área segura de toque. A transição mantém mais cor no meio e só desaparece no fim da altura original. O enquadramento, o raio do desfoque e o degradê inferior permanecem iguais.
 - **Arquivos** — `src/features/marketing/vitrine-agenda.css` controla a transição. `src/styles/viewport.css` mantém a cor da barra de status no iOS. Nenhuma alteração em dados ou no servidor.
 - **Verificação** — Passaram `scripts/verificar.sh`, 56 cenários de tela de 320 a 1280 px em tema claro e escuro e 18 testes da confirmação com dados simulados. No Safari do simulador iPhone 18 Pro Max, conferimos a fachada da Externa e os dois perfis.
 - **Limite do ensaio** — O teste com os recuos do aplicativo instalado foi simulado. Nenhuma reserva real foi criada.
