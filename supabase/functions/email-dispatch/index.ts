@@ -1,176 +1,114 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
+import { despachar, type Pendente } from "./fila.ts";
+import { montarEmail, type Loja } from "./mensagem.ts";
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey =
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_KEY");
+  if (!supabaseUrl || !serviceKey || req.headers.get("authorization") !== "Bearer " + serviceKey) {
+    return Response.json({ ok: false }, { status: 403 });
   }
-
+  const host = Deno.env.get("SMTP_HOST") ?? Deno.env.get("GOTRUE_SMTP_HOST");
+  const port = Number(Deno.env.get("SMTP_PORT") ?? Deno.env.get("GOTRUE_SMTP_PORT") ?? "587");
+  const user = Deno.env.get("SMTP_USER") ?? Deno.env.get("GOTRUE_SMTP_USER");
+  const pass = Deno.env.get("SMTP_PASS") ?? Deno.env.get("GOTRUE_SMTP_PASS");
+  const from = Deno.env.get("SMTP_ADMIN_EMAIL") ?? Deno.env.get("GOTRUE_SMTP_ADMIN_EMAIL") ?? user;
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  let client: SMTPClient | undefined;
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_KEY");
-    if (!supabaseUrl || !serviceKey) {
-      return json({ error: "Missing Supabase env" }, 500);
+    // O agendador regular continua responsável por estender as séries uma vez por minuto.
+    if (req.headers.get("x-aurset-fila") !== "rapida") {
+      try {
+        const { error } = await admin.rpc("extend_booking_series");
+        if (error) console.warn("Verificar extensão das séries.");
+      } catch {
+        console.warn("Extensão das séries indisponível.");
+      }
+    }
+    if (!host || !pass || !user || !from || !Number.isInteger(port) || port < 1 || port > 65535)
+      return Response.json({ ok: false, skipped: true }, { status: 503 });
+
+    const origem = new URL(Deno.env.get("NOTICE_PUBLIC_ORIGIN") || "https://aurset.app").origin;
+    const lojas = new Map<string, Loja>();
+    async function identificar(id: string) {
+      const atual = lojas.get(id);
+      if (atual) return atual;
+      const { data: loja, error } = await admin
+        .from("barbershops")
+        .select("name,slug,custom_domain,custom_domain_status")
+        .eq("id", id)
+        .single();
+      if (error || !loja) throw new Error("Loja indisponível.");
+      const { data: marca, error: falha } = await admin
+        .from("barbershop_settings")
+        .select("display_name,primary_color,accent_color,corner_style")
+        .eq("barbershop_id", id)
+        .maybeSingle();
+      if (falha) throw new Error("Marca indisponível.");
+      const dados = { ...loja, ...marca };
+      lojas.set(id, dados);
+      return dados;
     }
 
-    const host = Deno.env.get("SMTP_HOST") ?? Deno.env.get("GOTRUE_SMTP_HOST");
-    const port = Number(Deno.env.get("SMTP_PORT") ?? Deno.env.get("GOTRUE_SMTP_PORT") ?? "587");
-    const user = Deno.env.get("SMTP_USER") ?? Deno.env.get("GOTRUE_SMTP_USER");
-    const pass = Deno.env.get("SMTP_PASS") ?? Deno.env.get("GOTRUE_SMTP_PASS");
-    const from =
-      Deno.env.get("SMTP_ADMIN_EMAIL") ?? Deno.env.get("GOTRUE_SMTP_ADMIN_EMAIL") ?? user;
-    const admin = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
-    // Estende séries recorrentes junto com o despacho.
-    try {
-      await admin.rpc("extend_booking_series");
-    } catch {
-      /* migration pode ainda não estar aplicada */
-    }
-
-    if (!host || !user || !pass || !from) {
-      return json({ ok: true, skipped: true, reason: "SMTP not configured" });
-    }
-
-    const { data: batch, error: claimError } = await admin.rpc("claim_email_dispatch", {
-      p_limit: 20,
-    });
-    if (claimError) {
-      return json({ error: claimError.message }, 500);
-    }
-
-    const rows = (batch ?? []) as Array<{
-      id: string;
-      attempts: number;
-      barbershop_id: string;
-      to_email: string;
-      subject: string;
-      body: string;
-    }>;
-
-    if (rows.length === 0) {
-      return json({ ok: true, sent: 0, failed: 0 });
-    }
-
-    const shopIds = [...new Set(rows.map((row) => row.barbershop_id))];
-    const { data: shops, error: shopError } = await admin
-      .from("barbershops")
-      .select("id, name")
-      .in("id", shopIds);
-    const senderNames = new Map<string, string>();
-    for (const shop of shops ?? []) {
-      // O nome é texto de exibição. Os delimitadores do endereço pertencem ao SMTP.
-      const name = shop.name.replace(/[<>\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/gu, " ").trim();
-      if (name) senderNames.set(shop.id, name);
-    }
-
-    let sent = 0;
-    let failed = 0;
-    let interromperLote = false;
-    let pendentesDeConferencia = 0;
-
-    const client = new SMTPClient({
-      connection: {
-        hostname: host,
-        port,
-        tls: port === 465,
-        auth: { username: user, password: pass },
+    const resumo = await despachar<ReturnType<typeof montarEmail>>({
+      async reservar() {
+        const { data, error } = await admin.rpc("claim_email_dispatch", { p_limit: 1 });
+        if (error) throw new Error("Fila indisponível.");
+        return (data?.[0] ?? null) as Pendente | null;
+      },
+      async preparar(item) {
+        const loja = await identificar(item.barbershop_id);
+        let abertura;
+        if (item.template_key.startsWith("booking.")) {
+          if (!item.payload?.appointment_id) throw new Error("Reserva ausente.");
+          // A função compara a loja e o destinatário atual da reserva.
+          const { data: token, error } = await admin.rpc("email_open_token", { p_id: item.id });
+          if (error || !token) throw new Error("Reserva ou destinatário indisponível.");
+          abertura = { origem, token };
+        }
+        const email = montarEmail(item, loja, from, abertura);
+        client ??= new SMTPClient({
+          connection: {
+            hostname: host,
+            port,
+            tls: port === 465,
+            auth: { username: user, password: pass },
+          },
+        });
+        return email;
+      },
+      async iniciar(alvo) {
+        const { data, error } = await admin.rpc("start_email_smtp", alvo);
+        if (error) throw new Error("Falha ao reservar o envio.");
+        return data === true;
+      },
+      async enviar(email) {
+        await client!.send(email);
+      },
+      async concluir(alvo, estado) {
+        const { data, error } = await admin.rpc("finish_email_dispatch", {
+          ...alvo,
+          p_result: estado,
+        });
+        return !error && data === true;
       },
     });
-
-    for (const row of rows) {
-      const tentativa = { p_id: row.id, p_attempt: row.attempts };
-      async function concluir(resultado: string) {
-        const { data, error } = await admin.rpc("finish_email_dispatch", {
-          ...tentativa, p_result: resultado,
-        });
-        if (error || data !== true) throw new Error("Conclusão da tentativa pendente.");
-      }
-      let iniciouSmtp = false;
-      let aceito = false;
-      try {
-        const fromName = senderNames.get(row.barbershop_id);
-        if (interromperLote || shopError || !fromName) {
-          await concluir("antes_smtp");
-          failed++;
-          continue;
-        }
-        const { data: receipt } = await admin.rpc("email_open_token", { p_id: row.id });
-        const safeBody = row.body
-          .split(/(https?:\/\/[^\s<>"']+)/g)
-          .map((part, index) => {
-            const escaped = part
-              .replaceAll("&", "&amp;")
-              .replaceAll("<", "&lt;")
-              .replaceAll(">", "&gt;");
-            return index % 2 === 1
-              ? '<a href="' + escaped + '">' + escaped + "</a>"
-              : escaped.replaceAll("\n", "<br>");
-          })
-          .join("");
-        const publicOrigin = new URL(
-          Deno.env.get("NOTICE_PUBLIC_ORIGIN") || "https://aurset.app",
-        ).origin;
-        const inicio = await admin.rpc("start_email_smtp", tentativa);
-        if (inicio.error || inicio.data !== true) throw new Error("Tentativa indisponível.");
-        iniciouSmtp = true;
-        await client.send({
-          ...(receipt
-            ? {
-                html:
-                  safeBody +
-                  '<p><small>Ao carregar imagens, seu aplicativo de e-mail pode registrar um sinal de abertura para a barbearia.</small></p><img width="1" height="1" alt="" src="' +
-                  publicOrigin +
-                  "/avisos/abertura/email?t=" +
-                  encodeURIComponent(receipt) +
-                  '">',
-              }
-            : {}),
-          from: `${fromName} <${from}>`,
-          to: row.to_email,
-          subject: row.subject,
-          content: row.body,
-        });
-        aceito = true;
-        await concluir("aceito");
-        sent++;
-      } catch {
-        interromperLote = true;
-        try {
-          await concluir(aceito ? "aceito" : iniciouSmtp ? "incerto" : "antes_smtp");
-          if (aceito) sent++;
-          else if (iniciouSmtp) pendentesDeConferencia++;
-          else failed++;
-        } catch {
-          pendentesDeConferencia++;
-        }
-        console.warn("Conferir tentativa de e-mail", row.id, row.attempts, { iniciouSmtp, aceito });
-      }
-    }
-
+    return Response.json(resumo, { status: resumo.ok ? 200 : 503 });
+  } catch {
+    return Response.json(
+      { ok: false, error: "Não foi possível processar a fila." },
+      { status: 503 },
+    );
+  } finally {
     try {
-      await client.close();
+      await client?.close();
     } catch {
-      /* ignore */
+      /* O encerramento não altera o resultado do envio. */
     }
-
-    return json({ ok: pendentesDeConferencia === 0, sent, failed, pendentesDeConferencia }, pendentesDeConferencia ? 503 : 200);
-  } catch (err) {
-    return json({ error: err instanceof Error ? err.message : "Erro" }, 500);
   }
 });

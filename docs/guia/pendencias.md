@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**22/12/2026 · E-mails da Aurset.** Código e ensaios concluídos. Conferir entrega no aparelho separadamente do aceite pelo servidor. Não repetir amostras sem autorização.
+
 **22/12/2026 · Convites de equipe.** Ensaios concluídos com dados fictícios. O responsável pelo estabelecimento decide quando enviar o convite real.
 
 **Feito em 22/12/2026.** Transição entre o topo da página e as fotos de capa da loja e do profissional na agenda, com opacidade reforçada e a mesma altura. Os ícones continuam na área segura de toque.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Aurset • conferir avisos pendentes a cada dez segundos (%i)
+
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

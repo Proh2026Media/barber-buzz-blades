@@ -1,0 +1,14 @@
+[Unit]
+Description=Aurset • verificar a fila de e-mail (%i)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aurset-email %i
+TimeoutStartSec=70
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077

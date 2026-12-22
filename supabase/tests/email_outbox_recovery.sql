@@ -1,5 +1,5 @@
 -- Regressão: fila de e-mail recupera envios interrompidos e não manda aviso vencido.
--- Rode depois de 20260929150000_email_outbox_recovery.sql, numa transação; sempre ROLLBACK.
+-- Rode depois de 20261125010000_email_sem_reenvio_incerto.sql, numa transação; sempre ROLLBACK.
 create temporary table mail_ctx as
 select gen_random_uuid() shop_id, gen_random_uuid() stale_id, gen_random_uuid() old_id,
   gen_random_uuid() fresh_id, gen_random_uuid() tired_id;
@@ -20,6 +20,8 @@ select old_id, shop_id, 'b@example.invalid', 't', 's', 'b', 'k2-' || old_id, 'se
 select fresh_id, shop_id, 'c@example.invalid', 't', 's', 'b', 'k3-' || fresh_id, 'pending', 0, now() - interval '1 minute', null from mail_ctx union all
 select tired_id, shop_id, 'd@example.invalid', 't', 's', 'b', 'k4-' || tired_id, 'pending', 4, now() - interval '1 minute', null from mail_ctx;
 
+-- O antigo estado nulo é incerto. Aqui sabemos que o SMTP ainda não começou.
+update public.email_outbox set smtp_started=false where id in (select stale_id from mail_ctx union all select old_id from mail_ctx);
 set local role service_role;
 create temporary table mail_claimed as select * from public.claim_email_outbox(50);
 reset role;

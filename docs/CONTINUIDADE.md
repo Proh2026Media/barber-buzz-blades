@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · E-mails da Aurset.** Avisos com marca da loja, acesso com Aurset e fila com tentativas individuais. [Operação e retorno](guia/emails-aurset.md).
+
 **22/12/2026 · Convites de equipe.** A plataforma pode vincular uma conta à ficha escolhida sem criar outra agenda. Antes do primeiro dono, só o administrador global pode adicionar parceiros e contratados.
 
 **22/12/2026 · Capas da agenda.** A foto da loja ou do profissional se funde com o topo da página. [Ver alterações e testes](#entrega--transição-das-capas-2212-codex).
@@ -499,6 +501,12 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
 - Aplicar `20261222173000_equipe_sem_dono.sql` após backup. Validar com `supabase/tests/equipe_sem_dono.sql` em uma transação com reversão. A exceção exige administrador da plataforma, papel operacional e participação nula. A saída do último dono e percentuais incompletos continuam bloqueados.
 - Atualizar `invite-shop-admin` e o painel. Em Acessos, escolher a ficha disponível ou criar outra explicitamente. A função interrompe o pedido se não conseguir usar a ficha selecionada. Convite em fila e falha de envio têm avisos distintos.
 - Testado com as migrações locais, ensaio revertido na VPS e formulário simulado em 390 e 1320 px. Para reverter, restaurar a função SQL e o código anterior a partir do backup. Preservar as fichas.
+
+## Entrega — E-mails da Aurset (22/12, Codex)
+
+- O despachante verifica a loja e o destinatário de reservas, usa o link da respectiva loja, envia HTML e texto simples e interrompe o lote sem gastar tentativas das outras mensagens. Somente chamadas do serviço podem processar a fila.
+- A migração de recuperação bloqueia avisos vencidos mesmo após interrupção antes do transporte. O temporizador adicional verifica a fila a cada dez segundos. A rotina por minuto permanece como contingência.
+- Ensaios com falha antes e após SMTP, resposta de baixa perdida, recuperação, concorrência, vencimento e sinal de abertura. Nove modelos e variações conferidos em três larguras. Ver [roteiro de instalação](guia/emails-aurset.md).
 
 ## Entrega — transição das capas (22/12, Codex)
 
