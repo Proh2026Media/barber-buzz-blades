@@ -2105,9 +2105,10 @@ export const ptPT: Record<MessageKey, string> = {
     "Olá! Foi convidado para a equipa da {shop} como {role}. Toque na ligação para entrar e criar a sua palavra-passe: {link}",
   "eq.invite.shareLogin":
     "Olá! Agora faz parte da equipa da {shop} como {role}. Entre com o seu e-mail e a palavra-passe de sempre: {link}",
-  "eq.invite.emailQueued": "Também enviámos a ligação por e-mail para {email}.",
+  "eq.invite.emailQueued": "O convite para {email} está na fila de envio.",
   "eq.invite.emailTest": "Endereço de teste: nenhum e-mail foi enviado.",
-  "eq.invite.emailFailed": "Não foi possível enviar o e-mail. Envie a ligação pelo WhatsApp.",
+  "eq.invite.emailFailed":
+    "A pessoa foi adicionada, mas o convite não entrou na fila de e-mail. Verifique o acesso na equipa.",
   "eq.invite.entryLink": "Ligação de entrada",
   "eq.invite.loginLink": "Endereço do estabelecimento",
   "eq.invite.shareTitle": "Convite da {shop}",
@@ -3029,6 +3030,16 @@ export const ptPT: Record<MessageKey, string> = {
   "plat.newShop.slugEmpty": "Aparece quando escrever o nome",
   "plat.newShop.linkHint": "A ligação acompanha o nome; o endereço antigo continua a abrir.",
   "plat.invite.heading": "Adicionar pessoa à equipa",
+  "plat.invite.profile": "Ficha do profissional",
+  "plat.invite.chooseProfile": "Selecione a ficha ou crie uma nova",
+  "plat.invite.newProfile": "Criar nova ficha",
+  "plat.invite.profileHint":
+    "O convite dará acesso à agenda e aos serviços desta ficha. Verifique se é a mesma pessoa.",
+  "plat.invite.profileLoad":
+    "Não foi possível verificar as fichas. Tente novamente antes de convidar.",
+  "plat.invite.ownerRequired":
+    "Só um administrador da plataforma pode adicionar profissionais antes do primeiro proprietário.",
+  "plat.invite.forbidden": "Não tem permissão para enviar este convite.",
   "plat.invite.nameLabel": "Nome",
   "plat.invite.cardEmployee": "Contratado",
   "plat.invite.cardEmployeeHint": "Tem agenda própria",

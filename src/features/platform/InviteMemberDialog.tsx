@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { FlaskConical, Loader2, Percent, User, UserPlus, Users } from "lucide-react";
 import { Dialog, DialogBody, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -29,6 +30,7 @@ type InviteResult = {
   email?: string;
   created?: boolean;
   temporary_password?: string | null;
+  email_status?: "queued" | "skipped_test" | "failed";
   error?: string;
   status?: string;
   barbershop?: { name: string; slug: string };
@@ -65,10 +67,35 @@ export function InviteMemberDialog({
   const emailId = useId();
   const nameId = useId();
   const shopId = useId();
+  const profileId = useId();
   const activeShops = shops.filter((shop) => shop.status === "active");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [shop, setShop] = useState("");
+  const [profile, setProfile] = useState("");
+  // A escolha é explícita. Não ligar contas por semelhança de nomes ou de e-mails.
+  const cards = useQuery({
+    queryKey: ["platform-invite-staff", shop],
+    enabled: open && !demoMode && !!shop,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from("staff")
+        .select("id,display_name,booking_slug")
+        .eq("barbershop_id", shop)
+        .eq("active", true)
+        .is("user_id", null)
+        .order("display_name")
+        .abortSignal(signal);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const profiles = demoMode ? [] : (cards.data ?? []);
+  const selected = profiles.find((row) => row.id === profile);
+  const loadingProfiles = !demoMode && !!shop && (cards.isFetching || !cards.isSuccess);
+  const missingChoice = (profiles.length > 0 || !!profile) && profile !== "new" && !selected;
   const [role, setRole] = useState<InviteRole>("employee");
   const [share, setShare] = useState(50);
   const [busy, setBusy] = useState(false);
@@ -90,6 +117,7 @@ export function InviteMemberDialog({
     if (!open) return;
     const wanted = activeShops.find((item) => item.id === initialShopId);
     setShop(wanted?.id ?? activeShops[0]?.id ?? "");
+    setProfile("");
     if (firstOwner) setRole("owner");
     setError(null);
     setResult(null);
@@ -109,7 +137,7 @@ export function InviteMemberDialog({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     // Duplo envio criaria dois convites para o mesmo e-mail.
-    if (busy) return;
+    if (busy || !shop || loadingProfiles || missingChoice) return;
     setError(null);
     setResult(null);
     if (demoMode) {
@@ -130,13 +158,30 @@ export function InviteMemberDialog({
             email: email.trim(),
             barbershop_id: shop,
             full_name: name.trim() || undefined,
+            staff_id: selected?.id,
             role,
             ownership_percent: role === "owner" ? (soleOwner ? 100 : share) : undefined,
           },
         },
       );
-      if (fnError) throw fnError;
-      if (data?.error) throw new Error(data.error);
+      if (fnError) {
+        const res = fnError.context;
+        if (!(res instanceof Response)) throw fnError;
+        const problem = await res.json().catch(() => null);
+        const message = String(problem?.error ?? "");
+        if (res.status === 401) setError(t("plat.invite.signInAgain"));
+        else if (res.status === 403) setError(t("plat.invite.forbidden"));
+        else if (/ao menos um dono ativo/.test(message)) setError(t("plat.invite.ownerRequired"));
+        else if (/Profissional não encontrado/.test(message))
+          setError(t("plat.invite.profileLoad"));
+        else setError(friendlyAuthError(message, t("plat.invite.failed")));
+        if (problem?.hint === "staff_linked" || /Profissional não encontrado/.test(message)) {
+          setProfile("");
+          void cards.refetch();
+        }
+        return;
+      }
+      if (!data?.ok) throw new Error(data?.error || t("plat.invite.failed"));
 
       const values = {
         email: data?.email ?? email.trim(),
@@ -149,13 +194,26 @@ export function InviteMemberDialog({
       const pending = data?.status === "pending";
       setResult({
         state: pending ? "pending" : "saved",
-        text: data?.created
-          ? t(pending ? "plat.invite.addedNewPending" : "plat.invite.addedNew", values)
-          : t(pending ? "plat.invite.linkedWaiting" : "plat.invite.linked", values),
+        text: [
+          data.created
+            ? t(pending ? "plat.invite.addedNewPending" : "plat.invite.addedNew", values)
+            : t(pending ? "plat.invite.linkedWaiting" : "plat.invite.linked", values),
+          data.email_status === "queued"
+            ? t("eq.invite.emailQueued", values)
+            : data.email_status === "failed"
+              ? t("eq.invite.emailFailed")
+              : data.email_status === "skipped_test"
+                ? t("eq.invite.emailTest")
+                : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
         password: data?.created ? data.temporary_password : null,
       });
       setEmail("");
       setName("");
+      setProfile("");
+      void cards.refetch();
     } catch (err) {
       setError(friendlyAuthError(err, t("plat.invite.failed")));
     } finally {
@@ -176,7 +234,13 @@ export function InviteMemberDialog({
             {...props}
             required
             value={shop}
-            onChange={(event) => setShop(event.target.value)}
+            disabled={busy}
+            onChange={(event) => {
+              setShop(event.target.value);
+              setProfile("");
+              setError(null);
+              setResult(null);
+            }}
             className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground"
           >
             {activeShops.length === 0 && <option value="">{t("plat.invite.selectShop")}</option>}
@@ -279,7 +343,48 @@ export function InviteMemberDialog({
         </div>
       )}
 
-      {/* E-mail e nome lado a lado a partir de 768 px. */}
+      {!demoMode && cards.isError && (
+        <Notice
+          tone="danger"
+          title={t("plat.invite.profileLoad")}
+          action={{ label: t("visual.retry"), onClick: () => void cards.refetch() }}
+        />
+      )}
+      {!demoMode && cards.isSuccess && (profiles.length > 0 || missingChoice) && (
+        <div className="space-y-2">
+          <Field label={t("plat.invite.profile")} id={profileId}>
+            {(props) => (
+              <select
+                {...props}
+                required
+                disabled={busy || loadingProfiles}
+                value={selected ? selected.id : profile === "new" ? "new" : ""}
+                onChange={(event) => {
+                  setProfile(event.target.value);
+                  setError(null);
+                }}
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground"
+              >
+                <option value="" disabled>
+                  {t("plat.invite.chooseProfile")}
+                </option>
+                {profiles.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.display_name}
+                    {row.booking_slug ? " · /" + row.booking_slug : ""}
+                  </option>
+                ))}
+                <option value="new">{t("plat.invite.newProfile")}</option>
+              </select>
+            )}
+          </Field>
+          {selected && (
+            <Hint tone="muted" className="text-sm">
+              {t("plat.invite.profileHint")}
+            </Hint>
+          )}
+        </div>
+      )}
       <div className="grid gap-4 tablet:grid-cols-2">
         <Field label={t("plat.invite.email")} id={emailId}>
           {(props) => (
@@ -339,7 +444,7 @@ export function InviteMemberDialog({
       ) : (
         <button
           type="submit"
-          disabled={busy || !shop}
+          disabled={busy || !shop || loadingProfiles || missingChoice}
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
         >
           {busy ? (

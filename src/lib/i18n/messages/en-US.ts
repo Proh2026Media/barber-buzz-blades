@@ -2084,9 +2084,10 @@ export const enUS: Record<MessageKey, string> = {
     "Hi! You've been invited to join the {shop} team as {role}. Tap the link to sign in and create your password: {link}",
   "eq.invite.shareLogin":
     "Hi! You're now part of the {shop} team as {role}. Sign in with your email and usual password: {link}",
-  "eq.invite.emailQueued": "We also emailed the link to {email}.",
+  "eq.invite.emailQueued": "The invitation for {email} is queued.",
   "eq.invite.emailTest": "Test address: no email was sent.",
-  "eq.invite.emailFailed": "Couldn't send the email. Send the link on WhatsApp.",
+  "eq.invite.emailFailed":
+    "The person was added, but the invitation email was not queued. Check their team access.",
   "eq.invite.entryLink": "Sign-in link",
   "eq.invite.loginLink": "Shop address",
   "eq.invite.shareTitle": "Invitation from {shop}",
@@ -3007,6 +3008,15 @@ export const enUS: Record<MessageKey, string> = {
   "plat.newShop.slugEmpty": "Shows up as you type the name",
   "plat.newShop.linkHint": "The link follows the name; the old address keeps working.",
   "plat.invite.heading": "Add person to the team",
+  "plat.invite.profile": "Professional profile",
+  "plat.invite.chooseProfile": "Select an existing profile or create one",
+  "plat.invite.newProfile": "Create a new profile",
+  "plat.invite.profileHint":
+    "This gives access to the schedule and services on this profile. Check that it belongs to the person you are inviting.",
+  "plat.invite.profileLoad": "We couldn't load the profiles. Try again before inviting someone.",
+  "plat.invite.ownerRequired":
+    "Only a platform administrator can add professionals before the first owner joins.",
+  "plat.invite.forbidden": "You don't have permission to send this invitation.",
   "plat.invite.nameLabel": "Name",
   "plat.invite.cardEmployee": "Employee",
   "plat.invite.cardEmployeeHint": "Has their own schedule",

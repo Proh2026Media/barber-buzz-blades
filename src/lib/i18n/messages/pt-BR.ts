@@ -2099,9 +2099,10 @@ export const ptBR = {
     "Oi! Você foi convidado para a equipe da {shop} como {role}. Toque no link para entrar e criar sua senha: {link}",
   "eq.invite.shareLogin":
     "Oi! Você agora faz parte da equipe da {shop} como {role}. Entre com seu e-mail e a senha de sempre: {link}",
-  "eq.invite.emailQueued": "Também enviamos o link por e-mail para {email}.",
+  "eq.invite.emailQueued": "O convite para {email} está na fila de envio.",
   "eq.invite.emailTest": "Endereço de teste: nenhum e-mail foi enviado.",
-  "eq.invite.emailFailed": "Não deu para enviar o e-mail. Mande o link pelo WhatsApp.",
+  "eq.invite.emailFailed":
+    "A pessoa foi adicionada, mas o convite não entrou na fila de e-mail. Confira o acesso na equipe.",
   "eq.invite.entryLink": "Link de entrada",
   "eq.invite.loginLink": "Endereço do estabelecimento",
   "eq.invite.shareTitle": "Convite da {shop}",
@@ -3020,6 +3021,16 @@ export const ptBR = {
   "plat.newShop.slugEmpty": "Aparece quando você digitar o nome",
   "plat.newShop.linkHint": "O link acompanha o nome; o endereço antigo continua abrindo.",
   "plat.invite.heading": "Adicionar pessoa à equipe",
+  "plat.invite.profile": "Ficha do profissional",
+  "plat.invite.chooseProfile": "Selecione a ficha ou crie uma nova",
+  "plat.invite.newProfile": "Criar nova ficha",
+  "plat.invite.profileHint":
+    "O convite dará acesso à agenda e aos serviços desta ficha. Confira se é a mesma pessoa.",
+  "plat.invite.profileLoad":
+    "Não foi possível conferir as fichas. Tente novamente antes de convidar.",
+  "plat.invite.ownerRequired":
+    "Somente um administrador da plataforma pode adicionar profissionais antes do primeiro dono.",
+  "plat.invite.forbidden": "Você não tem permissão para enviar este convite.",
   "plat.invite.nameLabel": "Nome",
   "plat.invite.cardEmployee": "Contratado",
   "plat.invite.cardEmployeeHint": "Tem agenda própria",

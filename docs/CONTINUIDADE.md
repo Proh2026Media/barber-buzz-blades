@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Convites de equipe.** A plataforma pode vincular uma conta à ficha escolhida sem criar outra agenda. Antes do primeiro dono, só o administrador global pode adicionar parceiros e contratados.
+
 **22/12/2026 · Capas da agenda.** A foto da loja ou do profissional se funde com o topo da página. [Ver alterações e testes](#entrega--transição-das-capas-2212-codex).
 
 **20/12/2026 · Permissões por pessoa e avisos administrativos — migração pendente na VPS.** O painel separa a escolha de quem recebe avisos das permissões de cada área. O banco restringe agenda, clientes e valores pelo vínculo. A função de convite confere o acesso antes de consultar ou criar a conta. Em ensaios isolados, passaram 13 grupos de banco e 12 cenários de convite. A interface foi conferida em 320, 390, 768 e 1280 px. Veja [instalação, verificações e pendências](implantacao-permissoes-individuais-2026-12-20.md).
@@ -491,6 +493,12 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - Esportes sempre visível;
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
+
+## Entrega — Convites de equipe (22/12, Codex)
+
+- Aplicar `20261222173000_equipe_sem_dono.sql` após backup. Validar com `supabase/tests/equipe_sem_dono.sql` em uma transação com reversão. A exceção exige administrador da plataforma, papel operacional e participação nula. A saída do último dono e percentuais incompletos continuam bloqueados.
+- Atualizar `invite-shop-admin` e o painel. Em Acessos, escolher a ficha disponível ou criar outra explicitamente. A função interrompe o pedido se não conseguir usar a ficha selecionada. Convite em fila e falha de envio têm avisos distintos.
+- Testado com as migrações locais, ensaio revertido na VPS e formulário simulado em 390 e 1320 px. Para reverter, restaurar a função SQL e o código anterior a partir do backup. Preservar as fichas.
 
 ## Entrega — transição das capas (22/12, Codex)
 

@@ -2111,9 +2111,10 @@ export const es: Record<MessageKey, string> = {
     "¡Hola! Te invitaron al equipo de {shop} como {role}. Toca el enlace para entrar y crear tu contraseña: {link}",
   "eq.invite.shareLogin":
     "¡Hola! Ya formas parte del equipo de {shop} como {role}. Entra con tu correo y tu contraseña de siempre: {link}",
-  "eq.invite.emailQueued": "También enviamos el enlace por correo a {email}.",
+  "eq.invite.emailQueued": "La invitación para {email} está en la cola de envío.",
   "eq.invite.emailTest": "Dirección de prueba: no se envió ningún correo.",
-  "eq.invite.emailFailed": "No se pudo enviar el correo. Envía el enlace por WhatsApp.",
+  "eq.invite.emailFailed":
+    "Se añadió a la persona, pero el correo de invitación no se puso en la cola. Revisa su acceso al equipo.",
   "eq.invite.entryLink": "Enlace de entrada",
   "eq.invite.loginLink": "Dirección del establecimiento",
   "eq.invite.shareTitle": "Invitación de {shop}",
@@ -3038,6 +3039,16 @@ export const es: Record<MessageKey, string> = {
   "plat.newShop.slugEmpty": "Aparece cuando escribas el nombre",
   "plat.newShop.linkHint": "El enlace sigue al nombre; la dirección anterior sigue abriendo.",
   "plat.invite.heading": "Añadir persona al equipo",
+  "plat.invite.profile": "Ficha del profesional",
+  "plat.invite.chooseProfile": "Elige la ficha o crea una nueva",
+  "plat.invite.newProfile": "Crear una ficha nueva",
+  "plat.invite.profileHint":
+    "La invitación dará acceso a la agenda y a los servicios de esta ficha. Comprueba que sea la misma persona.",
+  "plat.invite.profileLoad":
+    "No se pudieron comprobar las fichas. Inténtalo de nuevo antes de invitar.",
+  "plat.invite.ownerRequired":
+    "Solo un administrador de la plataforma puede añadir profesionales antes del primer propietario.",
+  "plat.invite.forbidden": "No tienes permiso para enviar la invitación.",
   "plat.invite.nameLabel": "Nombre",
   "plat.invite.cardEmployee": "Contratado",
   "plat.invite.cardEmployeeHint": "Tiene agenda propia",

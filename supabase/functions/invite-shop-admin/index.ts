@@ -288,18 +288,11 @@ Deno.serve(async (req) => {
       p_ownership_percent: ownershipPercent,
       p_display_name: fullName,
     };
-    let { data: memberResult, error: memberError } = await userClient.rpc(rpcName, {
+    const { data: memberResult, error: memberError } = await userClient.rpc(rpcName, {
       ...memberArgs,
       ...(staffId ? { p_staff_id: staffId } : {}),
     });
-    // Banco ainda sem p_staff_id (migration 20261013210000): segue criando o cartão como antes.
-    if (
-      memberError &&
-      staffId &&
-      /p_staff_id|could not find the function/i.test(memberError.message)
-    ) {
-      ({ data: memberResult, error: memberError } = await userClient.rpc(rpcName, memberArgs));
-    }
+    // Nunca repetir sem a ficha escolhida. Isso criaria uma segunda agenda.
     if (memberError) {
       if (created) await admin.auth.admin.deleteUser(userId);
       return json({ error: memberError.message, hint: memberError.hint ?? undefined }, 400);
