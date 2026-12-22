@@ -64,7 +64,9 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
   const dominio = endereco("/").hostname;
   const marca = marcaDaPagina(dominio, manifesto.name, manifesto.aurset_marca);
   assert.equal(marca.logo, loja.logo_url);
-  const { enderecoPublicoDaLogo } = await servidor.ssrLoadModule("/src/lib/shop/logo-publica.ts");
+  const { enderecoPublicoDaLogo, enderecoDaFotoDeServico } = await servidor.ssrLoadModule(
+    "/src/lib/shop/logo-publica.ts",
+  );
   const antigo = "https://supabasebeauty.contheiner.digital";
   const arquivo = "/storage/v1/object/public/barbershop-logos/loja-de-teste/logo";
   const versao = "?v=15";
@@ -78,6 +80,17 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
     "data:image/png;base64,AA==",
   ])
     assert.equal(enderecoPublicoDaLogo(preservar, api), preservar);
+  const foto = "/storage/v1/object/public/barbershop-services/loja-de-teste/corte.webp?v=26";
+  assert.equal(enderecoDaFotoDeServico(antigo + foto, api), api + foto);
+  assert.equal(enderecoPublicoDaLogo(antigo + foto, api), antigo + foto);
+  for (const preservar of [
+    antigo + arquivo,
+    antigo + foto.replace("/public/", "/sign/"),
+    antigo + foto.replace("/loja-de-teste/", "/../privado/"),
+    "https://outra.example" + foto,
+    "/images/servicos-modelo/corte.webp",
+  ])
+    assert.equal(enderecoDaFotoDeServico(preservar, api), preservar);
   const logoAnterior = loja.logo_url;
   loja.logo_url = antigo + arquivo + versao;
   const legado = await (await shopIdentity(endereco("/identidade/manifesto"))).json();
@@ -135,6 +148,12 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
     await conferir(icone.src, Number(icone.sizes.split("x")[0]), icone.purpose === "maskable", 0.5);
   }
   await conferir("/apple-touch-icon.png", 180, false, 0.5);
+  const atalho = enderecoDoIcone(dominio, loja.logo_url + "?v=15", 180);
+  const link = new URL(atalho, "https://aurset.app");
+  assert.equal(link.pathname, "/identidade/icone");
+  assert.equal(link.searchParams.get("dominio"), dominio);
+  assert.equal(link.searchParams.get("v"), "15");
+  await conferir(link.href, 180, false, 0.5);
   await conferir("/identidade/icone?tamanho=32", 32, false, 0.5);
   // WEBP quadrado branco em fundo preto: os quatro vértices precisam estar dentro da máscara.
   tipo = "image/webp";

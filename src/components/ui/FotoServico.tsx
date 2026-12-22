@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ServiceIcon } from "@/components/ui/service-icon";
+import { enderecoDaFotoDeServico } from "@/lib/shop/logo-publica";
 import { isServiceImageSource } from "@/lib/shop/service-image";
 import { modeloDaFoto, modeloDoServico, ilustracaoDoServico } from "@/lib/shop/modelos-servico";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ export function FotoServico({
     >
       {foto && foto !== falha ? (
         <img
-          src={foto}
+          src={enderecoDaFotoDeServico(foto)}
           alt=""
           loading="lazy"
           decoding="async"

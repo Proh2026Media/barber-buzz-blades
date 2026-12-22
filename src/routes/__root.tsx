@@ -137,9 +137,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: ({ loaderData, match }) => {
     // Descrição no idioma de `?lang=` já no HTML do servidor (o mesmo critério do beforeLoad).
     const lang = (match.search as { lang?: unknown }).lang;
-    const consultaDominio = loaderData?.dominio
-      ? "?dominio=" + encodeURIComponent(loaderData.dominio)
-      : "";
     const icone = enderecoDoIcone(loaderData?.dominio, loaderData?.marca?.logo);
     const description = translate(localeFromTag(lang) ?? DEFAULT_LOCALE, APP_DESCRIPTION_KEY);
     return {
@@ -183,7 +180,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: "apple-touch-icon",
           sizes: "180x180",
           type: "image/png",
-          href: "/apple-touch-icon.png" + consultaDominio,
+          // A hospedagem intercepta /apple-touch-icon.png e entrega o ícone da plataforma.
+          href: enderecoDoIcone(loaderData?.dominio, loaderData?.marca?.logo, 180),
         },
         ...(loaderData?.fonte
           ? [

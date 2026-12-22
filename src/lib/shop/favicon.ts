@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-export function enderecoDoIcone(dominio?: string, logo?: string | null) {
-  if (logo === "/favicon.svg") return logo;
-  const busca = new URLSearchParams({ tamanho: "32" });
+export function enderecoDoIcone(dominio?: string, logo?: string | null, tamanho: 32 | 180 = 32) {
+  if (tamanho === 32 && logo === "/favicon.svg") return logo;
+  const busca = new URLSearchParams({ tamanho: String(tamanho) });
   if (dominio) busca.set("dominio", dominio);
   const versao = logo?.match(/[?&]v=(\d+)/)?.[1];
   if (versao) busca.set("v", versao);

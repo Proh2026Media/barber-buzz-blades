@@ -17,7 +17,7 @@ export async function shopIdentity(url: URL): Promise<Response> {
   const marca = url.pathname === "/identidade/marca";
   const icon = marca || apple || url.pathname === "/identidade/icone";
   const pedido = Number(url.searchParams.get("tamanho"));
-  const tamanho = apple ? 180 : [32, 192, 512].includes(pedido) ? pedido : 192;
+  const tamanho = apple ? 180 : [32, 180, 192, 512].includes(pedido) ? pedido : 192;
   const mascaravel = !apple && url.searchParams.get("mascara") === "1";
   const platform = dominioDaPlataforma;
   const domain = (url.searchParams.get("dominio") || url.hostname).toLowerCase();

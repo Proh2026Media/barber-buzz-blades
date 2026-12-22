@@ -154,6 +154,7 @@ import {
 
 import { ServiceGlyph, type ServiceGlyphId } from "./service-glyphs";
 import { t, type MessageKey } from "@/lib/i18n";
+import { enderecoDaFotoDeServico } from "@/lib/shop/logo-publica";
 import { isServiceImageSource } from "@/lib/shop/service-image";
 import { cn } from "@/lib/utils";
 
@@ -527,7 +528,7 @@ export function ServiceIcon({
     // Preenche o quadro e corta só o excesso, qualquer que seja a proporção da foto.
     return (
       <img
-        src={icon}
+        src={enderecoDaFotoDeServico(icon)}
         alt=""
         loading="lazy"
         decoding="async"
