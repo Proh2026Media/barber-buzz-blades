@@ -1,6 +1,6 @@
 # Pendências — lista única e priorizada
 
-**22/12/2026 · E-mails da Aurset.** Código e ensaios concluídos. Conferir entrega no aparelho separadamente do aceite pelo servidor. Não repetir amostras sem autorização.
+**22/12/2026 · E-mails da Aurset.** Fila rápida e remetente de acesso ativos. A primeira amostra obteve um único aceite do SMTP. A revisão do topo dos e-mails é visual e dispensa nova amostra.
 
 **22/12/2026 · Convites de equipe.** Ensaios concluídos com dados fictícios. O responsável pelo estabelecimento decide quando enviar o convite real.
 

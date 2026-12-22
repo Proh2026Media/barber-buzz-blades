@@ -504,6 +504,7 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
 
 ## Entrega — E-mails da Aurset (22/12, Codex)
 
+- Após a primeira amostra, removida a faixa de cor acima da logo em todas as mensagens das lojas. A marca é apresentada pela foto, pelo nome e pela cor do botão. A revisão usa prévias locais, sem novo disparo.
 - O despachante verifica a loja e o destinatário de reservas, usa o link da respectiva loja, envia HTML e texto simples e interrompe o lote sem gastar tentativas das outras mensagens. Somente chamadas do serviço podem processar a fila.
 - A migração de recuperação bloqueia avisos vencidos mesmo após interrupção antes do transporte. O temporizador adicional verifica a fila a cada dez segundos. A rotina por minuto permanece como contingência.
 - Ensaios com falha antes e após SMTP, resposta de baixa perdida, recuperação, concorrência, vencimento e sinal de abertura. Nove modelos e variações conferidos em três larguras. Ver [roteiro de instalação](guia/emails-aurset.md).

@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       if (error || !loja) throw new Error("Loja indisponível.");
       const { data: marca, error: falha } = await admin
         .from("barbershop_settings")
-        .select("display_name,primary_color,accent_color,corner_style")
+        .select("display_name,primary_color,corner_style")
         .eq("barbershop_id", id)
         .maybeSingle();
       if (falha) throw new Error("Marca indisponível.");

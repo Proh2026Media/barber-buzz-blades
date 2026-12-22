@@ -108,6 +108,21 @@ test("Convite sai sem rastreamento com um único botão do domínio autorizado",
     /<a href=/,
   );
 });
+test("A logo e o nome abrem cada mensagem sem faixa colorida no topo", () => {
+  for (const template_key of [
+    "booking.confirmed",
+    "test.booking.confirmed",
+    "team.invite",
+    "notice.shop_hello",
+  ]) {
+    const { html } = montarEmail({ ...item, template_key }, loja, de);
+    const topo = html.split("<h1")[0];
+    assert.doesNotMatch(topo, /border-top\s*:/i);
+    assert.match(topo, /identidade\/icone/);
+    assert.match(topo, /Sala &amp; Lago/);
+  }
+});
+
 test("A amostra fica identificada e não gera sinal de abertura", () => {
   const amostra = montarEmail(
     { ...item, template_key: "test.booking.confirmed" },

@@ -6,7 +6,6 @@ export type Loja = {
   display_name?: string | null;
   corner_style?: string | null;
   primary_color?: string | null;
-  accent_color?: string | null;
 };
 
 export type Aviso = {
@@ -139,7 +138,6 @@ export function montarEmail(
   const { link, detalhe } = conteudo(aviso.body, loja, tipo.startsWith("booking."));
   const fundo = cor(loja.primary_color, "#142522"),
     tinta = contraste(fundo);
-  const destaque = cor(loja.accent_color, fundo);
   const [raio, botao] =
     loja.corner_style === "square" ? [0, 0] : loja.corner_style === "round" ? [26, 32] : [14, 9];
   const logo = `https://aurset.app/identidade/icone?dominio=${loja.slug}.aurset.app&amp;tamanho=180`;
@@ -155,7 +153,7 @@ export function montarEmail(
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${teste ? avisoTeste : escapar(titulo + " · " + nome)}</div>
 <table width="100%" role="presentation" cellspacing="0" cellpadding="0" style="background:#f2f4f1"><tr><td align="center" style="padding:24px 12px">
 <table width="100%" role="presentation" cellspacing="0" cellpadding="0" style="max-width:520px;table-layout:fixed;text-align:left">
-<tr><td style="background:#ffffff;padding:22px 24px 24px;border-radius:${raio}px;border-top:5px solid ${destaque};overflow-wrap:anywhere;word-break:break-word">
+<tr><td style="background:#ffffff;padding:24px;border-radius:${raio}px;overflow-wrap:anywhere;word-break:break-word">
 <table width="100%" role="presentation" cellspacing="0" cellpadding="0"><tr>
 <td width="56" valign="middle"><img src="${logo}" alt="" width="44" height="44" style="display:block;border-radius:${Math.min(raio, 12)}px"></td>
 <td valign="middle" style="color:#192c28;font-size:18px;line-height:1.3;font-weight:bold;word-break:break-word">${escapar(nome)}</td>
