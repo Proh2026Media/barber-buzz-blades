@@ -1,5 +1,6 @@
+import { acompanharCapa } from "@/lib/topo-da-capa";
 import { PrazoNoAcesso } from "@/features/customer/booking/Contagem";
-import { useSiteCliente } from "@/features/site/visita";
+import { useModeloCliente } from "@/features/site/visita";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { Abertura } from "@/components/Abertura";
 import { AcessoRapido } from "@/features/auth/AcessoRapido";
@@ -7,7 +8,8 @@ import { emDominioDeLoja } from "@/lib/auth/agendamento-rapido";
 import { MarcaAurset } from "@/features/auth/acesso/MarcaAurset";
 import { Campo } from "@/features/auth/acesso/Campo";
 import { PainelAcesso } from "@/features/auth/acesso/PainelAcesso";
-import { SeloBarbearia } from "@/components/SeloBarbearia";
+import { MarcaDaEntrada, FotoDaEntrada } from "@/features/auth/acesso/IdentidadeDaEntrada";
+import { isValidBookingSlug } from "@/lib/shop/slugify";
 import { isPlatformApexHost } from "@/lib/shop/host";
 import { customerAuthReturn } from "@/lib/auth/customer-return";
 import { otpRequestBody } from "@/lib/auth/otp-request";
@@ -504,7 +506,7 @@ function AuthPage() {
   const [brand, setBrand] = useState<AuthBrand>(
     shopContext.demo ? DEMO_AUTH_BRAND : DEFAULT_AUTH_BRAND,
   );
-  const siteCliente = useSiteCliente(shopContext.demo ? null : brand.shopId);
+
   const [brandLoading, setBrandLoading] = useState(
     Boolean(shopContext.shopRef) || typeof window !== "undefined",
   );
@@ -658,6 +660,14 @@ function AuthPage() {
 
   // Só caminhos internos conhecidos e parâmetros conhecidos seguem adiante (lib/auth/destination).
   const preferredNext = sanitizeNext(next) ?? "";
+  const profissional = preferredNext.startsWith("/app?")
+    ? new URLSearchParams(preferredNext.slice(5)).get("barber")
+    : null;
+  const site = useModeloCliente(
+    shopContext.demo ? null : brand.shopId,
+    profissional && isValidBookingSlug(profissional) ? profissional : undefined,
+  );
+  const siteCliente = Boolean(site.modelo);
 
   // No apex (pop-up): grava destino da loja antes do Google.
   useEffect(() => {
@@ -1815,9 +1825,15 @@ function AuthPage() {
         ? { href: "/", label: t("acesso.voltar.loja") }
         : { href: "/", label: t("entry.back.home") };
 
+  const acessoRapido =
+    mode === "signin" &&
+    !usarSenha &&
+    !shopContext.demo &&
+    emDominioDeLoja() &&
+    Boolean(hostShopSlug && brand.shopId);
   const subtitle =
     mode === "signin"
-      ? t("acesso.sub.entrar")
+      ? t(acessoRapido ? "acesso.sub.rapido" : "acesso.sub.entrar")
       : mode === "signup"
         ? t("acesso.sub.cadastro")
         : mode === "forgot"
@@ -1902,7 +1918,7 @@ function AuthPage() {
     const aguardando =
       (!isPlatformApexHost() && hostShopSlug === undefined) ||
       (!!effectiveShopRef && (brandLoading || marcaConsultada !== effectiveShopRef));
-    if (aguardando) return <Abertura />;
+    if (aguardando || site.carregando) return <Abertura />;
     if (!brand.shopId)
       return (
         <Abertura erro={t("shopLanding.errorTitle")} tentar={() => window.location.reload()} />
@@ -1941,6 +1957,7 @@ function AuthPage() {
           : undefined
       }
       data-site-cliente={siteCliente || undefined}
+      data-modelo-entrada={modoLoja ? (site.modelo ?? "continua") : undefined}
       data-brand-shop={brand.shopId ?? undefined}
     >
       <FontesDaPagina
@@ -1951,50 +1968,19 @@ function AuthPage() {
         estilo={brand.headerFontStyle}
       />
       <div className="acesso-grade">
-        <PainelAcesso
-          loja={
-            modoLoja
-              ? {
-                  shopId: brand.shopId,
-                  primary_color: brand.primaryColor,
-                  accent_color: brand.accentColor,
-                  nome: brand.displayName,
-                  logoUrl: brand.logoUrl,
-                  fotoUrl: brand.loginImageUrl,
-                  capa: brand.loginLayout === "cover",
-                }
-              : null
-          }
-        />
+        {modoLoja ? <FotoDaEntrada foto={brand.loginImageUrl} /> : <PainelAcesso />}
         <div className="acesso-lado-form">
           <div className="acesso-cartao">
             <div className="acesso-topo">
               {modoLoja ? (
-                <div className="acesso-marca">
-                  {(brand.logoUrl || brand.shopId) && (
-                    <span
-                      className="acesso-marca-logo quadro-logo-loja"
-                      style={{ backgroundColor: brand.logoBackgroundColor ?? undefined }}
-                    >
-                      {brand.logoUrl ? (
-                        <img src={brand.logoUrl} alt="" />
-                      ) : (
-                        <SeloBarbearia
-                          lojaId={brand.shopId}
-                          tema={{
-                            primary_color: brand.primaryColor,
-                            accent_color: brand.accentColor,
-                          }}
-                          nome={brand.displayName}
-                          tamanho={44}
-                        />
-                      )}
-                    </span>
-                  )}
-                  <p className="acesso-marca-nome" aria-live="polite" aria-busy={brandLoading}>
-                    {brandLoading && !brand.shopId && !shopContext.demo ? "" : brand.displayName}
-                  </p>
-                </div>
+                <MarcaDaEntrada
+                  lojaId={brand.shopId}
+                  nome={brand.displayName}
+                  logo={brand.logoUrl}
+                  fundo={brand.logoBackgroundColor}
+                  primaria={brand.primaryColor}
+                  destaque={brand.accentColor}
+                />
               ) : (
                 <div className="acesso-marca">{marcaAurset}</div>
               )}
@@ -2221,12 +2207,7 @@ function AuthPage() {
                       </Notice>
                     )}
 
-                  {mode === "signin" &&
-                  !usarSenha &&
-                  !shopContext.demo &&
-                  emDominioDeLoja() &&
-                  hostShopSlug &&
-                  brand.shopId ? (
+                  {acessoRapido ? (
                     <AcessoRapido
                       aoEntrar={goAfterAuthLocal}
                       email={email}
@@ -2687,7 +2668,12 @@ function AuthPage() {
       </div>
       {/* Idioma, paleta e tema ficam no canto de cima (posição absoluta), mas depois do
           formulário na ordem do teclado: o Tab chega primeiro ao que a pessoa veio fazer. */}
-      <div className="acesso-barra" role="group" aria-label={t("acesso.opcoes")}>
+      <div
+        ref={acompanharCapa}
+        className="acesso-barra"
+        role="group"
+        aria-label={t("acesso.opcoes")}
+      >
         <LanguageSwitcher />
         {!modoLoja && <PaletaToggle />}
         <ThemeToggle />

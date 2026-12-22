@@ -3,6 +3,7 @@ import { AursetLogo } from "@/components/visual/AursetLogo";
 import { WhatsAppHealthIndicator } from "./WhatsAppHealthIndicator";
 import { WhatsAppCentral } from "./WhatsAppCentral";
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
+import { voltarAoTopo } from "@/lib/rolagem";
 import { WorkspaceFrame, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import { DataRights } from "@/features/insights/DataRights";
 import { SurveyCatalog } from "@/features/insights/SurveyCatalog";
@@ -167,7 +168,7 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
     (tab: PlatformTab) => {
       setPlatformTabState(tab);
       if (!demoMode) writeTabToUrl(tab);
-      mainRef.current?.scrollTo({ top: 0 });
+      voltarAoTopo(mainRef.current);
     },
     [demoMode],
   );

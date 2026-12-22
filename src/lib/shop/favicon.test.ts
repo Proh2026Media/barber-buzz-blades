@@ -54,6 +54,18 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
     await shopIdentity(endereco("/identidade/manifesto?profissional=ana-silva"))
   ).json();
   assert.equal(perfil.start_url, "/ana-silva");
+  for (const [app, caminho] of [
+    [manifesto, "/"],
+    [perfil, "/ana-silva"],
+  ] as const) {
+    const [relacao] = app.related_applications;
+    assert.equal(relacao.platform, "webapp");
+    assert.equal(relacao.id, endereco(caminho).href);
+    const declaracao = endereco(relacao.url);
+    assert.equal(declaracao.pathname, "/identidade/manifesto");
+    assert.equal(declaracao.searchParams.get("dominio"), endereco("/").hostname);
+    assert.equal(declaracao.searchParams.get("profissional"), caminho.slice(1) || null);
+  }
   assert.equal(perfil.id, "/ana-silva");
   assert.equal(perfil.scope, "/");
   const invalido = await (

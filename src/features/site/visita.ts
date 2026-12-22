@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { modeloDaEntrada } from "./modelo";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthSession } from "@/lib/auth/use-auth-session";
 import { useDemo } from "@/features/demo/context";
@@ -195,23 +196,58 @@ export function useMedicao({
   }
   return { visivel, estado, permitir, recusar, opcoes };
 }
-export function useSiteCliente(loja: string | null, slug?: string) {
+export function useModeloCliente(loja: string | null, slug?: string) {
   const demo = useDemo();
-  return (
-    useQuery({
-      queryKey: ["site-cliente", loja, slug],
-      enabled: !!loja && !demo,
-      staleTime: 30000,
-      retry: false,
-      queryFn: async ({ signal }) => {
-        if (!loja || demo) return false;
+  const ativo = Boolean(loja && !demo);
+  const consulta = useQuery({
+    queryKey: ["site-cliente", loja, slug],
+    enabled: ativo,
+    staleTime: 30000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      if (!loja || demo) return null;
+      // Não deixar uma consulta decorativa interromper a entrada quando a conexão está lenta.
+      const limite = new AbortController();
+      const cancelar = () => limite.abort();
+      signal.addEventListener("abort", cancelar);
+      const prazo = setTimeout(cancelar, 2500);
+      try {
         const { data, error } = await supabase
           .rpc("site_publico", { p_host: location.hostname, p_slug: slug, p_agenda: true })
-          .abortSignal(signal);
-        return !error && (data as { loja?: string } | null)?.loja === loja;
-      },
-    }).data === true &&
-    !!loja &&
-    !demo
-  );
+          .abortSignal(limite.signal);
+        return error ? null : modeloDaEntrada(data, loja);
+      } finally {
+        clearTimeout(prazo);
+        signal.removeEventListener("abort", cancelar);
+      }
+    },
+  });
+  return {
+    modelo: ativo ? (consulta.data ?? null) : null,
+    carregando: ativo && consulta.isLoading,
+  };
+}
+
+export function useSiteCliente(loja: string | null, slug?: string) {
+  return Boolean(useModeloCliente(loja, slug).modelo);
+}
+
+// O painel pode estar no domínio da plataforma. Só a consulta autorizada da loja editada
+// fornece o modelo correto aqui. O cache guarda unicamente o nome do modelo.
+export function useModeloDaPrevia(loja?: string) {
+  const demo = useDemo();
+  const { data } = useQuery({
+    queryKey: ["modelo-entrada", loja],
+    enabled: Boolean(loja && !demo),
+    retry: false,
+    staleTime: 30000,
+    queryFn: async ({ signal }) => {
+      if (!loja || demo) return null;
+      const { data, error } = await supabase
+        .rpc("site_editor", { p_loja: loja })
+        .abortSignal(signal);
+      return error ? null : modeloDaEntrada(data, loja);
+    },
+  });
+  return loja && !demo ? (data ?? undefined) : undefined;
 }

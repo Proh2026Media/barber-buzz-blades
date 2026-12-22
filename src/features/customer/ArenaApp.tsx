@@ -1,3 +1,5 @@
+import { useAtualizacao } from "@/features/refresh/registro";
+import { useGravarReserva } from "./booking/gravar-reserva";
 import {
   garantirPrazo,
   assumirAntesDaGrade,
@@ -29,6 +31,7 @@ import { Abertura } from "@/components/Abertura";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
 import { WhatsAppHealthIndicator } from "@/features/platform/WhatsAppHealthIndicator";
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
+import { voltarAoTopo } from "@/lib/rolagem";
 import { WorkspaceFrame, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import { SurveyCard } from "@/features/insights/SurveyCard";
 import { friendlyAuthError } from "@/lib/auth/friendly-error";
@@ -297,6 +300,7 @@ function ArenaApp({
 } = {}) {
   useScrollIndicators();
   const demo = useDemo();
+  const gravarReserva = useGravarReserva();
   // O estado da demonstração ganha objeto novo a cada tique do relógio; o catálogo
   // só pode recarregar quando a loja muda, senão desfaz a escolha do cliente.
   const demoRef = useRef(demo);
@@ -329,11 +333,11 @@ function ArenaApp({
       setGroupFocus(false);
     }
   }, [tab]);
-  // Cada aba abre do topo: quem rola é o <main>, que guardava a rolagem da aba anterior.
+  // Cada aba abre no topo da área que rola neste aparelho.
   // Atalhos que rolam até uma reserva rodam depois (setTimeout) e continuam valendo.
   const mainRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
+    voltarAoTopo(mainRef.current);
   }, [tab]);
   const [points, setPoints] = useState(0);
   const [lifetimePoints, setLifetimePoints] = useState(0);
@@ -790,6 +794,12 @@ function ArenaApp({
     slotsFor === selectionKey
       ? slots.filter((slot) => slot.getTime() > (demo?.now.getTime() ?? Date.now()))
       : [];
+  useAtualizacao({
+    contexto: JSON.stringify([tab, selectionKey, selectedSlotAt, rescheduleId]),
+    ocupado: bookingBusy,
+    agenda: true,
+    edicao: Boolean(tab === "agenda" && selectedSlotAt && !bookingDone),
+  });
   const selectedSlot = availableSlots.find((slot) => slot.toISOString() === selectedSlotAt) ?? null;
 
   useAvailabilitySignal(demo ? null : shopId, () => {
@@ -1678,43 +1688,24 @@ function ArenaApp({
         );
         if (error) throw error;
       } else if (sugerirEquipe && turno) {
-        const { error } = await comVisita(
-          supabase.rpc("reservar_sugestao_agenda", {
-            p_loja: shopId,
-            p_servico: booking.service_id,
-            p_profissional: staffId,
-            p_inicio: booking.starts_at,
-            p_turno: turno.turno,
-            p_direto: Boolean(escolhaPublica),
-            ...(!escolhaPublica && repeatEnabled
-              ? {
-                  p_serie: repeatKind,
-                  p_intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
-                }
-              : {}),
-          }),
-          shopId,
-          prazoValido?.id,
-        );
-        if (error) throw error;
+        await gravarReserva(booking, prazoValido?.id, {
+          tipo: "rodizio",
+          turno: turno.turno,
+          direto: Boolean(escolhaPublica),
+          serie: !escolhaPublica && repeatEnabled ? repeatKind : undefined,
+          intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
+        });
         repeatApplied = !escolhaPublica && repeatEnabled;
         setAceite(null);
         setStaffIdx(-1);
         setStaffChosen(false);
         void rodizio.refetch();
       } else if (directLinkActive && directBarberSlug && directShopSlug) {
-        const { error } = await comVisita(
-          supabase.rpc("create_direct_appointment", {
-            p_shop_slug: directShopSlug,
-            p_staff_slug: directBarberSlug,
-            p_service_id: booking.service_id,
-            p_starts_at: booking.starts_at,
-            p_ends_at: booking.ends_at,
-          }),
-          shopId,
-          prazoValido?.id,
-        );
-        if (error) throw error;
+        await gravarReserva(booking, prazoValido?.id, {
+          tipo: "direto",
+          loja: directShopSlug,
+          profissional: directBarberSlug,
+        });
       } else if (repeatEnabled) {
         repeatApplied = true;
         const { error } = await comVisita(
@@ -1731,12 +1722,7 @@ function ArenaApp({
         );
         if (error) throw error;
       } else {
-        const { error } = await comVisita(
-          supabase.from("appointments").insert(booking),
-          shopId,
-          prazoValido?.id,
-        );
-        if (error) throw error;
+        await gravarReserva(booking, prazoValido?.id, { tipo: "equipe" });
       }
       recordUsage("booking_succeeded");
       finishBooking(repeatApplied);

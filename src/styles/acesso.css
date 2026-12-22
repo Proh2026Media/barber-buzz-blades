@@ -271,16 +271,16 @@ html.dark[data-paleta="neutra"] body:has(.acesso-aurset) {
   --primary-foreground: var(--ac-acao-texto);
   --gold: var(--ac-texto-2);
 }
-body:has(.acesso) {
+body:has(main.acesso) {
   background: #9cd8d4;
 }
-.dark body:has(.acesso) {
+.dark body:has(main.acesso) {
   background: #14221f;
 }
-body:has(.acesso-loja) {
+body:has(main.acesso-loja) {
   background: #e6e6e6;
 }
-.dark body:has(.acesso-loja) {
+.dark body:has(main.acesso-loja) {
   background: #000000;
 }
 
@@ -316,6 +316,9 @@ body:has(.acesso-loja) {
   border-radius: 999px;
 }
 .acesso.acesso-loja .acesso-barra .app-icon-button {
+  color: #fff;
+  background: #1b1a18bf;
+  border-color: #fff3;
   border-radius: var(--ac-raio-botao);
 }
 
@@ -727,7 +730,8 @@ html.dark[data-paleta="neutra"] .acesso-aurset .acesso-google {
   line-height: 1.5;
   color: var(--ac-texto-2);
 }
-.acesso-aceite a {
+.acesso-aceite a,
+.login-screen-preview .acesso-aceite u {
   color: var(--ac-texto);
   font-weight: 600;
   text-decoration: underline;
@@ -828,10 +832,6 @@ html.dark[data-paleta="neutra"] .acesso-aurset .acesso-google {
   background: var(--ac-chao);
   color: var(--ac-sobre-chao);
 }
-.acesso.acesso-loja .acesso-painel {
-  background: var(--brand-primary, #262626);
-  color: var(--brand-primary-foreground, #ffffff);
-}
 .acesso-forma {
   position: absolute;
   display: block;
@@ -908,15 +908,6 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
   background: var(--ac-chao-3);
   border-radius: 999px 999px 0 0;
 }
-.acesso.acesso-loja .acesso-forma-pilula {
-  background: color-mix(in oklab, var(--brand-primary-foreground, #fff) 22%, transparent);
-}
-.acesso.acesso-loja .acesso-forma-meia {
-  background: color-mix(in oklab, var(--brand-primary-foreground, #fff) 12%, transparent);
-}
-.acesso.acesso-loja .acesso-forma-anel {
-  border-color: color-mix(in oklab, var(--brand-primary-foreground, #fff) 85%, transparent);
-}
 .acesso-cena {
   position: absolute;
   right: 8rem;
@@ -932,48 +923,14 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
   border-radius: 999px 999px 14px 14px;
   background: var(--ac-chao-3);
 }
-.acesso.acesso-loja .acesso-arco {
-  background: var(--ac-forma);
-  border-color: var(--brand-primary-foreground, #fff);
-}
 .acesso-arco > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.acesso-arco > .acesso-arco-logo {
-  width: 62%;
-  height: 62%;
-  object-fit: contain;
-}
 .acesso-agenda,
 .acesso-frase {
   display: none;
-}
-
-/* Sem foto nem painel: só o cartão no centro (leiaute "cartão" escolhido pela loja). */
-.acesso-card .acesso-painel {
-  height: 7rem;
-}
-.acesso-card .acesso-cena {
-  display: none;
-}
-/* Foto por trás de tudo (leiaute "capa" escolhido pela loja). */
-.acesso-capa-foto {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.acesso-capa-veu {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--brand-primary, #262626) 35%, transparent),
-    color-mix(in oklab, var(--brand-primary, #262626) 78%, transparent)
-  );
 }
 
 /* Tablet em pé e celulares largos: faixa maior, com a frase. */
@@ -1029,19 +986,6 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
     letter-spacing: -0.02em;
   }
   .acesso-frase-texto {
-    display: none;
-  }
-  .acesso-frase-loja {
-    font-family: var(--brand-font, var(--font-sans));
-    font-weight: var(--brand-header-font-weight, 700);
-    font-style: var(--brand-header-font-style, normal);
-    font-size: 0.9375rem;
-    overflow-wrap: anywhere;
-  }
-  .acesso-card .acesso-painel {
-    height: 9rem;
-  }
-  .acesso-card .acesso-frase {
     display: none;
   }
 }
@@ -1171,45 +1115,9 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
     line-height: 1.45;
     max-width: 24rem;
   }
-  .acesso-frase-loja {
-    font-size: 1.0625rem;
-  }
   .acesso-barra {
     top: 1.25rem;
     right: 1.25rem;
-  }
-
-  /* Loja, leiaute "cartão": sem painel, cartão no centro sobre o neutro. */
-  .acesso-card .acesso-grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .acesso-card .acesso-painel {
-    display: none;
-  }
-  /* Loja, leiaute "capa": a foto ou a cor da loja ocupa a tela; o cartão flutua. */
-  .acesso-cover .acesso-grade {
-    grid-template-columns: minmax(0, 1fr);
-    position: relative;
-  }
-  .acesso-cover .acesso-painel {
-    position: absolute;
-    inset: 0;
-    height: auto;
-    order: 0;
-  }
-  .acesso-cover .acesso-lado-form {
-    align-items: flex-start;
-    padding-left: max(1.5rem, 8vw);
-    min-height: 100dvh;
-  }
-  .acesso-cover .acesso-frase {
-    left: auto;
-    right: 6%;
-    max-width: 22rem;
-  }
-  .acesso-cover .acesso-cena {
-    right: 10%;
-    width: min(26%, 17rem);
   }
 }
 @media (min-width: 56.25rem) and (max-height: 52rem) {
@@ -1243,12 +1151,6 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
   .acesso-google {
     min-height: 3rem;
   }
-}
-
-/* Com foto de capa, as formas saem da frente da imagem. */
-.acesso-painel.tem-capa .acesso-forma,
-.acesso-painel.tem-capa .acesso-cena {
-  display: none;
 }
 
 /* Cadastro de conta em telas largas: nome e celular lado a lado poupam altura. */
@@ -1285,6 +1187,11 @@ html[data-paleta="neutra"] .acesso-aurset .acesso-forma-pilula {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* A rolagem já controla a opacidade. Não atrase o retorno dos alvos de toque. */
+  .acesso .acesso-barra,
+  .acesso .acesso-barra * {
+    transition-property: none !important;
+  }
   .acesso *,
   .acesso *::before,
   .acesso *::after {
@@ -1649,7 +1556,7 @@ html.dark[data-paleta="neutra"] .cad-previa-capa {
   margin-top: 0.875rem;
 }
 
-/* Identificação da loja antes da entrada. O cartão continua sem uma foto de fundo. */
+/* Abas de acesso da loja. */
 .acesso-loja[data-site-cliente] .acesso-aba {
   display: flex;
   gap: 0.375rem;
@@ -1662,62 +1569,260 @@ html.dark[data-paleta="neutra"] .cad-previa-capa {
   height: 1.25rem;
   width: 1.25rem;
 }
-.acesso-loja[data-site-cliente].acesso-card .acesso-topo {
-  flex-wrap: wrap-reverse;
+
+/* A loja combina o formato da entrada com o modelo publicado do site.
+   A prévia do editor e a rota de acesso usam as mesmas classes. */
+.acesso[data-modelo-entrada] {
+  --altura-foto: clamp(10rem, 27svh, 17rem);
+  --respiro-topo: calc(var(--app-safe-top) + 4.5rem);
+  --margem: clamp(0.875rem, 3.5vw, 2rem);
+  --tom-entrada: var(--brand-accent, var(--ac-acao));
+  --fundo-entrada: color-mix(in srgb, var(--ac-cartao) 95%, var(--tom-entrada));
+  background: var(--fundo-entrada);
+  padding: 0;
+  isolation: isolate;
+}
+.acesso[data-modelo-entrada] .acesso-grade {
+  min-height: var(--app-tela-inteira, 100dvh);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  position: relative;
+}
+.entrada-foto {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--brand-primary);
+  pointer-events: none;
+}
+.entrada-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+.entrada-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(165deg, #0b090618 10%, #0b09069e);
+}
+.acesso[data-modelo-entrada] .acesso-lado-form {
   justify-content: center;
+  margin: 0;
+  padding: var(--respiro-topo) max(var(--margem), var(--app-safe-right))
+    calc(var(--margem) + var(--app-safe-bottom)) max(var(--margem), var(--app-safe-left));
 }
-.acesso-loja[data-site-cliente].acesso-card .acesso-marca {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  flex-basis: 100%;
-  max-width: 100%;
+.acesso[data-modelo-entrada] .acesso-barra {
+  top: calc(var(--app-safe-top) + 0.75rem);
+  right: max(var(--app-safe-right), var(--margem));
 }
-.acesso-loja[data-site-cliente].acesso-card .acesso-marca-logo {
-  width: clamp(8rem, 18svh, 10.75rem);
-  height: clamp(8rem, 18svh, 10.75rem);
-  background: transparent;
-  align-self: center;
-  object-fit: contain;
+.acesso[data-modelo-entrada] .acesso-cartao {
+  padding: clamp(1rem, 4vw, 2rem);
+  gap: 1rem;
+  border: 0;
+  overflow-wrap: anywhere;
 }
-.acesso-loja[data-site-cliente].acesso-card .acesso-marca-logo img {
+.acesso[data-modelo-entrada] .acesso-topo {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+.acesso[data-modelo-entrada] .acesso-marca-logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-@media (max-width: 56.24rem) {
-  .acesso-loja[data-site-cliente].acesso-card .acesso-painel {
-    height: max(5rem, calc(3rem + env(safe-area-inset-top)));
+.acesso[data-modelo-entrada] .acesso-marca-nome {
+  font-size: clamp(1rem, 4.3vw, 1.25rem);
+  font-synthesis: none;
+  line-height: 1.1;
+}
+.acesso[data-modelo-entrada].acesso-split .entrada-foto {
+  height: calc(var(--altura-foto) + var(--app-safe-top));
+}
+.acesso[data-modelo-entrada].acesso-split .acesso-lado-form {
+  padding-top: calc(var(--altura-foto) + var(--app-safe-top) - 1.5rem);
+}
+.acesso[data-modelo-entrada].acesso-cover .acesso-lado-form {
+  justify-content: flex-end;
+  padding-top: max(var(--respiro-topo), 15svh);
+}
+.acesso[data-modelo-entrada].acesso-card .entrada-foto::after {
+  background: #100f0c70;
+  backdrop-filter: blur(6px);
+}
+
+/* Contínua mantém a passagem suave entre a fotografia e o papel da página. */
+.acesso[data-modelo-entrada="continua"].acesso-split .entrada-foto::after {
+  background: linear-gradient(transparent 62%, var(--fundo-entrada));
+}
+.acesso[data-modelo-entrada="continua"].acesso-split .acesso-cartao {
+  box-shadow: none;
+  background: transparent;
+  padding-inline: 0;
+}
+/* Scrooll valoriza o contraste e a leitura sobre a foto. */
+.acesso[data-modelo-entrada="scrooll"] {
+  --altura-foto: clamp(12rem, 33svh, 22rem);
+  --fundo-entrada: #121211;
+}
+.acesso[data-modelo-entrada="scrooll"] .acesso-cartao {
+  box-shadow:
+    inset 0 4px var(--tom-entrada),
+    0 20px 48px #0003;
+}
+.acesso[data-modelo-entrada="scrooll"] .acesso-titulo {
+  font-weight: 790;
+  letter-spacing: -0.04em;
+}
+.acesso[data-modelo-entrada="scrooll"] .entrada-foto::after {
+  background: linear-gradient(transparent 22%, #080807b8);
+}
+/* Galeria enquadra a foto e mantém a moldura na cor da loja. */
+.acesso[data-modelo-entrada="galeria"] .acesso-cartao {
+  box-shadow:
+    0 0 0 0.32rem color-mix(in srgb, var(--ac-cartao) 42%, transparent),
+    0 16px 42px #0002;
+}
+.acesso[data-modelo-entrada="galeria"] .acesso-marca-logo {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.acesso[data-modelo-entrada="galeria"] .acesso-topo {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--ac-borda);
+}
+/* Editorial reproduz a assinatura horizontal e a divisão tipográfica do site. */
+.acesso[data-modelo-entrada="editorial"] .acesso-marca-nome {
+  font-size: clamp(1.15rem, 5.5vw, 1.6rem);
+  letter-spacing: -0.025em;
+}
+.acesso[data-modelo-entrada="editorial"] .acesso-cabeca {
+  border-inline-start: 0.25rem solid var(--tom-entrada);
+  padding-inline-start: 0.875rem;
+}
+.acesso[data-modelo-entrada="editorial"] .acesso-titulo {
+  letter-spacing: -0.035em;
+  font-size: clamp(1.6rem, 6.4vw, 2.1rem);
+}
+@media (min-width: 56.25rem) {
+  .acesso[data-modelo-entrada].acesso-split .acesso-grade {
+    grid-template-columns: 1fr minmax(26rem, 48%);
   }
-  .acesso-loja[data-site-cliente].acesso-split .acesso-painel {
-    height: calc(clamp(13rem, 34svh, 17rem) + env(safe-area-inset-top));
-  }
-  .acesso-loja[data-site-cliente].acesso-split .acesso-cena {
-    right: 0;
-    width: 100%;
+  .acesso[data-modelo-entrada].acesso-split .entrada-foto {
+    position: sticky;
     top: 0;
-    bottom: 0;
+    height: var(--app-tela-inteira, 100dvh);
+    grid-column: 1;
   }
-  .acesso-loja[data-site-cliente].acesso-split .acesso-arco {
-    height: 100%;
-    width: 100%;
-    border: 0;
-    border-radius: 0;
-    aspect-ratio: auto;
-    grid-template-rows: minmax(0, 1fr);
+  .acesso[data-modelo-entrada].acesso-split .acesso-lado-form {
+    padding-top: var(--respiro-topo);
+    grid-column: 2;
   }
-  .acesso-loja[data-site-cliente].acesso-split .acesso-arco-logo {
-    width: min(60%, 13rem);
-    height: calc(100% - 4rem);
-    margin-block: env(safe-area-inset-top) 2rem;
+  .acesso[data-modelo-entrada].acesso-cover .acesso-lado-form {
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: var(--respiro-topo);
+    padding-inline-start: max(7vw, var(--app-safe-left));
+  }
+  .acesso[data-modelo-entrada="continua"].acesso-split .entrada-foto::after {
+    background: linear-gradient(90deg, transparent 65%, var(--fundo-entrada));
+  }
+  .acesso[data-modelo-entrada="galeria"].acesso-split .entrada-foto {
+    top: var(--margem);
+    margin: var(--margem) 0 var(--margem) var(--margem);
+    height: calc(var(--app-tela-inteira, 100dvh) - 2 * var(--margem));
+    border-radius: var(--ac-raio-cartao);
+  }
+  .acesso[data-modelo-entrada="editorial"].acesso-split .acesso-grade {
+    grid-template-columns: minmax(26rem, 48%) 1fr;
+  }
+  .acesso[data-modelo-entrada="editorial"].acesso-split .acesso-lado-form {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .acesso[data-modelo-entrada="editorial"].acesso-split .entrada-foto {
+    grid-column: 2;
+    grid-row: 1;
   }
 }
-@media (max-height: 32rem) {
-  .acesso-loja[data-site-cliente].acesso-card .acesso-marca-logo {
-    width: 4rem;
-    height: 4rem;
+@media (max-height: 30rem) {
+  .acesso[data-modelo-entrada] {
+    --altura-foto: calc(var(--respiro-topo) + 1.75rem);
   }
-  .acesso-loja[data-site-cliente].acesso-split .acesso-painel {
-    height: 8rem;
-  }
+}
+
+/* A moldura do editor não herda o recorte físico do aparelho que a exibe. */
+.login-screen-preview .acesso {
+  --app-safe-top: 0px;
+  --app-safe-bottom: 0px;
+  --app-safe-left: 0px;
+  --app-safe-right: 0px;
+  --app-tela-inteira: 100dvh;
+}
+.login-screen-preview .acesso-entrada span {
+  padding-inline: 0.625rem;
+  color: var(--ac-texto-2);
+  flex: 1;
+}
+.login-screen-preview .acesso-entrada svg:last-child {
+  margin-inline: 0 0.875rem;
+}
+.login-preview-phone:not(.login-preview-phone-fit) .login-screen-preview-framed {
+  overflow-y: auto;
+}
+.login-model-preview {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border-radius: var(--control-radius);
+  background: #f4f2ed;
+}
+.login-model-preview-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.login-model-preview-form {
+  display: grid;
+  position: absolute;
+  inset: 12% auto 12% 8%;
+  width: 44%;
+  gap: 8%;
+  padding: 7% 5%;
+  border-radius: min(8px, var(--control-radius));
+  background: #fff;
+  grid-template-rows: repeat(4, 1fr);
+}
+.login-model-preview-form i {
+  background: #deddd8;
+  border-radius: min(4px, var(--control-radius));
+}
+.login-model-preview-form i:first-child {
+  width: 70%;
+  background: #575651;
+}
+.login-model-preview-form i:last-child {
+  background: var(--cor-amostra);
+}
+.login-model-preview-card .login-model-preview-form {
+  inset-inline-start: 28%;
+}
+.login-model-preview-card .login-model-preview-photo {
+  filter: brightness(0.7) blur(1px);
+}
+.login-model-preview-split .login-model-preview-photo {
+  width: 50%;
+}
+.login-model-preview-split .login-model-preview-form {
+  inset-inline-start: 53%;
+}
+.login-model-preview-split[data-modelo="editorial"] .login-model-preview-photo {
+  margin-inline-start: auto;
+}
+.login-model-preview-split[data-modelo="editorial"] .login-model-preview-form {
+  inset-inline-start: 3%;
 }

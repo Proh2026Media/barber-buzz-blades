@@ -1,5 +1,6 @@
 /* Área útil compartilhada. Os recuos são do aparelho, não de um modelo de iPhone. */
 :root {
+  --app-tela-inteira: 100dvh;
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-right: env(safe-area-inset-right, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -128,33 +129,6 @@
   }
 }
 
-/* No app instalado a tela do cliente ocupa a janela. Só o teclado aberto
-   precisa da altura menor informada por visualViewport. */
-@media (display-mode: standalone) and (max-width: 767.98px) {
-  :root:not([data-keyboard-open="true"])
-    :is(.customer-workspace, .shop-workspace):not(.demo-content *) {
-    position: fixed;
-    inset: 0;
-    height: auto;
-  }
-}
-
-/* O iOS suaviza também a faixa logo abaixo da área de status. A superfície
-   continua até a borda; o conteúdo começa depois dessa faixa no app instalado. */
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) and (orientation: portrait) and (max-width: 767.98px) {
-    :is(.customer-workspace, .shop-workspace) {
-      --recuo-status-ios: min(24px, var(--app-safe-top));
-    }
-    :is(.customer-workspace, .shop-workspace):not(.brand-chrome-floating) > header {
-      padding-top: calc(var(--app-safe-top) + var(--recuo-status-ios) + 0.75rem);
-    }
-    :is(.customer-workspace, .shop-workspace).brand-chrome-floating > header {
-      margin-top: calc(var(--app-safe-top) + var(--recuo-status-ios) + 0.5rem);
-    }
-  }
-}
-
 /* Campos pequenos disparam ampliação automática no iOS; não bloquear o zoom do usuário. */
 @media (pointer: coarse) and (max-width: 1279.98px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -167,103 +141,344 @@
 /* O conteúdo começa abaixo dos controles, mas pode rolar até a borda da tela.
    A altura inclui o recorte do aparelho e a margem do cabeçalho flutuante. */
 @media (max-width: 767.98px) {
-  :is(.customer-workspace, .shop-workspace) {
+  .arena-workspace {
     position: relative;
     --app-floating-bottom: max(10px, var(--app-safe-bottom));
     --recuo-lateral-menu: max(10px, var(--app-safe-left), var(--app-safe-right));
   }
-  :is(.customer-workspace, .shop-workspace) > .app-mobile-nav,
-  :is(.customer-workspace, .shop-workspace).brand-chrome-floating > .app-mobile-nav {
+  .arena-workspace > .app-mobile-nav,
+  .arena-workspace.brand-chrome-floating > .app-mobile-nav {
     position: absolute;
     inset-inline: var(--recuo-lateral-menu);
     bottom: var(--app-floating-bottom) !important;
     width: auto;
     margin: 0 auto;
   }
-  .arena-workspace:has(> header) > main {
-    margin-top: calc(-1 * var(--altura-menu-mobile, 0px));
-    padding-top: calc(var(--altura-menu-mobile, 0px) + 1rem);
-    scroll-padding-top: calc(var(--altura-menu-mobile, 0px) + 1rem);
+}
+:where(:root:is([data-ios], [data-dispositivo="celular"])) .arena-workspace:has(> header) > main {
+  margin-top: calc(-1 * var(--altura-menu-mobile, 0px));
+  padding-top: calc(var(--altura-menu-mobile, 0px) + 1rem);
+  scroll-padding-top: calc(var(--altura-menu-mobile, 0px) + 1rem);
+}
+:where(:root:is([data-ios], [data-dispositivo="celular"])) .arena-workspace > header,
+:where(:root:is([data-ios], [data-dispositivo="celular"]))
+  .arena-workspace.brand-chrome-floating
+  > header {
+  z-index: 30;
+  isolation: isolate;
+  background: transparent !important;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:where(:root:is([data-ios], [data-dispositivo="celular"])) .arena-workspace > header::before {
+  opacity: 0;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -0.75rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--background) 58%, transparent),
+    color-mix(in srgb, var(--background) 75%, transparent) 55%,
+    color-mix(in srgb, var(--background) 58%, transparent) 78%,
+    transparent
+  );
+}
+:where(:root:is([data-ios], [data-dispositivo="celular"]))
+  .arena-workspace[data-conteudo-sob-menu]
+  > header::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(:root:is([data-ios], [data-dispositivo="celular"])) .arena-workspace > header::before {
+    transition: opacity var(--dur-ui-rapido) var(--ease-troca);
   }
-  .arena-workspace > header,
-  .arena-workspace.brand-chrome-floating > header {
-    z-index: 30;
-    isolation: isolate;
-    background: transparent !important;
-    border-color: transparent;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .arena-workspace > header::before {
-    opacity: 0;
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 -0.75rem;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--background) 58%, transparent),
-      color-mix(in srgb, var(--background) 75%, transparent) 55%,
-      color-mix(in srgb, var(--background) 58%, transparent) 78%,
-      transparent
-    );
-  }
-  .arena-workspace[data-conteudo-sob-menu] > header::before {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .arena-workspace > header::before {
-      transition: opacity var(--dur-ui-rapido) var(--ease-troca);
-    }
-  }
-  .arena-workspace.brand-chrome-floating > header::before {
+}
+:where(:root:is([data-ios], [data-dispositivo="celular"]))
+  .arena-workspace.brand-chrome-floating
+  > header::before {
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :where(:root:is([data-ios], [data-dispositivo="celular"])) .arena-workspace > header::before,
+  :where(:root:is([data-ios], [data-dispositivo="celular"]))
+    .arena-workspace.brand-chrome-floating
+    > header::before {
     inset: 0;
-    border-radius: inherit;
-    background: color-mix(in srgb, var(--card) 80%, transparent);
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .arena-workspace > header::before,
-    .arena-workspace.brand-chrome-floating > header::before {
-      inset: 0;
-      background: var(--card);
-    }
+    background: var(--card);
   }
 }
 
-/* No iPhone instalado, a janela de layout pode descontar a área de status
-   mesmo quando o painel começa no topo da tela. Compensar no painel mantém
-   a rolagem e o menu no mesmo sistema de coordenadas. */
-@media (display-mode: standalone) and (max-width: 767.98px) {
-  :root[data-sistema="apple"] .arena-workspace {
-    --app-floating-bottom: max(10px, calc(var(--app-safe-bottom) - 24px));
-  }
-  :root[data-sistema="apple"] .arena-workspace > .app-mobile-nav {
-    bottom: var(--app-floating-bottom) !important;
+/* Os pixels sob as barras pertencem ao fundo. Apenas textos e controles
+   aplicam os recuos. No Safari a rolagem da janela alimenta as barras de vidro. */
+:root[data-ios] {
+  --app-tela-inteira: 100lvh;
+  --app-barra-ios: max(0px, 100lvh - 100dvh);
+  --app-cor-borda: var(--background);
+  background-color: var(--app-cor-borda);
+}
+:root[data-ios] body {
+  min-height: var(--app-tela-inteira);
+}
+:root[data-ios] body:has(.vitrine-livre, main.acesso, .arena-workspace) {
+  background-color: var(--app-cor-final, var(--app-cor-borda)) !important;
+}
+:root[data-ios]
+  :is(
+    .abertura-contexto,
+    .vitrine-livre,
+    .vitrine-livre > .va,
+    main.acesso,
+    main.acesso .acesso-grade
+  ) {
+  min-height: var(--app-tela-inteira);
+}
+:root[data-ios] main.acesso .acesso-barra {
+  position: fixed;
+  top: calc(0.75rem + var(--app-safe-top));
+  right: calc(0.75rem + var(--app-safe-right));
+}
+:root[data-ios] .vitrine-livre .modelo-galeria .capa {
+  height: var(--app-tela-inteira);
+}
+:root[data-ios] .vitrine-livre .modelo-scrooll {
+  height: var(--app-tela-inteira);
+  --baixo: calc(var(--app-safe-bottom) + var(--app-barra-ios));
+}
+
+/* Antes da primeira rolagem o Safari pinta a barra superior com a cor do
+   documento. Usar a mesma cor da borda da foto, sem deslocar ou esticar a foto. */
+:root[data-ios]:has(.customer-workspace, .vitrine-livre) {
+  --app-cor-borda: #f8f7f2;
+}
+:root[data-ios].dark:has(.customer-workspace, .vitrine-livre) {
+  --app-cor-borda: #151513;
+}
+:root[data-ios]:has(main.acesso-aurset) {
+  --app-cor-borda: var(--au-chao, #9cd8d4);
+}
+:root[data-ios]:has(main.acesso-loja, .vitrine-livre .va-recorte, .vitrine-livre .modelo-scrooll) {
+  --app-cor-borda: #161513;
+}
+:root[data-ios]
+  :is(
+    .vitrine-livre .va-recorte,
+    .vitrine-livre .lp-janela,
+    .vitrine-livre .modelo-galeria .capa,
+    .vitrine-livre .modelo-scrooll,
+    main.acesso-loja .entrada-foto
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+  height: calc(4.75rem + var(--app-safe-top));
+  background: linear-gradient(var(--app-cor-borda), transparent);
+}
+
+/* A foto e o fundo seguem até a borda. Só as ações ficam na área de toque.
+   O recuo conta uma vez, inclusive quando o Safari já reservou a barra de status. */
+:root[data-ios] .vitrine-livre :is(.modelo-galeria .capa, .modelo-scrooll) {
+  overflow: clip;
+}
+:root[data-ios] .vitrine-livre :is(.modelo-galeria header, .modelo-editorial .cabeca, .lp-topo) {
+  position: sticky;
+  z-index: 6;
+  top: var(--topo-da-capa);
+  padding-top: 0;
+}
+:root[data-ios] .vitrine-livre .modelo-editorial .cabeca {
+  --topo-da-capa: calc(10px + var(--app-safe-top));
+  margin-top: var(--topo-da-capa);
+  min-height: 54px;
+  margin-bottom: 10px;
+}
+:root[data-ios] .vitrine-livre .modelo-editorial {
+  display: flow-root;
+}
+:root[data-ios] .vitrine-livre .modelo-galeria header {
+  --topo-da-capa: calc(var(--app-safe-top) + clamp(12px, 3.4cqi, 26px));
+  padding-inline: max(var(--esq), var(--app-safe-left) + 10px)
+    max(var(--dir), var(--app-safe-right) + 10px);
+}
+/* O degradê pertence à foto. O Safari prolonga o fundo de uma barra sticky na área do relógio. */
+:root[data-ios] .vitrine-livre .modelo-galeria header::before {
+  content: none;
+}
+:root[data-ios] .vitrine-livre .modelo-scrooll .ex-topo {
+  position: sticky;
+  top: calc(var(--app-safe-top) + max(10px, var(--borde)));
+  inset-inline: auto;
+  margin-inline: max(var(--pad), var(--app-safe-left) + 10px)
+    max(var(--pad), var(--app-safe-right) + 10px);
+}
+:root[data-ios] .vitrine-livre .site-publico .lp-topo {
+  --topo-da-capa: calc(clamp(0.85rem, 2cqi, 2rem) + var(--app-safe-top));
+  margin-top: var(--topo-da-capa);
+  width: min(var(--lp-largura), 100% - 2 * max(var(--app-safe-left), var(--app-safe-right)) - 20px);
+}
+:root[data-ios] .vitrine-livre .lp-controles {
+  margin-right: 0;
+}
+:root[data-ios]
+  .vitrine-livre
+  .site-publico
+  :is(.modelo-galeria header, .lp-topo, .ex-topo)[data-sobre-foto]
+  :is(.nome-da-barbearia, nav a, nav button) {
+  color: #fff;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px #000a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ios]
+    .vitrine-livre
+    :is(.modelo-galeria header, .lp-topo, .ex-topo)
+    :is(.nome-da-barbearia, nav a, nav button) {
+    transition:
+      color 180ms ease,
+      text-shadow 180ms ease;
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767.98px) {
-  :root[data-sistema="apple"]:not([data-keyboard-open="true"]):has(
-      .arena-workspace:not(.demo-content *)
+
+:root[data-ios]:has(.vitrine-livre .modelo-editorial) {
+  --app-cor-borda: #fafaf8;
+}
+:root[data-ios].dark:has(.vitrine-livre .modelo-editorial) {
+  --app-cor-borda: #101111;
+}
+:root[data-ios]:not(.dark):has(.vitrine-livre .modelo-scrooll) {
+  --app-cor-borda: #f8f7f2;
+}
+
+/* Pelo ícone, a barra de status já está dentro da janela de layout. O teclado
+   continua usando a altura útil que o visualViewport mede. */
+:root[data-ios][data-instalado]:not([data-keyboard-open="true"])
+  .arena-workspace:not(.demo-content *) {
+  height: var(--app-tela-inteira);
+}
+:root[data-ios][data-instalado][data-keyboard-open="true"] .arena-workspace:not(.demo-content *) {
+  height: var(--app-visible-height, 100dvh);
+}
+:root[data-ios]:not([data-instalado]):has(.arena-workspace:not(.demo-content *)) {
+  height: auto;
+  scroll-padding-top: calc(1rem + var(--app-cabecalho, 0px));
+  scroll-padding-bottom: var(--app-rodape, 1rem);
+}
+:root[data-ios]:not([data-instalado])
+  body:has(.arena-workspace:not(.demo-content *)):not([data-scroll-locked]) {
+  overflow: visible;
+}
+:root[data-ios]:not([data-instalado]) .arena-workspace:not(.demo-content *) {
+  height: auto;
+  min-height: var(--app-tela-inteira);
+  overflow: visible;
+}
+:root[data-ios]:not([data-instalado]) .arena-workspace:not(.demo-content *) > main {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+:root[data-ios]:not([data-instalado]) .arena-workspace:not(.demo-content *) > header {
+  position: sticky;
+  top: 0;
+  align-self: stretch;
+}
+:root[data-ios]:not([data-instalado])
+  .arena-workspace.brand-chrome-floating:not(.demo-content *)
+  > header {
+  top: calc(0.5rem + var(--app-safe-top));
+}
+@media (max-width: 767.98px) {
+  :root[data-ios]:not([data-instalado]) .arena-workspace:not(.demo-content *) > .app-mobile-nav {
+    position: fixed;
+  }
+}
+@media (min-width: 768px) {
+  :root[data-ios]:not([data-instalado])
+    .arena-workspace:not(.demo-content *):has(> .app-mobile-nav) {
+    grid-template-rows: auto 1fr;
+  }
+  :root[data-ios]:not([data-instalado]) .arena-workspace:not(.demo-content *) > .app-mobile-nav {
+    position: sticky !important;
+    top: calc(var(--app-cabecalho, 0px) + 1rem) !important;
+    max-height: calc(100dvh - var(--app-cabecalho, 0px) - 2rem - var(--app-safe-bottom));
+    overflow-y: auto;
+  }
+}
+
+/* A janela é a superfície de todas as rotas, inclusive telas curtas, carregamento,
+   convites, termos e erros. Apenas as ações usam o recuo, nunca a foto ou a página. */
+:root[data-ios] {
+  height: auto;
+  min-block-size: var(--app-tela-inteira);
+  scroll-padding-block: var(--app-safe-top) var(--app-safe-bottom);
+}
+:root[data-ios]
+  body
+  > :is(main, .public-page, .mb-page, .min-h-dvh, .min-h-screen, .au-lp, .entrada-pendente):not(
+    .arena-workspace,
+    .demo-layout
+  ) {
+  min-block-size: var(--app-tela-inteira);
+}
+:root[data-ios]
+  body
+  > :is(main, .min-h-dvh, .min-h-screen):not(
+    .acesso,
+    .arena-workspace,
+    .vitrine-livre,
+    .au-lp,
+    .platform-register,
+    .demo-layout
+  ):not(:has(> header)) {
+  padding-block: max(1.5rem, var(--app-safe-top)) max(1.5rem, var(--app-safe-bottom));
+  padding-inline: max(1rem, var(--app-safe-left)) max(1rem, var(--app-safe-right));
+}
+:root[data-ios]
+  body
+  > :is(.min-h-dvh, .public-page):not(.arena-workspace, .vitrine-livre):has(> header) {
+  padding-bottom: max(1.25rem, var(--app-safe-bottom));
+  padding-inline: var(--app-safe-left) var(--app-safe-right);
+}
+:root[data-ios] .au-lp-foot {
+  padding-bottom: max(1rem, var(--app-safe-bottom));
+}
+:root[data-ios] .demo-layout {
+  height: var(--app-tela-inteira);
+  padding-top: var(--app-safe-top);
+}
+:root[data-ios] .demo-content {
+  --app-safe-top: 0px;
+  --app-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--app-barra-ios));
+}
+:root[data-ios] .demo-content .arena-workspace {
+  min-height: 0;
+}
+:root[data-ios] body > iframe.manual-marca {
+  height: var(--app-tela-inteira);
+  padding: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+  background: var(--background);
+}
+:root[data-ios][data-keyboard-open="true"] .demo-layout {
+  height: var(--app-visible-height, 100dvh);
+}
+
+:root[data-ios] .acesso-loja:is(.acesso-card, .acesso-cover) .entrada-foto::before {
+  height: auto;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      var(--app-cor-borda),
+      transparent calc(4.75rem + var(--app-safe-top))
     ),
-  :root[data-sistema="apple"]:not([data-keyboard-open="true"])
-    body:has(.arena-workspace:not(.demo-content *)) {
-    height: 100lvh;
-    min-height: 100lvh;
-    overflow: hidden;
-  }
-  :root[data-sistema="apple"]:not([data-keyboard-open="true"])
-    .arena-workspace:not(.demo-content *) {
-    position: relative;
-    inset: auto;
-    height: 100lvh;
-  }
-  :root[data-sistema="apple"]:not([data-keyboard-open="true"])
-    .arena-workspace:not(.demo-content *)
-    > .app-mobile-nav {
-    position: absolute;
-  }
+    linear-gradient(to top, var(--app-cor-borda), transparent calc(3rem + var(--app-safe-bottom)));
 }
 
 .abertura-contexto {

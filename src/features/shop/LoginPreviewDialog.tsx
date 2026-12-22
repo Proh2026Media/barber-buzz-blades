@@ -1,3 +1,4 @@
+import { useModeloDaPrevia } from "@/features/site/visita";
 import { Eye, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DevicePreview, StatusBadge } from "@/components/visual";
@@ -12,15 +13,13 @@ type LoginPreviewDialogProps = {
 };
 
 /** Prévia em tela cheia: celular, tablet ou computador, como o cliente verá no /auth. */
-export function LoginPreviewDialog({
-  open,
-  onOpenChange,
-  preview,
-}: LoginPreviewDialogProps) {
+export function LoginPreviewDialog({ open, onOpenChange, preview }: LoginPreviewDialogProps) {
   const { t } = useI18n();
   // A tela de entrada muda com a largura real do aparelho: no celular só a versão de
   // celular é fiel, então a prévia começa (e fica) em "Celular" em telas pequenas.
   const wide = useDevice() !== "celular";
+  const publicado = useModeloDaPrevia(open && !preview.modelo ? preview.lojaId : undefined);
+  const modelo = preview.modelo ?? publicado;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,11 +57,11 @@ export function LoginPreviewDialog({
         >
           {wide ? (
             <DevicePreview>
-              <LoginScreenPreview {...preview} framed={false} />
+              <LoginScreenPreview {...preview} modelo={modelo} framed={false} />
             </DevicePreview>
           ) : (
             <div className="login-preview-phone w-full max-w-[390px] overflow-hidden rounded-[1.75rem] border border-border/40 shadow-2xl">
-              <LoginScreenPreview {...preview} framed />
+              <LoginScreenPreview {...preview} modelo={modelo} framed />
             </div>
           )}
         </div>

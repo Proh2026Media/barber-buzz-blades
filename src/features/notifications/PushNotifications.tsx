@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, BellOff, Loader2, Send } from "lucide-react";
+import { Bell, BellOff, Loader2, Send, Share, SquarePlus } from "lucide-react";
 import {
   Dialog,
   DialogBody,
@@ -175,7 +175,37 @@ export function PushNotificationsCard({ id, bare = false }: { id?: string; bare?
       ) : demo ? (
         <Notice title={t("waPair.demo")} tone="info" />
       ) : support === "install" ? (
-        <Notice title={t("push.install")} tone="info" />
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+            {t("push.iosHelp")}
+          </summary>
+          <Notice title={t("push.install")} tone="info" />
+          <ol
+            aria-label={t("entry.pwa.iosLabel")}
+            className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            {(
+              [
+                [Share, t("entry.pwa.iosShare")],
+                [SquarePlus, t("entry.pwa.iosAdd")],
+              ] as const
+            ).map(([Icon, label], index) => (
+              <li
+                key={label}
+                className="flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--control-radius)] border border-border bg-background/60 px-2.5 py-2 text-xs font-semibold"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground"
+                >
+                  {index + 1}
+                </span>
+                <Icon className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       ) : support === "unsupported" ? (
         <Notice title={t("push.unsupported")} tone="info" />
       ) : permission === "denied" ? (

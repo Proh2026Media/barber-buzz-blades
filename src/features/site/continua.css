@@ -579,13 +579,7 @@ html:not(.dark) .site-publico[data-visual="continua"] .lp-manchete h1 {
 }
 html:not(.dark)
   .site-publico[data-visual="continua"]
-  :is(
-    .lp-topo .lp-controles button,
-    .lp-texto .va-horas button span,
-    .lp-manchete p,
-    .lp-acoes .lp-mais,
-    .lp-filme button
-  ) {
+  :is(.lp-texto .va-horas button span, .lp-manchete p, .lp-acoes .lp-mais, .lp-filme button) {
   color: var(--texto);
   text-shadow: none;
 }

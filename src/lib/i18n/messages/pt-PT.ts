@@ -412,8 +412,9 @@ export const ptPT: Record<MessageKey, string> = {
   "push.title": "Notificações neste dispositivo",
   "push.description":
     "Receba avisos de criação, alteração e cancelamento de marcações, mesmo com a aplicação fechada.",
+  "push.iosHelp": "Como ativar no iPhone ou iPad?",
   "push.install":
-    "No iPhone ou iPad, adicione a aplicação do estabelecimento ao ecrã principal e abra pelo ícone para ativar as notificações.",
+    "As notificações funcionam através do ícone no ecrã principal. Se ainda não tiver o ícone, adicione-o no Safari.",
   "push.unsupported":
     "Este navegador não disponibiliza notificações web neste contexto. Use um navegador compatível com uma ligação segura.",
   "push.blocked":
@@ -1699,6 +1700,8 @@ export const ptPT: Record<MessageKey, string> = {
   "booking.shopNoteAria": "Recado do estabelecimento",
   "booking.total": "Total",
   "booking.pendingTime": "Horário por escolher",
+  "booking.offerChanged":
+    "O preço ou a duração do serviço mudou. Confira os dados e escolha o horário novamente.",
   "booking.confirmAt": "Reservar {day} às {time}",
   "booking.confirmRepeat": "Reservar e repetir · {day} {time}",
   "booking.moveTo": "Mudar para {day} às {time}",
@@ -6025,6 +6028,7 @@ export const ptPT: Record<MessageKey, string> = {
   "acesso.titulo.cadastro": "Crie a sua conta",
   "acesso.titulo.esqueci": "Recupere a sua palavra-passe",
   "acesso.titulo.nova": "Crie uma nova palavra-passe",
+  "acesso.sub.rapido": "Receba um código no seu e-mail ou escolha outra forma de entrar.",
   "acesso.sub.entrar": "Use o seu e-mail e a sua palavra-passe ou entre com o Google.",
   "acesso.sub.cadastro": "É rápido. Só precisa de fazer isto uma vez.",
   "acesso.sub.esqueci": "Escreva o seu e-mail. Enviamos um link para criar uma nova palavra-passe.",

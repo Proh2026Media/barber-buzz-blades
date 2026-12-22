@@ -1,15 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isAppleTouchDevice, isStandalone } from "./standalone";
 import { guardedFetch } from "@/lib/demo-guard";
 export const PUSH_OWNER = "bc-push-owner-v1";
 export function pushSupport(): "supported" | "install" | "unsupported" {
   if (typeof window === "undefined" || !window.isSecureContext) return "unsupported";
-  const ios =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const installed =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone;
-  if (ios && !installed) return "install";
+  if (isAppleTouchDevice() && !isStandalone()) return "install";
   return "Notification" in window && "serviceWorker" in navigator && "PushManager" in window
     ? "supported"
     : "unsupported";

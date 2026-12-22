@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Eye, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/features/demo/context";
@@ -117,6 +118,7 @@ export function AreaSite({
 }) {
   const demo = useDemo();
   const { t } = useI18n();
+  const cache = useQueryClient();
   const [revisao, reler] = useState(0);
   const [estado, definir] = useState<{ chave: string; base: Editor | null; erro?: boolean }>();
   const [alvo, selecionar] = useState("");
@@ -206,6 +208,9 @@ export function AreaSite({
         fotoBloqueada={fotoBloqueada}
         salvar={(novo) => {
           definir({ chave, base: novo });
+          if (!pessoa && novo.loja === loja)
+            cache.setQueryData(["modelo-entrada", loja], novo.modelo ?? "continua");
+          void cache.invalidateQueries({ queryKey: ["site-cliente", loja] });
           aoSalvar?.();
         }}
       />

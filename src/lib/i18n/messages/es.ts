@@ -414,8 +414,9 @@ export const es: Record<MessageKey, string> = {
   "push.title": "Notificaciones en este dispositivo",
   "push.description":
     "Recibe avisos de creación, cambios y cancelaciones de citas, incluso con la aplicación cerrada.",
+  "push.iosHelp": "¿Cómo activarlas en iPhone o iPad?",
   "push.install":
-    "En iPhone o iPad, añade la aplicación de tu establecimiento a la pantalla de inicio y ábrela desde el icono para activar las notificaciones.",
+    "Las notificaciones funcionan desde el icono de la pantalla de inicio. Si aún no lo tienes, añádelo desde Safari.",
   "push.unsupported":
     "Este navegador no admite notificaciones web en este contexto. Usa un navegador compatible con una conexión segura.",
   "push.blocked":
@@ -1705,6 +1706,8 @@ export const es: Record<MessageKey, string> = {
   "booking.shopNoteAria": "Aviso del establecimiento",
   "booking.total": "Total",
   "booking.pendingTime": "Hora por elegir",
+  "booking.offerChanged":
+    "El precio o la duración cambió. Revisa los datos y elige la hora de nuevo.",
   "booking.confirmAt": "Reservar {day} a las {time}",
   "booking.confirmRepeat": "Reservar y repetir · {day} {time}",
   "booking.moveTo": "Cambiar a {day} a las {time}",
@@ -6045,6 +6048,7 @@ export const es: Record<MessageKey, string> = {
   "acesso.titulo.cadastro": "Crea tu cuenta",
   "acesso.titulo.esqueci": "Recupera tu contraseña",
   "acesso.titulo.nova": "Crea una contraseña nueva",
+  "acesso.sub.rapido": "Recibe un código por correo o elige otra forma de entrar.",
   "acesso.sub.entrar": "Usa tu correo y tu contraseña o entra con Google.",
   "acesso.sub.cadastro": "Es rápido. Solo tienes que hacerlo una vez.",
   "acesso.sub.esqueci": "Escribe tu correo. Te enviamos un enlace para crear una contraseña nueva.",

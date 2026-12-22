@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Eye } from "lucide-react";
+import { useContext, useEffect, useState } from "react";
+import { ConviteDeInstalacao } from "@/lib/pwa-install";
+import { ArrowUpRight, Eye, UserRound } from "lucide-react";
 import { useAreaSwitch } from "@/features/account/useAreas";
 import { areaAccessOf, getSessionProfile } from "@/lib/auth/session";
 import { useI18n } from "@/lib/i18n";
@@ -14,6 +15,7 @@ export function SignedInBar() {
   const { t } = useI18n();
   const [target, setTarget] = useState<Target | null>(null);
   const areaSwitch = useAreaSwitch();
+  const convite = useContext(ConviteDeInstalacao);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +36,18 @@ export function SignedInBar() {
   }, []);
 
   if (!target) return null;
+  // Sem convite, o rodapé leva diretamente à conta e não sugere abrir o próprio app.
+  if (target.href === "/app" && !convite) {
+    return (
+      <a
+        href="/app?tab=conta"
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+      >
+        <UserRound className="size-4" aria-hidden />
+        {t("nav.myAccount")}
+      </a>
+    );
+  }
   const label = t(target.href === "/shop" ? "area.bar.openPanel" : "area.bar.openApp");
   const openingName = t(target.href === "/shop" ? "area.panelName" : "area.customerOpening");
   return (

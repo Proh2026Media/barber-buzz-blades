@@ -1,3 +1,4 @@
+import { acompanharCapa } from "@/lib/topo-da-capa";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -299,7 +300,7 @@ export function Scrooll({
           </div>
         ))}
       </div>
-      <header className="ex-topo">
+      <header ref={acompanharCapa} className="ex-topo">
         <button type="button" className="ex-marca assinatura-modelo" onClick={() => ir(0)}>
           {assinatura}
         </button>
@@ -308,6 +309,7 @@ export function Scrooll({
       </header>
       <div
         className="ex-pista"
+        data-rolagem-pagina=""
         ref={pista}
         tabIndex={0}
         role="region"

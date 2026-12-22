@@ -74,6 +74,7 @@ import { BrandFontFace } from "./BrandFontFace";
 import { CompactChoiceTiles } from "./settings/CompactChoiceTiles";
 import type { EditorGuard } from "./settings/GuardedEditorDialog";
 import { ServiceImageCropDialog } from "./ServiceImageCropDialog";
+import { useModeloDaPrevia } from "@/features/site/visita";
 import { LoginLayoutPreview } from "./LoginLayoutPreview";
 import { LoginScreenPreview } from "./LoginScreenPreview";
 import { LoginPreviewDialog } from "./LoginPreviewDialog";
@@ -243,6 +244,11 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
   const [saved, setSaved] = useState(false);
   const [loginPreviewOpen, setLoginPreviewOpen] = useState(false);
   const [step, setStep] = useState<BrandStep>(initialStep);
+  const modelo = useModeloDaPrevia(
+    mode === "supabase" && (step === "entrada" || loginPreviewOpen)
+      ? settings.barbershop_id
+      : undefined,
+  );
   // Erros de campo só aparecem depois da primeira tentativa de salvar.
   const [showErrors, setShowErrors] = useState(false);
   const [logoBgCustom, setLogoBgCustom] = useState(false);
@@ -370,6 +376,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
     <LoginScreenPreview
       lojaId={settings.barbershop_id}
       framed={isMobile}
+      modelo={modelo}
       layout={draft.login_layout}
       shopName={previewName}
       logoUrl={previewLogo}
@@ -862,6 +869,11 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
           className="space-y-4"
           hidden={step !== "entrada"}
         >
+          {modelo && (
+            <p className="text-sm font-semibold">
+              {t("site.modelo")} · {t(`site.modelo.${modelo}`)}
+            </p>
+          )}
           <CompactChoiceTiles
             legend={t("brand.login.modelAria")}
             value={draft.login_layout}
@@ -872,14 +884,10 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               description: t(option.hintKey),
               media: (
                 <LoginLayoutPreview
-                  tema={draft}
-                  lojaId={settings.barbershop_id}
-                  compact
+                  modelo={modelo}
+                  cor={draft.primary_color}
                   layout={option.value}
                   imageUrl={previewLoginImage}
-                  logoUrl={previewLogo}
-                  logoBackgroundColor={draft.logo_background_color}
-                  shopName={previewName}
                 />
               ),
             }))}
@@ -1440,6 +1448,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
         onOpenChange={setLoginPreviewOpen}
         preview={{
           lojaId: settings.barbershop_id,
+          modelo,
           layout: draft.login_layout,
           shopName: previewName,
           logoUrl: previewLogo,

@@ -22,9 +22,11 @@ import {
 import { observeViewer } from "@/lib/auth/use-auth-session";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { vigiar } from "./campos";
+import { confirmarRede } from "./conexao";
 import { acompanhar, limite, sobreposto } from "./gesto";
 import {
   Contexto,
+  GestoDoQuadro,
   EmAviso,
   LimparLeitura,
   Reinicio,
@@ -82,6 +84,7 @@ function origem() {
 type Aviso = {
   foto: ReturnType<typeof fotografia>;
   agendando: boolean;
+  documento: boolean;
   versao: number;
   rota: string;
   sessao: string | null;
@@ -93,7 +96,9 @@ function pendente(client: ReturnType<typeof useQueryClient>) {
   return (
     client.isMutating() > 0 ||
     !!document.querySelector("[aria-busy=true]:not([data-refresh-dialog] *)") ||
-    /^\/auth\/(retorno|google-apps|mercado-pago)\/?$/.test(location.pathname)
+    // Um endereço com um código de retorno de uso único não pode ser repetido.
+    (/^\/auth\/(retorno|google-apps|mercado-pago)\/?$/.test(location.pathname) &&
+      new URLSearchParams(location.search).has("code"))
   );
 }
 
@@ -120,7 +125,8 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
   const sessaoRef = useRef<string | null>(null);
   const rotaRef = useRef(rotaAtual);
   const ativo = useRef(false);
-  const pedir = useRef((_historico = false) => {});
+  const pedir = useRef((_historico = false, _documento = false) => {});
+  const aposFechar = useRef<(() => void) | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const permanecer = useRef<HTMLButtonElement>(null);
   const marcador = useRef("");
@@ -158,9 +164,19 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
   }, [aviso, mensagem, fase]);
 
   const acao = useCallback(() => pedir.current(), []);
+  const atualizarDocumento = useCallback(() => pedir.current(false, true), []);
   const livre = useCallback(
     () => !voltando.current && !aberto.current && !trava.current && ativo.current,
     [],
+  );
+
+  const receberDoQuadro = useCallback(
+    (valor: number | "atualizar") => {
+      if (!livre() || sobreposto() || window.scrollY > 0) return puxar(0);
+      if (valor === "atualizar") atualizarDocumento();
+      else if (Number.isFinite(valor)) puxar(Math.min(limite, Math.max(0, valor)));
+    },
+    [livre, atualizarDocumento],
   );
 
   const fechar = useCallback((voltar = true) => {
@@ -176,6 +192,7 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
   }, []);
 
   const cancelarContexto = useCallback(() => {
+    aposFechar.current = null;
     gesto.current?.cancelar();
     puxar(0);
     trava.current?.abort();
@@ -208,14 +225,17 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
   useClientEffect(() => {
     ativo.current = true;
     campos.current = vigiar();
-    gesto.current = acompanhar(puxar, acao, livre);
+    gesto.current = acompanhar(puxar, atualizarDocumento, livre);
 
     const voltar = (e: PopStateEvent) => {
       gesto.current?.cancelar();
       const mesmaTela = voltando.current === location.href;
       voltando.current = null;
+      const executarDepois = aposFechar.current;
+      aposFechar.current = null;
       if (mesmaTela) {
         e.stopImmediatePropagation();
+        executarDepois?.();
         return;
       }
       if (
@@ -224,7 +244,7 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
         !aberto.current
       ) {
         e.stopImmediatePropagation();
-        pedir.current(true);
+        pedir.current(true, e.state.aursetDocumento === true);
         if (!aberto.current) {
           voltando.current = location.href;
           history.back();
@@ -241,12 +261,20 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
     };
 
     const sair = () => {
+      aposFechar.current = null;
       voltando.current = null;
       gesto.current?.cancelar();
       trava.current?.abort();
       fechar(false);
     };
 
+    const restaurarPagina = (evento: PageTransitionEvent) => {
+      if (!evento.persisted) return;
+      trava.current = null;
+      mudar(null);
+      cancelarContexto();
+    };
+    window.addEventListener("pageshow", restaurarPagina);
     window.addEventListener("popstate", voltar, true);
     window.addEventListener("pagehide", sair);
     document.documentElement.classList.add("gesto-aurset");
@@ -259,10 +287,11 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
       campos.current = null;
       trava.current?.abort();
       document.documentElement.classList.remove("gesto-aurset");
+      window.removeEventListener("pageshow", restaurarPagina);
       window.removeEventListener("popstate", voltar, true);
       window.removeEventListener("pagehide", sair);
     };
-  }, [acao, livre, fechar]);
+  }, [atualizarDocumento, livre, fechar, cancelarContexto]);
 
   useClientEffect(() => {
     if (!mensagem || aviso) return;
@@ -289,7 +318,53 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
       informar("refresh.changed");
       return;
     }
-    if (!navigator.onLine || pendente(client) || foto.ocupado()) return recusar();
+    if (pendente(client) || foto.ocupado() || (!a.documento && !navigator.onLine)) return recusar();
+
+    // Puxar recarrega o documento da URL atual, incluindo a rota, os filtros e a
+    // versão dos arquivos. O botão de leitura interna conserva o fluxo sem navegação.
+    if (a.documento) {
+      let redeLocal = false;
+      if (!navigator.onLine) {
+        const teste = new AbortController();
+        trava.current = teste;
+        mudar("lendo");
+        const timer = window.setTimeout(() => teste.abort(), 3000);
+        redeLocal = await confirmarRede(teste.signal);
+        window.clearTimeout(timer);
+        if (trava.current !== teste) return;
+        trava.current = null;
+        if (!ativo.current) return;
+        mudar(null);
+        if (!original() || (modo === "descartar" && aberto.current !== a)) return;
+        if (!redeLocal) return recusar();
+      }
+      const recarregar = () => {
+        if (!ativo.current || trava.current || !original() || !foto.mesmaEdicao()) {
+          informar("refresh.changed");
+          return;
+        }
+        if ((!navigator.onLine && !redeLocal) || pendente(client) || foto.ocupado())
+          return recusar();
+        trava.current = new AbortController();
+        mudar("lendo");
+        try {
+          window.location.reload();
+        } catch {
+          trava.current = null;
+          mudar(null);
+          informar("refresh.failed");
+        }
+      };
+      if (aberto.current && history.state?.aursetRefresh === true) {
+        // Retire a entrada temporária do diálogo antes do reload, sem voltar de página.
+        aposFechar.current = recarregar;
+        fechar();
+      } else {
+        fechar(false);
+        recarregar();
+      }
+      return;
+    }
 
     const controle = new AbortController();
     const { signal } = controle;
@@ -372,18 +447,19 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
   }
 
   useClientEffect(() => {
-    pedir.current = (historico = false) => {
+    pedir.current = (historico = false, documento = false) => {
       if (!livre() || sobreposto()) return;
       const foto = fotografia(registro);
       if (!foto.mesmoContexto()) {
         informar("refresh.changed");
         return;
       }
-      if (foto.ocupado() || pendente(client) || !navigator.onLine) return recusar();
+      if (foto.ocupado() || pendente(client) || (!documento && !navigator.onLine)) return recusar();
 
       const legado = !!campos.current?.edicao();
       const a: Aviso = {
         foto,
+        documento,
         rota: location.href,
         sessao: sessaoRef.current,
         versao: campos.current?.versao() ?? 0,
@@ -400,7 +476,11 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
       try {
         marcador.current = location.href;
         if (!historico) {
-          History.prototype.pushState.call(history, { ...history.state, aursetRefresh: true }, "");
+          History.prototype.pushState.call(
+            history,
+            { ...history.state, aursetRefresh: true, aursetDocumento: documento },
+            "",
+          );
         }
       } catch {
         informar("refresh.failed");
@@ -421,15 +501,24 @@ export function AtualizarPagina({ children }: { children: ReactNode }) {
         <Reinicio.Provider value={versao}>
           <EmAviso.Provider value={!!aviso}>
             <LimparLeitura.Provider value={limparLeitura}>
-              <Fragment key={pagina}>{children}</Fragment>
+              <GestoDoQuadro.Provider value={receberDoQuadro}>
+                <Fragment key={pagina}>{children}</Fragment>
+              </GestoDoQuadro.Provider>
             </LimparLeitura.Provider>
           </EmAviso.Provider>
           <div className="atualizar-estado" role="status" aria-atomic="true">
-            {dist > 0
-              ? t(dist >= limite ? "refresh.release" : "refresh.pull")
-              : !aviso && status
-                ? t(status)
-                : null}
+            {dist > 0 ? (
+              <>
+                <RefreshCw
+                  aria-hidden
+                  size={19}
+                  style={{ transform: "rotate(" + Math.min(1, dist / limite) * 270 + "deg)" }}
+                />
+                {t(dist >= limite ? "refresh.release" : "refresh.pull")}
+              </>
+            ) : !aviso && status ? (
+              t(status)
+            ) : null}
           </div>
           <AlertDialog
             open={!!aviso}

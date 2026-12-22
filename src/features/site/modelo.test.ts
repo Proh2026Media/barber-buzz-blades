@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   formatoInicial,
   modelosSite,
+  modeloDaEntrada,
   dadosIniciais,
   mostrarGesto,
   formatos,
@@ -17,6 +18,17 @@ import {
   type Pessoa,
   type Linha,
 } from "./modelo.ts";
+
+test("a entrada respeita o modelo da loja mesmo pelo ícone e nunca aceita o de outra loja", () => {
+  for (const modelo of modelosSite) {
+    const pagina = { loja: "loja", modelo, abertura: "agenda", formato: "agenda" };
+    assert.equal(modeloDaEntrada(pagina, "loja"), modelo);
+    assert.equal(modeloDaEntrada(pagina, "outra"), null);
+  }
+  assert.equal(modeloDaEntrada(null, "loja"), null);
+  assert.equal(modeloDaEntrada({ loja: "loja", modelo: "inválido" }, "loja"), "continua");
+  assert.equal(modeloDaEntrada({ loja: null }, null), null);
+});
 
 test("cada formato do navegador abre na agenda pelo ícone, até com reserva já existente", () => {
   for (const formato of formatos) {

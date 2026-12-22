@@ -407,8 +407,9 @@ export const enUS: Record<MessageKey, string> = {
   "push.title": "Notifications on this device",
   "push.description":
     "Get appointment creation, change and cancellation alerts, even when the app is closed.",
+  "push.iosHelp": "How do I enable notifications on iPhone or iPad?",
   "push.install":
-    "On iPhone or iPad, add your business’s app to the Home Screen and open its icon to enable notifications.",
+    "Notifications work from the Home Screen icon. If you don’t have the icon yet, add it from Safari.",
   "push.unsupported":
     "This browser does not support web notifications in this context. Use a compatible browser with a secure connection.",
   "push.blocked":
@@ -1681,6 +1682,7 @@ export const enUS: Record<MessageKey, string> = {
   "booking.shopNoteAria": "Note from the business",
   "booking.total": "Total",
   "booking.pendingTime": "Time to choose",
+  "booking.offerChanged": "The price or duration changed. Check the details and pick a time again.",
   "booking.confirmAt": "Book {day} at {time}",
   "booking.confirmRepeat": "Book and repeat · {day} {time}",
   "booking.moveTo": "Move to {day} at {time}",
@@ -5978,6 +5980,7 @@ export const enUS: Record<MessageKey, string> = {
   "acesso.titulo.cadastro": "Create your account",
   "acesso.titulo.esqueci": "Reset your password",
   "acesso.titulo.nova": "Create a new password",
+  "acesso.sub.rapido": "Get a code by email or choose another way to sign in.",
   "acesso.sub.entrar": "Use your email and password, or sign in with Google.",
   "acesso.sub.cadastro": "It is quick. You only need to do this once.",
   "acesso.sub.esqueci": "Enter your email. We will send you a link to create a new password.",

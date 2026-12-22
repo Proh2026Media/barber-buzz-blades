@@ -1,7 +1,60 @@
 import { useEffect } from "react";
 
+import { rolagemNaPagina } from "./rolagem";
+
 /** O teclado do iOS reduz a área visível, mas nem sempre altera 100dvh. */
 export function VisibleViewport() {
+  // No Safari a área além do documento usa o fundo do body. Uma capa escura
+  // pode terminar em papel claro, então leia a superfície real ao chegar ao fim.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (!raiz.hasAttribute("data-ios") || raiz.hasAttribute("data-instalado")) return;
+    const corpo = document.body;
+    let frame = 0;
+    let final = false;
+    const limpar = () => corpo.style.removeProperty("--app-cor-final");
+    const atualizar = () => {
+      if (!final) return limpar();
+      const pagina = document.querySelector(
+        ".vitrine-livre, main.acesso-loja.acesso-split, .au-lp, .public-page.min-h-dvh, .customer-workspace",
+      );
+      const cor = pagina && getComputedStyle(pagina).backgroundColor;
+      if (cor && !["transparent", "rgba(0, 0, 0, 0)"].includes(cor)) {
+        corpo.style.setProperty("--app-cor-final", cor);
+      } else limpar();
+    };
+    const medir = (forcar = true) => {
+      const proximo =
+        window.scrollY > 0 && window.scrollY * 2 >= raiz.scrollHeight - window.innerHeight;
+      if (!forcar && proximo === final) return;
+      final = proximo;
+      cancelar();
+      frame = requestAnimationFrame(atualizar);
+    };
+    const cancelar = () => cancelAnimationFrame(frame);
+    const mover = () => medir(false);
+    const rever = () => medir();
+    const tamanho = new ResizeObserver(rever);
+    tamanho.observe(corpo);
+    const tema = new MutationObserver(rever);
+    tema.observe(raiz, {
+      attributes: true,
+      attributeFilter: ["class", "data-tema-loja", "data-paleta"],
+    });
+    tema.observe(corpo, { childList: true });
+    window.addEventListener("scroll", mover, { passive: true });
+    window.addEventListener("pageshow", rever);
+    medir();
+    return () => {
+      window.removeEventListener("scroll", mover);
+      window.removeEventListener("pageshow", rever);
+      tamanho.disconnect();
+      tema.disconnect();
+      cancelar();
+      limpar();
+    };
+  }, []);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -15,7 +68,10 @@ export function VisibleViewport() {
     };
     const update = () => {
       // Preserva a ampliação por pinça e a composição do computador.
-      if (window.innerWidth >= 1280 || Math.abs(viewport.scale - 1) > 0.01) {
+      if (
+        (window.innerWidth >= 1280 && !root.hasAttribute("data-ios")) ||
+        Math.abs(viewport.scale - 1) > 0.01
+      ) {
         clear();
         return;
       }
@@ -35,6 +91,16 @@ export function VisibleViewport() {
       if (!scroller) return;
       const field = active.getBoundingClientRect();
       const area = scroller.getBoundingClientRect();
+      if (scroller.matches(".arena-workspace > main") && rolagemNaPagina(scroller)) {
+        const topo =
+          viewport.offsetTop +
+          (parseFloat(getComputedStyle(root).getPropertyValue("--app-cabecalho")) || 0) +
+          12;
+        const fim = viewport.offsetTop + viewport.height - 12;
+        if (field.bottom > fim) window.scrollBy(0, field.bottom - fim);
+        else if (field.top < topo) window.scrollBy(0, field.top - topo);
+        return;
+      }
       const bottom = Math.min(area.bottom, viewport.offsetTop + viewport.height) - 12;
       const top = Math.max(area.top, viewport.offsetTop) + 12;
       if (field.bottom > bottom) scroller.scrollTop += field.bottom - bottom;

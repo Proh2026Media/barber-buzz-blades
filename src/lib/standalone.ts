@@ -16,8 +16,8 @@ export function isStandalone() {
   if (typeof window === "undefined") return false;
   try {
     return (
-      window.matchMedia("(display-mode: standalone)").matches ||
-      ("standalone" in navigator && Boolean((navigator as { standalone?: boolean }).standalone))
+      ("standalone" in navigator && navigator.standalone === true) ||
+      window.matchMedia?.("(display-mode: standalone)").matches === true
     );
   } catch {
     return false;

@@ -16,6 +16,7 @@
  *   capacidade: desfoque e menos transparência se perguntam no CSS. Nunca decidir por versão.
  */
 import { useSyncExternalStore } from "react";
+import { isAppleTouchDevice } from "./standalone.ts";
 
 export const DEVICE_MIN = { tablet: 768, computador: 1280 } as const;
 
@@ -123,7 +124,8 @@ export function systemFor(hints: SystemHints): DeviceSystem {
   if (/iPad/i.test(text) || (hints.platform === "MacIntel" && (hints.maxTouchPoints ?? 0) > 1)) {
     return "apple";
   }
-  if (/mac/i.test(dataPlatform || hints.platform || "") || /Macintosh|Mac OS X/i.test(text)) return "apple";
+  if (/mac/i.test(dataPlatform || hints.platform || "") || /Macintosh|Mac OS X/i.test(text))
+    return "apple";
   return "outro";
 }
 
@@ -148,6 +150,7 @@ export const deviceBootstrapScript = `(function () {
       uaDataPlatform: navigator.userAgentData && navigator.userAgentData.platform
     });
     root.setAttribute(${JSON.stringify(SYSTEM_ATTRIBUTE)}, sistema);
+    if ((${isAppleTouchDevice.toString()})()) root.setAttribute("data-ios", "sim");
     if (navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)) {
       root.setAttribute("data-instalado", "sim");
     }

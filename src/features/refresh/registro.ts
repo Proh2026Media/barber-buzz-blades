@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 const useClientEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+export const GestoDoQuadro = createContext<(gesto: number | "atualizar") => void>(() => {});
 export const LimparLeitura = createContext<() => void>(() => {});
 export function useLimparResultadoDeLeitura() {
   return useContext(LimparLeitura);

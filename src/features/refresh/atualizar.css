@@ -9,9 +9,12 @@ html.gesto-aurset body {
 }
 
 .atualizar-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   position: fixed;
   z-index: 70;
-  inset-block-start: calc(12px + env(safe-area-inset-top));
+  inset-block-start: calc(12px + var(--app-safe-top, env(safe-area-inset-top)));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -27,6 +30,12 @@ html.gesto-aurset body {
   background: var(--background);
   border-radius: var(--radius);
   box-shadow: 0 4px 18px #0002;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atualizar-estado svg {
+    transform: none !important;
+  }
 }
 
 button.atualizar-reserva,

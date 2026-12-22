@@ -135,7 +135,7 @@
 }
 .va .agenda-publica a:focus-visible,
 .va .agenda-publica button:focus-visible,
-.va .agenda-publica [tabindex="-1"]:focus-visible {
+.va .agenda-publica [tabindex="-1"]:not(:where(#booking-done-title)):focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--duplo);
@@ -820,6 +820,22 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 }
+/* No comprovante, a ficha é um contêiner de largura própria dentro do grid.
+   Sem largura explícita, a coluna se reduzia ao tamanho da foto. */
+.va .resultado-vitrine {
+  padding: 1rem;
+}
+.va .resultado-vitrine .va.ficha-reserva {
+  min-inline-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+.va .agenda-publica .resultado-vitrine button.action-confirm {
+  color: var(--brand-accent-foreground, var(--primary-foreground));
+  background: var(--brand-accent, var(--primary));
+  border-color: transparent;
+}
 .va .agenda-publica .ficha {
   min-width: 0;
   display: grid;
@@ -944,7 +960,7 @@
   --regua: #4d4c46;
   --sombra: #0001;
 }
-.vitrine-livre .va {
+.vitrine-livre .va[data-modelo] {
   --background: var(--papel);
   --foreground: var(--letra);
   --muted-foreground: var(--aux);

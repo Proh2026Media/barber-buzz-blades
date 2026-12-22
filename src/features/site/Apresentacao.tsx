@@ -1,3 +1,4 @@
+import { acompanharCapa } from "@/lib/topo-da-capa";
 import { useState, useId, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -210,7 +211,7 @@ export function Apresentacao({
                   />
                 )}
               </div>
-              <div className="lp-topo">
+              <div ref={acompanharCapa} className="lp-topo">
                 {fixo && !previa ? (
                   <a href="/" className="lp-assinatura">
                     {assinatura}

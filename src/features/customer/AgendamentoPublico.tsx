@@ -9,12 +9,17 @@ import type { LandingData } from "@/features/marketing/shop-landing";
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { useRegrasAgenda, useVezAgenda } from "./booking/sugestoes";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { TicketData } from "./booking/ticket";
+import { AtivarChave } from "../auth/AcessoRapido";
+import { useAtualizacao } from "@/features/refresh/registro";
+import { useConfirmarNaVitrine, type FalhaPublica } from "./booking/useConfirmarNaVitrine";
+import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   Calendar,
+  CalendarCheck,
   LogIn,
   RotateCcw,
   Sunrise,
@@ -43,6 +48,7 @@ import {
 } from "@/lib/shop/appointments";
 import { brandCornerClass, brandFontScopeClass, brandVariables } from "@/lib/shop/branding";
 import {
+  BookingDone,
   BookingDateChoices,
   BookingProfessionalCard,
   BookingReview,
@@ -102,7 +108,8 @@ export function AgendamentoNaPagina({
   revisaoEscolha?: number;
 }) {
   const { t } = useI18n();
-  const { session } = useAuthSession();
+  const conta = useAuthSession();
+  const { session } = conta;
   const catalogo = useCatalogoAgendaPublica(host, contexto.loja);
   const marcaIncompativel = catalogo.data && catalogo.data.marca.id !== lojaId;
   return (
@@ -181,7 +188,7 @@ export function AgendamentoNaPagina({
           catalogo={catalogo.data}
           naPagina
           revisaoEscolha={revisaoEscolha}
-          comSessao={Boolean(session)}
+          conta={conta}
         />
       ) : (
         <LoadingState variant="cards" count={2} label={t("booking.loadingCatalog")} />
@@ -191,6 +198,7 @@ export function AgendamentoNaPagina({
 }
 
 export function AgendamentoPublico(contexto: Contexto) {
+  const conta = useAuthSession();
   const { t } = useI18n();
   const host = window.location.hostname;
   const catalogo = useCatalogoAgendaPublica(host, contexto.loja);
@@ -199,7 +207,7 @@ export function AgendamentoPublico(contexto: Contexto) {
   if (catalogo.data === null)
     return <Navigate to="/auth" replace search={acessoAoAgendamento(contexto)} />;
   if (!catalogo.data) return <Abertura />;
-  return <AgendaDaLoja {...contexto} host={host} catalogo={catalogo.data} />;
+  return <AgendaDaLoja {...contexto} host={host} catalogo={catalogo.data} conta={conta} />;
 }
 
 function primeiroDiaAberto(inicio: string, fim: string, fechados: number[]) {
@@ -222,13 +230,13 @@ function AgendaDaLoja({
   aoEscolherContato,
   atual = true,
   naPagina = false,
-  comSessao = false,
+  conta,
   revisaoEscolha,
 }: Contexto & {
   host: string;
   catalogo: Catalogo;
   naPagina?: boolean;
-  comSessao?: boolean;
+  conta: ReturnType<typeof useAuthSession>;
   revisaoEscolha?: number;
 }) {
   const { t, intlLocale } = useI18n();
@@ -395,9 +403,64 @@ function AgendaDaLoja({
   };
   const acesso = acessoAoAgendamento(selecaoNoDestino);
   const [entrando, setEntrando] = useState(false);
-  const [erroPrazo, avisarPrazo] = useState<ReturnType<typeof motivoPrazo> | null>(null);
-  useEffect(() => avisarPrazo(null), [dia, hora, profissional, servico?.id]);
-
+  const trava = useRef(false);
+  const cliente = conta.session?.user.id;
+  const [erroPrazo, avisarPrazo] = useState<FalhaPublica | null>(null);
+  const [resultado, concluir] = useState<{
+    cliente: string;
+    loja: string;
+    revisao?: number;
+    ticket: TicketData | null;
+  } | null>(null);
+  useAtualizacao({
+    contexto: JSON.stringify([marca.id, cliente, profissional, servico?.id, dia, hora]),
+    ocupado: entrando,
+    agenda: true,
+    edicao: Boolean(!resultado && horario),
+  });
+  const { vinculo, confirmar } = useConfirmarNaVitrine({
+    host,
+    loja: marca.id,
+    slug: loja,
+    conta,
+    revisando: Boolean(horario && escolha && !resultado),
+  });
+  const podeConfirmar = Boolean(cliente && vinculo.data?.acao === "confirmar" && !vinculo.isError);
+  const aguardando =
+    entrando ||
+    conta.loading ||
+    Boolean(cliente && (vinculo.isPending || (vinculo.isError && vinculo.isFetching)));
+  const rotulo = entrando
+    ? t("booking.booking")
+    : aguardando
+      ? t("bookings.checking")
+      : !cliente
+        ? t("rapido.entrarConfirmar")
+        : vinculo.isError
+          ? t("common.retry")
+          : podeConfirmar
+            ? t("site.agendar")
+            : t("rapido.continuar");
+  const recado =
+    cliente && vinculo.isError ? (
+      <p role="alert">{t("booking.errorShopUnavailable")}</p>
+    ) : (
+      podeConfirmar && vinculo.data?.recado && <p className="text-sm">{vinculo.data.recado}</p>
+    );
+  // A falha precisa continuar visível quando a vaga perdida é removida da seleção.
+  useEffect(() => {
+    if (hora) avisarPrazo(null);
+  }, [hora, dia, profissional, servico?.id]);
+  useEffect(() => avisarPrazo(null), [cliente, marca.id]);
+  useEffect(() => {
+    if (
+      resultado &&
+      (resultado.cliente !== cliente ||
+        resultado.loja !== marca.id ||
+        resultado.revisao !== revisaoEscolha)
+    )
+      concluir(null);
+  }, [cliente, resultado, marca.id, revisaoEscolha]);
   if (novaEscolha) {
     // Aplica o clique na vitrine sem remontar a agenda nem perder escolhas compatíveis.
     setRevisaoAplicada(revisaoEscolha);
@@ -437,10 +500,66 @@ function AgendaDaLoja({
   }
 
   async function continuar() {
-    if (entrando || !servico || !horario || !profissional) return;
+    if (
+      trava.current ||
+      aguardando ||
+      resultado ||
+      !escolha ||
+      !servico ||
+      !horario ||
+      !profissional
+    )
+      return;
+    if (cliente && vinculo.isError) {
+      void vinculo.refetch();
+      return;
+    }
+    if (conta.currentSession.current?.user.id !== cliente) return;
+    trava.current = true;
     setEntrando(true);
     avisarPrazo(null);
     try {
+      if (cliente && podeConfirmar) {
+        medir(marca.id, "revisao");
+        const resposta = await confirmar(
+          escolha,
+          horario.toISOString(),
+          Boolean(direto),
+          turnoAtual,
+        );
+        if (conta.currentSession.current?.user.id !== cliente) return;
+        if ("falha" in resposta) {
+          if (resposta.falha === "booking.uncertainTitle") {
+            concluir({ cliente, loja: marca.id, revisao: revisaoEscolha, ticket: null });
+          } else {
+            avisarPrazo(resposta.falha);
+            if (resposta.falha === "rodizio.mudou") escolherProfissional(null);
+            definirHora(undefined);
+            void grade.refetch();
+          }
+          return;
+        }
+        concluir({
+          cliente,
+          loja: marca.id,
+          revisao: revisaoEscolha,
+          ticket: {
+            startsAt: resposta.reserva.starts_at,
+            endsAt: resposta.reserva.ends_at,
+            priceCents: resposta.reserva.booked_price_cents,
+            serviceName: servico.name,
+            serviceIcon: servico.icon,
+            staffName: escolha.pessoa,
+            staffPhoto: escolha.foto,
+            staffId: resposta.reserva.staff_id,
+            showStaffAvatar: !direto,
+          },
+        });
+        definirHora(undefined);
+        return;
+      }
+      // Visitantes ainda precisam entrar e confirmar. Quem não é cliente passa
+      // pelo vínculo no painel. O retorno de um link nunca grava uma reserva.
       await garantirPrazo({
         loja: marca.id,
         servico: servico.id,
@@ -448,9 +567,9 @@ function AgendaDaLoja({
         host,
         inicio: horario.toISOString(),
       });
-      medir(marca.id, comSessao ? "revisao" : "identificacao");
+      medir(marca.id, cliente ? "revisao" : "identificacao");
       guardarEscolhas();
-      if (comSessao) {
+      if (cliente) {
         await navigate({ to: "/app", search: buscaAgenda(selecaoNoDestino) });
       } else {
         await navigate({ to: "/auth", search: acesso });
@@ -459,6 +578,7 @@ function AgendaDaLoja({
       avisarPrazo(motivoPrazo(e));
       void grade.refetch();
     } finally {
+      trava.current = false;
       setEntrando(false);
     }
   }
@@ -624,6 +744,47 @@ function AgendaDaLoja({
       </div>
     </BookingDateChoices>
   );
+  if (
+    resultado &&
+    cliente === resultado.cliente &&
+    marca.id === resultado.loja &&
+    resultado.revisao === revisaoEscolha
+  ) {
+    const verHorarios = () =>
+      void navigate({ to: "/app", search: { ...buscaAgenda({ loja }), tab: "reservas" } });
+    return (
+      <div className="resultado-vitrine mx-auto w-full max-w-xl space-y-4">
+        {resultado.ticket ? (
+          <>
+            <BookingDone
+              title={t("booking.reserved")}
+              variosHorarios={false}
+              data={resultado.ticket}
+              now={new Date()}
+              timeZone={fuso}
+              onSeeBookings={verHorarios}
+              onAnother={() => {
+                concluir(null);
+                escolherServico(undefined);
+                if (!direto) escolherProfissional(null);
+                void grade.refetch();
+                orientar(direto ? "va-servicos" : "va-equipe");
+              }}
+            />
+            <AtivarChave />
+          </>
+        ) : (
+          <div className="space-y-3" role="alert">
+            <h3 className="font-bold">{t("booking.uncertainTitle")}</h3>
+            <p>{t("booking.uncertainHint", { aba: t("nav.booking") })}</p>
+            <button type="button" className="action-button action-confirm" onClick={verHorarios}>
+              {t("booking.trackOne")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
   const revisao = horario && escolha && servico && (
     <BookingReview
       ticket={{
@@ -639,11 +800,13 @@ function AgendaDaLoja({
       timeZone={fuso}
       duration={escolha.duracao}
       price={dinheiro(escolha.preco)}
-      buttonLabel={t(comSessao ? "rapido.continuar" : "rapido.entrarConfirmar")}
-      buttonIcon={LogIn}
-      busy={entrando}
+      buttonLabel={rotulo}
+      buttonIcon={podeConfirmar ? CalendarCheck : LogIn}
+      busy={aguardando}
       onConfirm={() => void continuar()}
-    />
+    >
+      {recado}
+    </BookingReview>
   );
 
   if (vitrine && !opcoes.length)
@@ -676,7 +839,7 @@ function AgendaDaLoja({
       orientar(direto ? "va-servicos" : "va-equipe");
     };
     return (
-      <div className="painel">
+      <div className="painel" inert={entrando} aria-busy={entrando}>
         <EquipeVitrine
           data={vitrine}
           equipe={equipe}
@@ -791,7 +954,11 @@ function AgendaDaLoja({
             </>
           )}
         </DatasAgenda>
-        {erroPrazo && <p role="alert">{t(erroPrazo)}</p>}
+        {erroPrazo && (
+          <p role="alert" className="font-semibold text-destructive">
+            {t(erroPrazo)}
+          </p>
+        )}
         {hora && horario && escolha && servico && (
           <section className="final va-etapa" id="va-resumo" aria-label={t("booking.summaryAria")}>
             <FichaAgenda
@@ -803,14 +970,15 @@ function AgendaDaLoja({
               hora={hora}
               duracao={escolha.duracao}
             />
+            {recado}
             <button
               type="button"
               className="principal"
-              disabled={entrando}
+              disabled={aguardando}
               onClick={() => void continuar()}
             >
-              {t(comSessao ? "rapido.continuar" : "rapido.entrarConfirmar")}
-              <ArrowRight />
+              {rotulo}
+              {podeConfirmar ? <CalendarCheck aria-hidden /> : <ArrowRight aria-hidden />}
             </button>
           </section>
         )}
@@ -818,7 +986,7 @@ function AgendaDaLoja({
     );
   }
   const passos = (
-    <div className="space-y-3">
+    <div className="space-y-3" inert={entrando} aria-busy={entrando}>
       {!opcoes.length ? (
         <EmptyState
           variant="plain"
@@ -842,7 +1010,11 @@ function AgendaDaLoja({
           </StepCard>
 
           <StepCard {...etapas.card("review")} title={t("booking.step.review")}>
-            {erroPrazo && <p role="alert">{t(erroPrazo)}</p>}
+            {erroPrazo && (
+              <p role="alert" className="font-semibold text-destructive">
+                {t(erroPrazo)}
+              </p>
+            )}
             {revisao}
           </StepCard>
         </>

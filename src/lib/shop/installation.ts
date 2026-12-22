@@ -11,6 +11,19 @@ import {
   resolveBrandColors,
 } from "./branding";
 
+// Permite ao navegador reconhecer apenas o app do endereço e perfil em exibição.
+function aplicativosRelacionados(dominio: string, inicio: string) {
+  const consulta = new URLSearchParams({ dominio });
+  if (inicio !== "/") consulta.set("profissional", inicio.slice(1));
+  return [
+    {
+      platform: "webapp",
+      id: "https://" + dominio + inicio,
+      url: "/identidade/manifesto?" + consulta,
+    },
+  ];
+}
+
 /** Identidade pública da instalação. A loja é resolvida exclusivamente pelo domínio. */
 export async function shopIdentity(url: URL): Promise<Response> {
   const apple = url.pathname === "/apple-touch-icon.png";
@@ -24,9 +37,15 @@ export async function shopIdentity(url: URL): Promise<Response> {
   if (!/^[a-z0-9.-]+$/.test(domain)) return new Response(null, { status: 400 });
   if ([platform, "localhost", "127.0.0.1"].includes(domain)) {
     if (!icon) {
-      return new Response(manifestoDaPlataforma, {
-        headers: { "Content-Type": "application/manifest+json" },
-      });
+      return Response.json(
+        {
+          ...JSON.parse(manifestoDaPlataforma),
+          related_applications: aplicativosRelacionados(domain, "/"),
+        },
+        {
+          headers: { "Content-Type": "application/manifest+json" },
+        },
+      );
     }
     return new Response(null, {
       status: 302,
@@ -138,6 +157,7 @@ export async function shopIdentity(url: URL): Promise<Response> {
       id: inicio,
       scope: "/",
       start_url: inicio,
+      related_applications: aplicativosRelacionados(domain, inicio),
       display: "standalone",
       lang: "pt-BR",
       name,

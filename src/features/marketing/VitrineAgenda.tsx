@@ -1,3 +1,4 @@
+import { acompanharCapa } from "@/lib/topo-da-capa";
 import { isStandalone } from "@/lib/standalone";
 import { Abertura } from "@/components/Abertura";
 import { Apresentacao } from "../site/Apresentacao";
@@ -7,12 +8,12 @@ import { Medicao } from "../site/medicao";
 import { orientar } from "../customer/booking/foco";
 import { Expediente } from "./Expediente";
 import { assinaturaDaAgenda } from "./identidade-agenda";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
-import { Instagram, MapPin, MessageCircle, RefreshCw, Check, Moon, UserRound } from "lucide-react";
+import { Instagram, MapPin, MessageCircle, Check, Moon, UserRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
@@ -31,63 +32,6 @@ function nomeCurto(nome: string) {
   return partes.length === 1
     ? partes[0]
     : partes[0] + " " + Array.from(partes[partes.length - 1])[0].toLocaleUpperCase("pt-BR") + ".";
-}
-
-// A atualização nativa continua no navegador. Completar o gesto em modo instalado.
-function useAtualizar() {
-  const indicador = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = indicador.current;
-    if (!el) return;
-    let inicio: number | null = null,
-      dist = 0,
-      x = 0;
-    function limpar() {
-      inicio = null;
-      dist = 0;
-      el!.style.opacity = "0";
-    }
-    function comecar(e: TouchEvent) {
-      limpar();
-      if (
-        window.scrollY > 0 ||
-        e.touches.length !== 1 ||
-        (window.visualViewport?.scale ?? 1) > 1 ||
-        document.querySelector("dialog[open],[role=dialog]") ||
-        (e.target as Element).closest("input,textarea,select")
-      )
-        return;
-      inicio = e.touches[0].clientY;
-      x = e.touches[0].clientX;
-    }
-    function mover(e: TouchEvent) {
-      if (inicio === null) return;
-      if (e.touches.length !== 1 || window.scrollY > 0 || !e.cancelable) return limpar();
-      dist = e.touches[0].clientY - inicio;
-      if (dist < 0 || Math.abs(e.touches[0].clientX - x) > Math.max(8, dist)) return limpar();
-      if (dist < 4) return;
-      e.preventDefault();
-      el!.style.opacity = String(Math.min(1, dist / 95));
-      el!.style.transform =
-        "translateY(" + Math.min(56, dist / 2) + "px) rotate(" + dist * 2 + "deg)";
-    }
-    function soltar() {
-      const pronto = dist >= 100;
-      limpar();
-      if (pronto) window.location.reload();
-    }
-    window.addEventListener("touchstart", comecar, { passive: true });
-    window.addEventListener("touchmove", mover, { passive: false });
-    window.addEventListener("touchend", soltar);
-    window.addEventListener("touchcancel", limpar);
-    return () => {
-      window.removeEventListener("touchstart", comecar);
-      window.removeEventListener("touchmove", mover);
-      window.removeEventListener("touchend", soltar);
-      window.removeEventListener("touchcancel", limpar);
-    };
-  }, []);
-  return indicador;
 }
 
 export function VitrineAgenda({
@@ -147,7 +91,6 @@ export function VitrineAgenda({
     orientar(destino.barber || pessoa ? (destino.service ? "va-dia" : "va-servicos") : "va-equipe");
   }
   const hora = useHoraNaLoja(shop.timezone);
-  const indicador = useAtualizar();
   const social = useRef<HTMLDialogElement>(null);
   const foto = pessoa?.capa || pessoa?.foto || shop.hero_image_url;
   const [pronta, mostrar] = useState<string | null>(null);
@@ -236,9 +179,6 @@ export function VitrineAgenda({
   if (!demo && landing.enabled && pagina.isPending) return <Abertura />;
   return (
     <div className="va" data-modelo={modelo}>
-      <div ref={indicador} aria-hidden className="va-atualizar">
-        <RefreshCw />
-      </div>
       <div className="va-pagina">
         {modelo === "agenda" && (
           <header className="va-cabeca">
@@ -289,7 +229,9 @@ export function VitrineAgenda({
                   )}
                 </div>
               )}
-              <div className="va-controles">{controles}</div>
+              <div ref={acompanharCapa} className="va-controles">
+                {controles}
+              </div>
             </div>
             <h1 className={marcaTexto && !pessoa ? "va-assinatura va-vertical" : "va-assinatura"}>
               {pessoa ? (

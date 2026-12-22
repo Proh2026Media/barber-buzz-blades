@@ -182,7 +182,10 @@ function MercadoPagoConnectionPage() {
       : "/shop";
 
   return (
-    <main className="mb-page flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground">
+    <main
+      aria-busy={waiting || busy}
+      className="mb-page flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground"
+    >
       <div className="entry-result-card w-full max-w-xl space-y-5 p-5 sm:p-8">
         <ResultHero
           icon={CreditCard}

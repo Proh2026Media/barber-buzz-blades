@@ -1,5 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { GestoDoQuadro } from "@/features/refresh/registro";
+import { gestoDoManual } from "@/features/refresh/gesto";
 import { requireRole } from "@/lib/auth/guards";
 import { isPlatformApexHost } from "@/lib/shop/host";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/kit-da-marca")({
 function KitDaMarca() {
   const { t } = useI18n();
   const quadro = useRef<HTMLIFrameElement>(null);
+  const atualizar = useContext(GestoDoQuadro);
   const [capitulo, selecionar] = useState("identidade");
   const [html, carregar] = useState("");
   const [falha, sinalizar] = useState(false);
@@ -29,10 +32,19 @@ function KitDaMarca() {
     void supabase.rpc("ler_manual_da_marca", { p_capitulo: capitulo }).then(({ data, error }) => {
       if (!ativo) return;
       if (error || !data) sinalizar(true);
-      else carregar(data);
+      else carregar(data + gestoDoManual(window.location.origin));
     });
     function navegar(evento: MessageEvent) {
-      if (evento.source !== quadro.current?.contentWindow) return;
+      if (
+        !quadro.current ||
+        evento.source !== quadro.current.contentWindow ||
+        evento.origin !== "null"
+      )
+        return;
+      if (evento.data?.tipo === "gesto-manual") {
+        atualizar(evento.data.gesto);
+        return;
+      }
       if (evento.data === "cantos" || evento.data === "identidade") selecionar(evento.data);
     }
     const { data } = supabase.auth.onAuthStateChange((evento) => {
@@ -44,14 +56,14 @@ function KitDaMarca() {
       data.subscription.unsubscribe();
       window.removeEventListener("message", navegar);
     };
-  }, [capitulo, tentativa]);
+  }, [capitulo, tentativa, atualizar]);
 
   if (falha) return <button onClick={() => repetir(tentativa + 1)}>{t("common.retry")}</button>;
   return (
     <iframe
       ref={quadro}
       title="Brand Kit Aurset"
-      className="block h-dvh w-full border-0"
+      className="manual-marca block h-dvh w-full border-0"
       sandbox="allow-scripts allow-popups"
       referrerPolicy="no-referrer"
       srcDoc={html}

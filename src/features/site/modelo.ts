@@ -5,6 +5,14 @@ export const formatos = ["agenda", "site", "integrado"] as const;
 export type Formato = (typeof formatos)[number];
 export const modelosSite = ["continua", "scrooll", "editorial", "galeria"] as const;
 export type ModeloSite = (typeof modelosSite)[number];
+/** A entrada usa o modelo publicado, inclusive quando o atalho abre diretamente a agenda. */
+export function modeloDaEntrada(dados: unknown, loja: string | null): ModeloSite | null {
+  if (!loja || !dados || typeof dados !== "object" || !("loja" in dados) || dados.loja !== loja)
+    return null;
+  const modelo = "modelo" in dados ? dados.modelo : null;
+  return modelosSite.find((item) => item === modelo) ?? "continua";
+}
+
 export type Abertura = "agenda" | "link";
 export type Nivel = "autonomia" | "aprovacao" | "gestao";
 export type Foto = { foto: string; legenda: string; servico?: string; autorizado: boolean };

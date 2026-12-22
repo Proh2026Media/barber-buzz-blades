@@ -1,3 +1,4 @@
+import { acompanharCapa } from "@/lib/topo-da-capa";
 import { useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import {
   ArrowUpRight,
@@ -113,6 +114,7 @@ function PaginaFotografica({
     );
   const header = (
     <header
+      ref={acompanharCapa}
       className={ed ? "limite cabeca" : ""}
       onKeyDown={(e) => {
         if (e.key === "Escape") abrir(false);

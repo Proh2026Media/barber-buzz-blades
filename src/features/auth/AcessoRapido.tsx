@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Fingerprint, Mail, KeyRound } from "lucide-react";
+import { Campo } from "./acesso/Campo";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { suportaChave } from "@/lib/auth/agendamento-rapido";
@@ -107,25 +108,30 @@ export function AcessoRapido({
       )}
       <form className="acesso-form" noValidate={Boolean(destino)} onSubmit={confirmar}>
         {!destino ? (
-          <label className="grid gap-1">
-            {t("auth.field.email")}
+          <Campo id="acesso-email-rapido" icone={Mail} rotulo={t("auth.field.email")}>
             <input
-              className="min-h-12 w-full rounded-[var(--button-radius)] border border-border bg-background px-3 text-base text-foreground"
+              id="acesso-email-rapido"
+              placeholder={t("auth.field.emailPlaceholder")}
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </label>
+          </Campo>
         ) : (
           <>
             <p role="status">{t("rapido.enviado", { email: destino })}</p>
-            <label className="grid gap-1">
-              {t("rapido.codigoSeis")}
+            <Campo
+              id="acesso-codigo-rapido"
+              icone={KeyRound}
+              rotulo={t("rapido.codigoSeis")}
+              erro={formatoInvalido ? t("rapido.formatoCodigo") : null}
+              erroId="acesso-formato-codigo"
+            >
               <input
                 ref={campoCodigo}
-                className="min-h-12 w-full rounded-[var(--button-radius)] border border-border bg-background px-3 text-base text-foreground"
+                id="acesso-codigo-rapido"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -143,12 +149,7 @@ export function AcessoRapido({
                   setErro("");
                 }}
               />
-            </label>
-            {formatoInvalido && (
-              <p id="acesso-formato-codigo" role="alert">
-                {t("rapido.formatoCodigo")}
-              </p>
-            )}
+            </Campo>
           </>
         )}
         <button className="acesso-botao" disabled={ocupado}>
@@ -183,7 +184,12 @@ export function AcessoRapido({
         </div>
       )}
       {erro && <p role="alert">{erro}</p>}
-      <button className="action-button" type="button" disabled={ocupado} onClick={usarSenha}>
+      <button
+        className="acesso-link acesso-link-centro"
+        type="button"
+        disabled={ocupado}
+        onClick={usarSenha}
+      >
         {t("rapido.senha")}
       </button>
     </div>

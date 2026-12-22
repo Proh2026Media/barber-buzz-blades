@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { destaOrigem, observarConvite } from "./pwa-install.ts";
 import { prepararEntradaInstalada, profissionalDoManifesto } from "./standalone.ts";
 
 test("a instalação só usa o profissional resolvido pela rota pública, mesmo após recalcular a identidade", () => {
@@ -136,5 +137,78 @@ test("a entrada instalada respeita os links do site em domínio próprio e no su
     ]) {
       assert.equal(abrir(link, { dominio, chaves }).destino, undefined);
     }
+  }
+});
+
+test("o anúncio de um aplicativo só vale para o manifesto da própria loja", () => {
+  const origem = "https://loja-a.aurset.app";
+  const url = "/identidade/manifesto?dominio=loja-a.aurset.app";
+  const app = { platform: "webapp", id: origem + "/", url };
+  assert.ok(destaOrigem(app, origem));
+  assert.ok(destaOrigem({ platform: "webapp", url }, origem));
+  assert.ok(!destaOrigem({ ...app, platform: "play" }, origem));
+  assert.ok(!destaOrigem({ ...app, url: "/outro" }, origem));
+  assert.ok(!destaOrigem({ ...app, url: url.replace("loja-a", "loja-b") }, origem));
+  assert.ok(!destaOrigem(app, "https://loja-b.aurset.app"));
+});
+
+test("a instalação fecha o convite em definitivo mesmo se uma consulta anterior terminar depois", async (t) => {
+  const origem = "https://loja-a.aurset.app";
+  const janela = new EventTarget();
+  const documento = new EventTarget();
+  const local = new Map<string, string>();
+  const navegador = {
+    userAgent: "Android",
+    standalone: false,
+    getInstalledRelatedApps: async (): Promise<{ platform: string; id: string }[]> => [],
+  };
+  for (const [chave, valor] of Object.entries({
+    window: janela,
+    document: documento,
+    location: { origin: origem },
+    navigator: navegador,
+    localStorage: {
+      getItem: (k: string) => local.get(k),
+      setItem: (k: string, v: string) => local.set(k, v),
+    },
+  })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, chave);
+    Object.defineProperty(globalThis, chave, { configurable: true, value: valor });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, chave, original);
+      else Reflect.deleteProperty(globalThis, chave);
+    });
+  }
+  let visivel = false;
+  const observar = () =>
+    observarConvite((convite) => {
+      visivel = !!convite;
+    });
+  const oferecer = async () => {
+    janela.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true }));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  };
+  for (const caso of ["instalado", "safari", "detectado", "novo"]) {
+    navegador.standalone = caso === "instalado";
+    navegador.userAgent = caso === "safari" ? "iPhone" : "Android";
+    navegador.getInstalledRelatedApps = async () =>
+      caso === "detectado" ? [{ platform: "webapp", id: origem + "/" }] : [];
+    const parar = observar();
+    assert.equal(visivel, false);
+    await oferecer();
+    assert.equal(visivel, caso === "novo", caso);
+    if (caso === "novo") {
+      let concluir!: (apps: []) => void;
+      const consulta = new Promise<[]>((resolve) => {
+        concluir = resolve;
+      });
+      navegador.getInstalledRelatedApps = () => consulta;
+      janela.dispatchEvent(new Event("pageshow"));
+      janela.dispatchEvent(new Event("appinstalled"));
+      concluir([]);
+      await oferecer();
+      assert.equal(visivel, false);
+    }
+    parar();
   }
 });

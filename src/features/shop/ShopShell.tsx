@@ -6,6 +6,7 @@ import { WhatsAppHealthIndicator } from "@/features/platform/WhatsAppHealthIndic
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
 import { SettingsPanel, SettingsPanels } from "./settings/SettingsPanels";
 import { useDevice } from "@/lib/device";
+import { voltarAoTopo } from "@/lib/rolagem";
 import { WorkspaceFrame, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import { useWaiting } from "@/features/waiting/useWaiting";
 import { WaitingSettings } from "@/features/waiting/WaitingSettings";
@@ -637,7 +638,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   // plataforma já fazia assim). Atalhos que rolam até uma âncora rodam depois e continuam valendo.
   const mainRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 });
+    voltarAoTopo(mainRef.current);
   }, [tab]);
   // Sugestões de preço esperando o parceiro decidir (0 esconde o atalho; null = não carregou).
   const [suggestionCount, setSuggestionCount] = useState<number | null>(0);

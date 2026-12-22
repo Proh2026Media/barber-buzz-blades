@@ -1,50 +1,20 @@
 export const limite = 100;
 
-const camada = [
-  "dialog[open]",
-  "[role=dialog]",
-  "[role=alertdialog]",
-  "[aria-modal=true]",
-  "[role=listbox]",
-  "[role=menu]",
-  "[data-radix-popper-content-wrapper]",
-  "[data-refresh-ignore][data-state=open]",
-].join(",");
-
 export function sobreposto() {
+  const camada = [
+    "dialog[open]",
+    "[role=dialog]",
+    "[role=alertdialog]",
+    "[aria-modal=true]",
+    "[role=listbox]",
+    "[role=menu]",
+    "[data-radix-popper-content-wrapper]",
+    "[data-refresh-ignore][data-state=open]",
+  ].join(",");
+
   return [...document.querySelectorAll<HTMLElement>(camada)].some(
     (n) => !n.closest("[hidden],[aria-hidden=true]") && n.getClientRects().length > 0,
   );
-}
-
-const interativo =
-  "input,textarea,select,option,label,button,a,video,audio,iframe,canvas,[contenteditable],[draggable=true],[role=button],[role=slider],[role=combobox],[aria-roledescription=carousel],[data-refresh-ignore],[data-radix-scroll-area-viewport]";
-
-function noTopo(el: Element) {
-  if (
-    !el.isConnected ||
-    window.scrollY > 0 ||
-    document.documentElement.scrollTop > 0 ||
-    document.body.scrollTop > 0 ||
-    (window.visualViewport?.scale ?? 1) !== 1 ||
-    sobreposto() ||
-    window.getSelection()?.isCollapsed === false
-  ) {
-    return false;
-  }
-
-  for (const main of document.querySelectorAll<HTMLElement>("main")) {
-    if (main.getClientRects().length > 0 && main.scrollTop > 0) return false;
-  }
-
-  for (let p: Element | null = el; p; p = p.parentElement) {
-    if (p.scrollTop > 0) return false;
-    const css = getComputedStyle(p);
-    if (p.scrollWidth > p.clientWidth + 1 && /(auto|scroll)/.test(css.overflowX)) return false;
-    if (css.touchAction === "none" || css.touchAction === "pan-x") return false;
-  }
-
-  return true;
 }
 
 type Inicio = { x: number; y: number; id: number; el: Element; dist: number };
@@ -54,6 +24,48 @@ export function acompanhar(
   soltou: () => void,
   livre: () => boolean,
 ) {
+  return observar(mostrar, soltou, livre, limite, sobreposto);
+}
+
+// Também executado no documento isolado do manual. Só depende dos argumentos e do navegador.
+function observar(
+  mostrar: (dist: number) => void,
+  soltou: () => void,
+  livre: () => boolean,
+  limite: number,
+  sobreposto: () => boolean,
+) {
+  // Links e botões comuns aceitam o gesto vertical. Campos, seletores e superfícies de
+  // desenho continuam donos do toque. O arrasto lateral e as bordas do aparelho são nativos.
+  const interativo =
+    "input,textarea,select,option,label,video,audio,iframe,canvas,[contenteditable],[draggable=true],[role=slider],[role=combobox],[data-refresh-ignore]";
+
+  function noTopo(el: Element) {
+    if (
+      !el.isConnected ||
+      window.scrollY > 0 ||
+      document.documentElement.scrollTop > 0 ||
+      document.body.scrollTop > 0 ||
+      Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01 ||
+      sobreposto() ||
+      window.getSelection()?.isCollapsed === false
+    ) {
+      return false;
+    }
+
+    for (const main of document.querySelectorAll<HTMLElement>("main, [data-rolagem-pagina]")) {
+      if (main.getClientRects().length > 0 && main.scrollTop > 0) return false;
+    }
+
+    for (let p: Element | null = el; p; p = p.parentElement) {
+      if (p.scrollTop > 0) return false;
+      const css = getComputedStyle(p);
+      if (css.touchAction === "none" || css.touchAction === "pan-x") return false;
+    }
+
+    return true;
+  }
+
   let inicio: Inicio | null = null;
 
   function cancelar() {
@@ -98,12 +110,10 @@ export function acompanhar(
       return cancelar();
     }
     inicio.dist = dy;
-    if (dy < 5) {
-      mostrar(0);
-      return;
-    }
-    e.preventDefault();
-    mostrar(dy);
+    // No WebKit, deixar o primeiro deslocamento vertical passar pode entregar
+    // a sequência ao navegador antes do segundo touchmove.
+    if (dy > 0 && dy > dx && e.cancelable) e.preventDefault();
+    mostrar(dy < 5 ? 0 : dy);
   }
 
   function fim(e: TouchEvent) {
@@ -119,6 +129,7 @@ export function acompanhar(
       Math.abs(t.clientX - inicio.x) <= (t.clientY - inicio.y) * 0.65 &&
       noTopo(inicio.el) &&
       livre();
+    if (inicio.dist >= 5 && e.cancelable) e.preventDefault();
     cancelar();
     if (ok) soltou();
   }
@@ -127,10 +138,16 @@ export function acompanhar(
   const { signal } = ctl;
   window.addEventListener("touchstart", comecar, { passive: true, signal });
   window.addEventListener("touchmove", mover, { passive: false, signal });
-  window.addEventListener("touchend", fim, { signal });
+  window.addEventListener("touchend", fim, { passive: false, signal });
   window.addEventListener("touchcancel", cancelar, { signal });
   window.addEventListener("blur", cancelar, { signal });
-  window.addEventListener("scroll", cancelar, { signal, capture: true });
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (inicio && !noTopo(inicio.el)) cancelar();
+    },
+    { signal, capture: true },
+  );
   window.addEventListener("hashchange", cancelar, { signal });
   window.addEventListener("popstate", cancelar, { signal, capture: true });
   document.addEventListener("visibilitychange", cancelar, { signal });
@@ -142,4 +159,13 @@ export function acompanhar(
       ctl.abort();
     },
   };
+}
+
+/** O iframe do manual tem origem opaca. Repasse somente a distância e o fim
+ * do gesto, nunca a sessão ou o conteúdo do quadro. */
+export function gestoDoManual(origem: string) {
+  return `<script>(function(){
+    const avisar = (gesto) => parent.postMessage({ tipo:"gesto-manual", gesto }, ${JSON.stringify(origem)});
+    (${observar.toString()})(avisar,()=>avisar("atualizar"),()=>true,${limite},${sobreposto.toString()});
+  })();</script>`;
 }

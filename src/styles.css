@@ -2959,23 +2959,6 @@ body:has(:is(.arena-workspace, .brand-page)[class*="brand-corners-"])
 .arena-workspace.brand-chrome-floating > header {
   padding-top: 1rem;
 }
-/* Piso do app instalado: alguns WebViews não informam o recuo do topo. Fica
-   fora de camada e depois da regra de 640px para valer no celular. Só no iOS
-   (`-webkit-touch-callout`), onde a barra de status translúcida fica sobre o
-   conteúdo; no Android instalado a barra não cobre a página e o piso só
-   abriria um vão vazio no topo. No cabeçalho flutuante o piso vai na margem. */
-@supports (-webkit-touch-callout: none) {
-  @media (max-width: 640px) and (display-mode: standalone) {
-    .arena-workspace > header {
-      padding-top: max(3.25rem, var(--app-safe-top, env(safe-area-inset-top)));
-    }
-    .arena-workspace.brand-chrome-floating > header {
-      padding-top: 1rem;
-      margin-top: max(3.25rem, var(--app-safe-top, env(safe-area-inset-top)));
-    }
-  }
-}
-
 /* Janelas de confirmação no celular: margem lateral e rolagem quando passam da tela. */
 @media (max-width: 640px) {
   [role="alertdialog"] {

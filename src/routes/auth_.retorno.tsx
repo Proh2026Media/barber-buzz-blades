@@ -107,7 +107,10 @@ function GoogleRelayReturn() {
   }
 
   return (
-    <main className="mb-page flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground">
+    <main
+      aria-busy={phase === "working"}
+      className="mb-page flex min-h-dvh items-center justify-center bg-background px-4 py-8 text-foreground"
+    >
       <div className="entry-result-card w-full max-w-sm space-y-5 p-6 sm:p-8">
         <p className="flex items-center justify-center gap-2 text-sm font-semibold">
           <GoogleMark />

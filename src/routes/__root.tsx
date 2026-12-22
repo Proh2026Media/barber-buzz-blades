@@ -233,6 +233,7 @@ function ManifestoDoAplicativo() {
 }
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { queryClient } = Route.useRouteContext();
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
@@ -240,7 +241,10 @@ function RootShell({ children }: { children: ReactNode }) {
         <ManifestoDoAplicativo />
       </head>
       <body>
-        {children}
+        <QueryClientProvider client={queryClient}>
+          <VisibleViewport />
+          <AtualizarPagina>{children}</AtualizarPagina>
+        </QueryClientProvider>
         <Scripts />
       </body>
     </html>
@@ -248,7 +252,6 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
   const identidade = Route.useLoaderData();
   const router = useRouter();
   const rota = useRouterState({ select: (estado) => estado.matches.at(-1)?.routeId });
@@ -267,20 +270,17 @@ function RootComponent() {
   useShopFavicon(identidade?.marca?.logo);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <VisibleViewport />
+    <>
       <PwaRegister />
       <PushAccountGuard />
       <PwaInstallProvider>
         <PwaInstallBanner fallback />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <IdentidadeDeAbertura marca={identidade?.marca ?? null}>
-          <AtualizarPagina>
-            <Outlet />
-          </AtualizarPagina>
+          <Outlet />
         </IdentidadeDeAbertura>
       </PwaInstallProvider>
       <Toaster />
-    </QueryClientProvider>
+    </>
   );
 }

@@ -411,8 +411,9 @@ export const ptBR = {
   "push.title": "Notificações neste aparelho",
   "push.description":
     "Receba avisos de criação, alteração e cancelamento de agendamentos, mesmo com o aplicativo fechado.",
+  "push.iosHelp": "Como ativar no iPhone ou iPad?",
   "push.install":
-    "No iPhone ou iPad, adicione o aplicativo do estabelecimento à tela inicial e abra pelo ícone para ativar as notificações.",
+    "As notificações funcionam pelo ícone na Tela de Início. Se ainda não tiver o ícone, adicione-o pelo Safari.",
   "push.unsupported":
     "Este navegador não oferece notificações web neste contexto. Use um navegador compatível com uma conexão segura.",
   "push.blocked":
@@ -1693,6 +1694,8 @@ export const ptBR = {
   "booking.shopNoteAria": "Recado do estabelecimento",
   "booking.total": "Total",
   "booking.pendingTime": "Horário a escolher",
+  "booking.offerChanged":
+    "O valor ou a duração do serviço mudou. Confira os dados e escolha o horário de novo.",
   "booking.confirmAt": "Reservar {day} às {time}",
   "booking.confirmRepeat": "Reservar e repetir · {day} {time}",
   "booking.moveTo": "Mudar para {day} às {time}",
@@ -6010,6 +6013,7 @@ export const ptBR = {
   "acesso.titulo.cadastro": "Crie sua conta",
   "acesso.titulo.esqueci": "Recupere sua senha",
   "acesso.titulo.nova": "Crie uma nova senha",
+  "acesso.sub.rapido": "Receba um código no seu e-mail ou escolha outra forma de entrar.",
   "acesso.sub.entrar": "Use seu e-mail e sua senha ou entre com o Google.",
   "acesso.sub.cadastro": "É rápido. Você só precisa fazer isso uma vez.",
   "acesso.sub.esqueci": "Digite seu e-mail. Enviamos um link para você criar uma nova senha.",

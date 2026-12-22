@@ -1,13 +1,25 @@
-import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
-import { SeloBarbearia } from "@/components/SeloBarbearia";
-import { AuthFrame } from "@/features/auth/AuthFrame";
+import { FotoDaEntrada, MarcaDaEntrada } from "@/features/auth/acesso/IdentidadeDaEntrada";
+import { MarcaAurset } from "@/features/auth/acesso/MarcaAurset";
+import { useDemo } from "@/features/demo/context";
+import type { ModeloSite } from "@/features/site/modelo";
 import type { CSSProperties } from "react";
-import { ArrowRight, Eye, Lock, LockKeyhole, Mail } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  Fingerprint,
+  KeyRound,
+  Languages,
+  LockKeyhole,
+  Mail,
+  Moon,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import { GoogleMark } from "@/features/auth/entry";
 import {
   brandCornerClass,
   brandVariables,
-  DEFAULT_LOGIN_IMAGE,
   type BrandCornerStyle,
   type BrandLoginLayout,
 } from "@/lib/shop/branding";
@@ -15,6 +27,7 @@ import { useI18n } from "@/lib/i18n";
 import { BrandFontFace } from "./BrandFontFace";
 
 export type LoginScreenPreviewProps = {
+  modelo?: ModeloSite;
   layout: BrandLoginLayout;
   lojaId?: string;
   shopName: string;
@@ -39,6 +52,7 @@ export type LoginScreenPreviewProps = {
  * Só para prévia: campos e botões não enviam nada.
  */
 export function LoginScreenPreview({
+  modelo,
   layout,
   lojaId,
   shopName,
@@ -57,6 +71,12 @@ export function LoginScreenPreview({
   className = "",
 }: LoginScreenPreviewProps) {
   const { t } = useI18n();
+  // O cenário da prévia é o link HTTPS da loja, mesmo quando editado pelo painel da plataforma.
+  const rapido = !useDemo();
+  const chave =
+    typeof window !== "undefined" &&
+    typeof window.PublicKeyCredential === "function" &&
+    !!navigator.credentials;
   const style = brandVariables(
     primaryColor,
     accentColor,
@@ -67,150 +87,124 @@ export function LoginScreenPreview({
     cornerStyle,
   );
 
-  const photo = loginImageUrl || DEFAULT_LOGIN_IMAGE;
-  const showPhotoCopy = layout !== "card";
-  const showPanelBrand = layout === "card";
-
   return (
     <div
       className={`login-screen-preview ${framed ? "login-screen-preview-framed" : "login-screen-preview-full"} ${className}`}
       aria-hidden="true"
     >
-      <main
-        className={`${framed ? "" : "auth-entry-host "}auth-workspace auth-layout-${layout} ${brandCornerClass(cornerStyle)}`}
-        data-tema-loja={style["--brand-esquema"]}
+      <div
+        className={`acesso acesso-loja acesso-${layout} brand-page mb-page ${brandCornerClass(cornerStyle)}`}
+        data-brand-preview=""
+        data-modelo-entrada={modelo ?? "continua"}
+        data-site-cliente={modelo ? true : undefined}
         style={style as CSSProperties}
       >
         <BrandFontFace url={customFontUrl} faces={fontFaces} />
-        <AuthFrame>
-          <div className="auth-photo-layer">
-            <img src={photo} alt="" />
-            <span />
-          </div>
-
-          {showPhotoCopy && (
-            <section className="auth-photo-copy">
-              <div className="marca-da-barbearia">
-                <div
-                  className="auth-photo-copy-logo quadro-logo-loja size-11"
-                  style={{ backgroundColor: logoBackgroundColor ?? "rgba(255,255,255,.92)" }}
-                >
-                  {logoUrl ? (
-                    <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
-                  ) : (
-                    <SeloBarbearia
-                      lojaId={lojaId}
-                      tema={{ primary_color: primaryColor, accent_color: accentColor }}
-                      nome={shopName}
-                      tamanho={44}
-                    />
-                  )}
-                </div>
-                <p className="nome-da-barbearia auth-brand-name">{shopName}</p>
+        <div className="acesso-grade">
+          <FotoDaEntrada foto={loginImageUrl} />
+          <div className="acesso-lado-form">
+            <div className="acesso-cartao">
+              <div className="acesso-topo">
+                <MarcaDaEntrada
+                  lojaId={lojaId}
+                  nome={shopName}
+                  logo={logoUrl}
+                  fundo={logoBackgroundColor}
+                  primaria={primaryColor}
+                  destaque={accentColor}
+                />
+                <span className="acesso-link acesso-link-suave">
+                  <ArrowLeft aria-hidden />
+                  {t("acesso.voltar.loja")}
+                </span>
               </div>
-              <h2>{t("auth.hero.title")}</h2>
-              <p>{t("auth.hero.text")}</p>
-            </section>
-          )}
-
-          <div className="auth-brand-panel mb-panel w-full max-w-md overflow-hidden border border-border/70 bg-card shadow-[0_24px_60px_color-mix(in_oklch,#1c1d19_14%,transparent)]">
-            <div className="auth-brand-header px-6 pt-8 sm:px-8 sm:pt-10">
-              {showPanelBrand && (
-                <div className="marca-da-barbearia auth-brand-identity pb-4">
-                  <div
-                    className="auth-brand-logo quadro-logo-loja size-11"
-                    style={{
-                      backgroundColor:
-                        logoBackgroundColor ??
-                        "color-mix(in oklab, var(--brand-primary) 8%, white)",
-                    }}
-                  >
-                    {logoUrl ? (
-                      <img src={enderecoPublicoDaLogo(logoUrl)} alt="" />
-                    ) : (
-                      <SeloBarbearia
-                        lojaId={lojaId}
-                        tema={{ primary_color: primaryColor, accent_color: accentColor }}
-                        nome={shopName}
-                        tamanho={44}
-                      />
-                    )}
-                  </div>
-                  <p className="nome-da-barbearia auth-brand-name text-sm font-bold">{shopName}</p>
-                </div>
-              )}
-              {/* Igual ao /auth atual: só o título (sem sobretítulo nem subtítulo). */}
-              <h3 className="auth-title text-[1.6rem] font-bold leading-[1.05] tracking-tight text-foreground">
-                {t("auth.title.signin")}
-              </h3>
-            </div>
-
-            <div className="auth-form-body space-y-4 px-6 pb-8 pt-5 sm:px-8">
-              <div
-                className="auth-mode-tabs auth-brand-control grid grid-cols-2 gap-1 bg-muted/70 p-1"
-                role="presentation"
-              >
-                <span className="auth-brand-button flex min-h-11 items-center justify-center bg-primary text-sm font-semibold text-primary-foreground shadow-sm">
+              <div className="acesso-cabeca">
+                <h3 className="acesso-titulo">{t("acesso.titulo.entrar")}</h3>
+                <p className="acesso-sub">
+                  {t(rapido ? "acesso.sub.rapido" : "acesso.sub.entrar")}
+                </p>
+              </div>
+              <div className="acesso-abas">
+                <span className="acesso-aba" role="tab" aria-selected="true">
+                  {modelo && <KeyRound />}
                   {t("auth.tab.signin")}
                 </span>
-                <span className="auth-brand-button flex min-h-11 items-center justify-center text-sm font-semibold text-muted-foreground">
+                <span className="acesso-aba" role="tab" aria-selected="false">
+                  {modelo && <UserRound />}
                   {t("auth.tab.signup")}
                 </span>
               </div>
-              <label className="block space-y-2 text-sm font-semibold text-foreground/85">
-                <span>{t("auth.field.email")}</span>
-                <span className="auth-input-wrap auth-brand-control flex min-h-[3.25rem] items-center border border-border/70">
-                  <Mail className="ml-4 size-[18px] shrink-0 text-muted-foreground" />
-                  <span className="px-3 text-[15px] text-muted-foreground/70">
-                    {t("auth.field.emailPlaceholder")}
-                  </span>
+              <div className="acesso-corpo">
+                <div className={rapido ? "grid gap-3" : undefined}>
+                  {rapido && chave && (
+                    <span className="acesso-google">
+                      <Fingerprint />
+                      {t("rapido.chaveEntrar")}
+                    </span>
+                  )}
+                  <div className="acesso-form">
+                    <div className="acesso-campo">
+                      <span className="acesso-rotulo">{t("auth.field.email")}</span>
+                      <span className="acesso-entrada">
+                        <Mail />
+                        <span>{t("auth.field.emailPlaceholder")}</span>
+                      </span>
+                    </div>
+                    {rapido ? (
+                      <span className="acesso-botao">
+                        <Mail />
+                        {t("rapido.emailEntrar")}
+                      </span>
+                    ) : (
+                      <>
+                        <div className="acesso-campo">
+                          <span className="acesso-rotulo">{t("auth.field.password")}</span>
+                          <span className="acesso-entrada">
+                            <LockKeyhole />
+                            <span>{t("entry.signin.passwordPlaceholder")}</span>
+                            <Eye />
+                          </span>
+                        </div>
+                        <div className="acesso-linha-fim">
+                          <span className="acesso-link">{t("auth.forgot")}</span>
+                        </div>
+                        <span className="acesso-botao">
+                          {t("auth.submit.signin")} <ArrowRight />
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {rapido && (
+                    <span className="acesso-link acesso-link-centro">{t("rapido.senha")}</span>
+                  )}
+                </div>
+                <p className="acesso-ou">{t("acesso.ou")}</p>
+                <span className="acesso-google">
+                  <GoogleMark />
+                  {t("auth.google")}
                 </span>
-              </label>
-              <div className="block space-y-2 text-sm font-semibold text-foreground/85">
-                {/* "Esqueci a senha" na linha do rótulo, como no /auth. */}
-                <span className="flex items-end justify-between gap-2">
-                  <span>{t("auth.field.password")}</span>
-                  <span className="text-xs font-semibold text-primary">{t("auth.forgot")}</span>
-                </span>
-                <span className="auth-input-wrap auth-brand-control flex min-h-[3.25rem] items-center border border-border/70">
-                  <LockKeyhole className="ml-4 size-[18px] shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 px-3 text-[15px] text-muted-foreground/70">
-                    {t("entry.signin.passwordPlaceholder")}
-                  </span>
-                  <span className="auth-brand-button mr-1.5 flex size-11 items-center justify-center text-muted-foreground">
-                    <Eye className="size-[18px]" />
-                  </span>
-                </span>
+                <p className="acesso-aceite">
+                  {t("auth.terms.before")} <u>{t("auth.terms.link")}</u> {t("auth.terms.and")}{" "}
+                  <u>{t("auth.privacy.link")}</u> {t("cad.cliente.terms.age")}
+                </p>
               </div>
-              <span className="auth-primary-action auth-brand-button mt-1 flex min-h-[3.25rem] w-full items-center justify-center gap-2 bg-primary px-4 text-[15px] font-semibold text-primary-foreground">
-                {t("auth.submit.signin")}
-                <ArrowRight className="size-4" />
-              </span>
-              <span className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                <span>{t("auth.orContinue")}</span>
-                <span className="h-px flex-1 bg-border" />
-              </span>
-              <span className="auth-brand-button auth-google-action flex min-h-[3.25rem] w-full items-center justify-center gap-3 border border-border/70 px-3 text-[15px] font-semibold text-foreground">
-                <GoogleMark />
-                {t("auth.google")}
-              </span>
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                <Lock className="mt-0.5 size-3.5 shrink-0 text-gold" />
-                <span className="min-w-0">
-                  {t("auth.terms.before")}{" "}
-                  <strong className="font-semibold text-foreground">{t("auth.terms.link")}</strong>{" "}
-                  {t("auth.terms.and")}{" "}
-                  <strong className="font-semibold text-foreground">
-                    {t("auth.privacy.link")}
-                  </strong>{" "}
-                  {t("cad.cliente.terms.age")}
-                </span>
-              </p>
             </div>
+            <p className="acesso-selo">
+              {t("acesso.selo")}
+              <MarcaAurset />
+            </p>
           </div>
-        </AuthFrame>
-      </main>
+        </div>
+        <div className="acesso-barra">
+          <span className="app-icon-button">
+            <Languages size={20} />
+          </span>
+          <span className="app-icon-button">
+            <Moon size={20} className="dark:hidden" />
+            <Sun size={20} className="hidden dark:block" />
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
