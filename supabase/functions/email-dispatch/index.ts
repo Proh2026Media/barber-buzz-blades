@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { despachar, type Pendente } from "./fila.ts";
 import { montarEmail, type Loja } from "./mensagem.ts";
+import { preferencia } from "./ilustracao.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
@@ -55,6 +56,43 @@ Deno.serve(async (req) => {
       return dados;
     }
 
+    async function ilustracao(loja: string, reserva: string) {
+      // A ilustração é complementar. A indisponibilidade do catálogo não pode
+      // bloquear o aviso nem consumir nova tentativa de SMTP.
+      const timeout = AbortSignal.timeout(2200);
+      try {
+        const { data: a } = await admin
+          .from("appointments")
+          .select("service_id,staff_id")
+          .eq("id", reserva)
+          .eq("barbershop_id", loja)
+          .abortSignal(timeout)
+          .maybeSingle();
+        if (!a) return;
+        const [{ data: servico }, { data: pessoal }] = await Promise.all([
+          admin
+            .from("services")
+            .select("name,icon,midia_secoes")
+            .eq("id", a.service_id)
+            .eq("barbershop_id", loja)
+            .abortSignal(timeout)
+            .maybeSingle(),
+          admin
+            .from("staff_services")
+            .select("icon,midia_secoes")
+            .eq("staff_id", a.staff_id)
+            .eq("service_id", a.service_id)
+            .eq("barbershop_id", loja)
+            .eq("active", true)
+            .abortSignal(timeout)
+            .maybeSingle(),
+        ]);
+        if (servico) return preferencia(loja, servico, pessoal);
+      } catch {
+        return;
+      }
+    }
+
     const resumo = await despachar<ReturnType<typeof montarEmail>>({
       async reservar() {
         const { data, error } = await admin.rpc("claim_email_dispatch", { p_limit: 1 });
@@ -63,15 +101,16 @@ Deno.serve(async (req) => {
       },
       async preparar(item) {
         const loja = await identificar(item.barbershop_id);
-        let abertura;
+        let abertura, arte;
         if (item.template_key.startsWith("booking.")) {
           if (!item.payload?.appointment_id) throw new Error("Reserva ausente.");
           // A função compara a loja e o destinatário atual da reserva.
           const { data: token, error } = await admin.rpc("email_open_token", { p_id: item.id });
           if (error || !token) throw new Error("Reserva ou destinatário indisponível.");
           abertura = { origem, token };
+          arte = await ilustracao(item.barbershop_id, item.payload.appointment_id);
         }
-        const email = montarEmail(item, loja, from, abertura);
+        const email = montarEmail(item, loja, from, abertura, arte);
         client ??= new SMTPClient({
           connection: {
             hostname: host,

@@ -15,3 +15,9 @@ O acesso à conta usa **Aurset**. Agendamentos e convites usam o nome da loja. O
 
 - Cada processo reserva uma mensagem por vez. Falha de preparação pode voltar à fila conforme os limites do banco. Entrega incerta exige conferência antes de qualquer reenvio. Se o SMTP confirmou, repetir apenas a baixa da mesma tentativa.
 - Para desfazer, desabilitar o temporizador com `systemctl disable --now "aurset-email@$site.timer"` e aguardar o término de qualquer envio. Restaurar as funções anteriores e a definição salva de `claim_email_outbox(integer)`. Restaurar apenas os seis campos do Auth e os modelos anteriores e recriar somente os serviços modificados. Conferir a fila antes de retomar. Preservar tentativas e identificadores de deduplicação.
+
+## Fotos e ícones
+
+Os avisos usam o catálogo da agenda. A foto e o ícone do serviço são alternativas. Imagens de serviços enviadas pela loja só podem vir da pasta pública dela. Se o catálogo ficar indisponível, o envio continua com o texto original. O destinatário pode bloquear imagens sem perder dados de acesso ou de horário.
+
+Ao alterar o catálogo, executar `node scripts/gerar-recursos-email.mjs` na raiz e versionar os PNGs em `public/email/icones` e o índice `catalogo.json`. Publicar as imagens e os modelos de acesso antes da função. Instalar também `ilustracao.ts` e `catalogo.json` ao lado de `mensagem.ts` em `email-dispatch`. Um aviso usa apenas os arquivos selecionados.

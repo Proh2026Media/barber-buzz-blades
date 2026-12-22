@@ -1,3 +1,5 @@
+import { arteServico, icone, type Ilustracao } from "./ilustracao.ts";
+
 export type Loja = {
   name: string;
   slug: string;
@@ -80,7 +82,7 @@ function urlDaLoja(texto: string, loja: Loja) {
   }
 }
 
-function conteudo(texto: string, loja: Loja, reserva: boolean) {
+function conteudo(texto: string, loja: Loja, reserva: boolean, arte?: Ilustracao) {
   const linhas = texto.trim().replace(/\r\n?/g, "\n").split("\n");
   const ultima = linhas.at(-1)?.trim() || "";
   const link = urlDaLoja(ultima, loja) ? linhas.pop()!.trim() : null;
@@ -95,10 +97,28 @@ function conteudo(texto: string, loja: Loja, reserva: boolean) {
     );
   if (padrao) {
     const [, cliente, servico, data, hora] = padrao;
-    detalhe = `<p style="margin:0 0 16px">Olá, ${escapar(cliente)}!</p>
-    <table width="100%" role="presentation" cellspacing="0" cellpadding="0" style="border-top:1px solid #dce3df;border-bottom:1px solid #dce3df">
-    <tr><td style="padding:17px 0;color:#152522;font-size:21px;font-weight:bold;line-height:1.3">${data} às ${hora}</td></tr>
-    <tr><td style="padding:0 0 17px;color:#334440;font-size:16px;line-height:1.45;overflow-wrap:anywhere">${escapar(servico)}</td></tr></table>`;
+    const imagem = arteServico(servico, arte);
+    const tamanho = imagem.foto ? 78 : 36;
+    const cantos = loja.corner_style === "square" ? 0 : loja.corner_style === "round" ? 24 : 10;
+    const trecho = arte && servico.startsWith(arte.nome + " com ") ? arte.nome : "";
+    const descricao = trecho
+      ? `<strong>${escapar(trecho)}</strong><br><span style="font-size:15px;font-weight:normal;color:#45524d">${escapar(servico.slice(trecho.length + 1))}</span>`
+      : escapar(servico);
+    detalhe = `<p style="margin:0 0 20px">Olá, ${escapar(cliente)}!</p>
+    <table width="100%" role="presentation" cellspacing="0" cellpadding="0"><tr>
+      <td width="78" height="78" valign="middle" align="center" style="background:#eff2ef;border-radius:${cantos}px">
+        <img src="${escapar(imagem.url)}" alt="" width="${tamanho}" height="${tamanho}" style="display:block;border:0;border-radius:${imagem.foto ? cantos : 0}px">
+      </td>
+      <td valign="middle" style="padding-left:16px;color:#152522;font-size:18px;font-weight:bold;line-height:1.4;overflow-wrap:anywhere">${descricao}</td>
+    </tr></table>
+    <table width="100%" role="presentation" cellspacing="0" cellpadding="0" style="margin-top:20px;border-top:1px solid #dce3df;border-bottom:1px solid #dce3df">
+     <tr>
+      <td width="26" style="padding:16px 0">${icone("data", 19)}</td>
+      <td style="padding:16px 5px 16px 0;color:#152522;font-size:16px;line-height:1.4;font-weight:bold">${data}</td>
+      <td width="26" style="padding:16px 0">${icone("hora", 19)}</td>
+      <td width="54" style="padding:16px 0;color:#152522;font-size:16px;line-height:1.4;font-weight:bold">${hora}</td>
+     </tr>
+    </table>`;
   } else {
     detalhe = corpo
       .split(/\n{2,}/)
@@ -124,6 +144,7 @@ export function montarEmail(
   loja: Loja,
   remetente: string,
   abertura?: { origem: string; token: string },
+  arte?: Ilustracao,
 ) {
   const nome = cabecalho(loja.display_name?.trim() || loja.name)
     .replace(/[<>"\\,;:]/gu, " ")
@@ -135,7 +156,7 @@ export function montarEmail(
   const teste = aviso.template_key === "test.booking.confirmed";
   const tipo = teste ? "booking.confirmed" : aviso.template_key;
   const [titulo, acao] = Object.hasOwn(tipos, tipo) ? tipos[tipo] : [subject, "Abrir na loja"];
-  const { link, detalhe } = conteudo(aviso.body, loja, tipo.startsWith("booking."));
+  const { link, detalhe } = conteudo(aviso.body, loja, tipo.startsWith("booking."), arte);
   const fundo = cor(loja.primary_color, "#142522"),
     tinta = contraste(fundo);
   const [raio, botao] =
@@ -157,6 +178,7 @@ export function montarEmail(
 <table width="100%" role="presentation" cellspacing="0" cellpadding="0"><tr>
 <td width="56" valign="middle"><img src="${logo}" alt="" width="44" height="44" style="display:block;border-radius:${Math.min(raio, 12)}px"></td>
 <td valign="middle" style="color:#192c28;font-size:18px;line-height:1.3;font-weight:bold;word-break:break-word">${escapar(nome)}</td>
+<td width="34" align="right" valign="middle">${icone(tipo, 28)}</td>
 </tr></table>
 ${teste ? `<p style="background:#fff3cd;color:#5b400a;padding:12px;border-radius:${raio}px;font-size:14px;line-height:1.45">${avisoTeste}</p>` : ""}
 <h1 style="margin:23px 0 12px;color:#142522;font-size:26px;line-height:1.2;letter-spacing:-0.6px">${escapar(titulo)}</h1>

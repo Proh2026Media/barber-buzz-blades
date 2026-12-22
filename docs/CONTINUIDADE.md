@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Imagens nos avisos.** Os e-mails usam os elementos visuais do agendamento sem a faixa de cor no topo.
+
 **22/12/2026 · E-mails da Aurset.** Avisos com marca da loja, acesso com Aurset e fila com tentativas individuais. [Operação e retorno](guia/emails-aurset.md).
 
 **22/12/2026 · Convites de equipe.** A plataforma pode vincular uma conta à ficha escolhida sem criar outra agenda. Antes do primeiro dono, só o administrador global pode adicionar parceiros e contratados.
@@ -508,6 +510,12 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
 - O despachante verifica a loja e o destinatário de reservas, usa o link da respectiva loja, envia HTML e texto simples e interrompe o lote sem gastar tentativas das outras mensagens. Somente chamadas do serviço podem processar a fila.
 - A migração de recuperação bloqueia avisos vencidos mesmo após interrupção antes do transporte. O temporizador adicional verifica a fila a cada dez segundos. A rotina por minuto permanece como contingência.
 - Ensaios com falha antes e após SMTP, resposta de baixa perdida, recuperação, concorrência, vencimento e sinal de abertura. Nove modelos e variações conferidos em três larguras. Ver [roteiro de instalação](guia/emails-aurset.md).
+
+## Entrega — Imagens nos avisos (22/12, Codex)
+
+- Nos modelos padrão de reserva, a foto ou o ícone segue a opção da seção Agendamento, com prioridade para a personalização do profissional. Os horários continuam no texto original. Fotos personalizadas precisam pertencer à mesma loja.
+- Os ícones de contexto também aparecem nos convites e nos modelos de acesso. São PNGs estáticos sem identificação do cliente. O catálogo é exportado pelo script documentado no [guia de e-mails](guia/emails-aurset.md).
+- Conferidos os modelos com e sem imagens e as restrições de origem, sem reenviar convites ou amostras.
 
 ## Entrega — transição das capas (22/12, Codex)
 

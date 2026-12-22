@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { montarEmail, type Loja } from "./mensagem.ts";
 import { despachar, type Resultado, type Pendente } from "./fila.ts";
+import { preferencia, arteServico } from "./ilustracao.ts";
+import catalogo from "./catalogo.json" with { type: "json" };
 
 const loja: Loja = {
   slug: "sala",
@@ -29,7 +31,11 @@ test("Confirmação preserva horário local, loja, alternativa de texto e sinal 
   assert.equal(msg.content, item.body);
   assert.equal(msg.from, "Sala & Lago <noreply@aurset.app>");
   assert.match(msg.html, /Sala &amp; Lago/);
-  assert.match(msg.html, /12\/03\/2027 às 14h15/);
+  assert.match(msg.html, /12\/03\/2027[\s\S]*14h15/);
+  assert.match(msg.html, /data\.png/);
+  assert.match(msg.html, /hora\.png/);
+  assert.match(msg.html, /confirmado\.png/);
+  assert.match(msg.html, /corte\.webp/);
   assert.match(msg.html, /Corte com Profissional/);
   assert.match(msg.html, /href="https:\/\/sala\.aurset\.app\/app\?tab=reservas&amp;reserva=abc"/);
   assert.match(msg.html, /dominio=sala\.aurset\.app/);
@@ -63,7 +69,8 @@ test("Remarcação, cancelamento e lembrete preservam os detalhes", () => {
       "20/12/2026 às 09h30\n\n" +
       url;
     const msg = montarEmail({ ...item, template_key: "booking." + key, body }, loja, de, abertura);
-    assert.match(msg.html, /20\/12\/2026 às 09h30/);
+    assert.match(msg.html, /20\/12\/2026[\s\S]*09h30/);
+    assert.match(msg.content, /20\/12\/2026 às 09h30/);
     assert.match(msg.html, /Corte/);
     assert.equal(msg.content, body);
     assert.match(msg.html, /<a href=/);
@@ -236,4 +243,80 @@ test("Respeita tempo e limite antes de retirar novas mensagens", async () => {
   });
   assert.equal(segundo.sent, 1);
   assert.equal(f.pendentes.length, 2);
+});
+
+test("A ilustração acompanha a preferência de agendamento do profissional e da loja", () => {
+  const servico = {
+    name: "Corte",
+    icon: "Eye",
+    midia_secoes: { agendamento: "/images/servicos-modelo/corte.webp" },
+  };
+  const pessoal = { icon: "Star", midia_secoes: { agendamento: "glyph:beard" } };
+  const foto = arteServico("Corte com Pessoa", preferencia("loja", servico, { icon: "Eye" }));
+  assert.equal(foto.url, "https://aurset.app/images/servicos-modelo/corte.webp");
+  assert.equal(foto.foto, true);
+  const icone = arteServico("Corte com Pessoa", preferencia("loja", servico, pessoal));
+  assert.match(icone.url, /servico-glyph-beard\.png$/);
+  assert.equal(icone.foto, false);
+  const msg = montarEmail(item, loja, de, abertura, preferencia("loja", servico, pessoal));
+  assert.ok(msg.html.includes(icone.url));
+  assert.doesNotMatch(msg.html, /corte\.webp/);
+  assert.match(msg.html, /com Profissional/);
+  assert.equal(msg.content, item.body);
+});
+test("Uploads só entram na própria loja, sem identificadores extras nem servidores de terceiros", () => {
+  const base =
+    "https://supabase-barbearia.proh.media/storage/v1/object/public/barbershop-services/";
+  const arte = (opcao: string) => arteServico("Corte", { nome: "Corte", loja: "loja", opcao });
+  assert.deepEqual(arte(base + "loja/a.webp?v=123"), { url: base + "loja/a.webp", foto: true });
+  for (const opcao of [
+    base + "outra/a.png",
+    base + "loja/../outra/a.png",
+    base + "loja/a.svg",
+    "https://externo.invalid/a.png",
+    "data:image/png;base64,abc",
+    "<img onerror=x>",
+  ]) {
+    assert.equal(arte(opcao).url, "https://aurset.app/email/icones/servico-Scissors.png");
+  }
+  assert.doesNotMatch(
+    arteServico("Barba", { nome: "Corte", loja: "loja", opcao: base + "loja/a.png" }).url,
+    /loja\/a\.png/,
+  );
+});
+test("As fotos e os ícones do e-mail existem e correspondem ao catálogo do agendamento", async () => {
+  const { modelosDeServico, normalizarServico } =
+    await import("../../../src/lib/shop/modelos-servico.ts");
+  const modelos = Object.fromEntries(
+    modelosDeServico.flatMap((m) => m.nomes.map((n) => [normalizarServico(n), m.id])),
+  );
+  assert.deepEqual(catalogo.modelos, modelos);
+  for (const nome of new Set(Object.values(modelos))) {
+    const foto = readFileSync(
+      new URL("../../../public/images/servicos-modelo/" + nome + ".webp", import.meta.url),
+    );
+    assert.equal(foto.subarray(8, 12).toString(), "WEBP");
+  }
+  for (const nome of [
+    "data",
+    "hora",
+    "confirmado",
+    "remarcado",
+    "cancelado",
+    "lembrete",
+    "equipe",
+    "aviso",
+    "acesso",
+    "cadastro",
+    "convite",
+    "senha",
+    "troca",
+    ...catalogo.icones.map((id) => "servico-" + id.replaceAll(":", "-")),
+  ]) {
+    const arquivo = readFileSync(
+      new URL("../../../public/email/icones/" + nome + ".png", import.meta.url),
+    );
+    assert.equal(arquivo.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(arquivo.readUInt32BE(16), 96);
+  }
 });
