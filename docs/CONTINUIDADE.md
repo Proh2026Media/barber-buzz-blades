@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Capas da agenda.** A foto da loja ou do profissional se funde com o topo da página. [Ver alterações e testes](#entrega--transição-das-capas-2212-codex).
+
 **20/12/2026 · Permissões por pessoa e avisos administrativos — migração pendente na VPS.** O painel separa a escolha de quem recebe avisos das permissões de cada área. O banco restringe agenda, clientes e valores pelo vínculo. A função de convite confere o acesso antes de consultar ou criar a conta. Em ensaios isolados, passaram 13 grupos de banco e 12 cenários de convite. A interface foi conferida em 320, 390, 768 e 1280 px. Veja [instalação, verificações e pendências](implantacao-permissoes-individuais-2026-12-20.md).
 
 **18/12/2026 · Ajustes e contatos públicos dos profissionais.** Em Ajustes, a aba Pontos herda a marca do painel. Ao sair dela, campos e janelas conservam as cores da loja, inclusive com a preferência neutra da plataforma. As prévias de identidade e de login aplicam o tema do rascunho no próprio espaço. Em Equipe ou Meu perfil e link, o profissional pode ter contatos públicos próprios. A vitrine mostra os contatos do estabelecimento e os da pessoa escolhida, com um só endereço da loja. WhatsApp continua como link direto. A [migração de contatos](implantacao-contatos-publicos-2026-12-18.md) foi aplicada com campos vazios após backup e ensaio com reversão. Passaram os 808 testes, tipos, análise, formatação e montagem. O ensaio de interface em segundo plano usou fichas fictícias em 360, 390, 768 e 1280 px.
@@ -284,7 +286,7 @@ Somente local; flags desligadas e nº 105–109 não instaladas. [Pacote TI de r
 
 Nº 105–108 não instaladas. Sem publicação, mensagens/grupos reais, VPS ou Flow. Preservados `.env` e `.vscode/`. Próximo: preparar confirmação inicial no grupo a partir de sessão autenticada, depois contrato da extensão/isolamento e ensaio integral; não passar esta etapa incompleta à TI para instalar.
 
-Atualizado em **11/11/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
+Atualizado em **22/12/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
 
 ## 11/11/2026 — P-120, preparação do código no grupo exclusivo
 
@@ -489,6 +491,13 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - Esportes sempre visível;
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
+
+## Entrega — transição das capas (22/12, Codex)
+
+- **O que mudou** — A agenda suaviza a borda superior da foto e mantém os botões de Instagram e tema na área segura de toque. O enquadramento e o degradê inferior permanecem iguais.
+- **Arquivos** — `src/features/marketing/vitrine-agenda.css` controla a transição. `src/styles/viewport.css` mantém a cor da barra de status no iOS. Nenhuma alteração em dados ou no servidor.
+- **Verificação** — Passaram `scripts/verificar.sh`, 56 cenários de tela de 320 a 1280 px em tema claro e escuro e 18 testes da confirmação com dados simulados. No Safari do simulador iPhone 18 Pro Max, conferimos a fachada da Externa e os dois perfis.
+- **Limite do ensaio** — O teste com os recuos do aplicativo instalado foi simulado. Nenhuma reserva real foi criada.
 
 ## 10/11/2026 — P-119: correções de status, cabeçalho e números/pendências
 

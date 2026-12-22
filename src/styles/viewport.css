@@ -267,7 +267,6 @@
 }
 :root[data-ios]
   :is(
-    .vitrine-livre .va-recorte,
     .vitrine-livre .lp-janela,
     .vitrine-livre .modelo-galeria .capa,
     .vitrine-livre .modelo-scrooll,

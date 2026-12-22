@@ -43,6 +43,29 @@
   object-fit: cover;
   object-position: center 39%;
 }
+/* A foto se funde com a cor da página junto à barra de status.
+   O desfoque termina antes do centro da foto e não alcança os controles. */
+.va-recorte::before {
+  --topo-foto: var(--app-cor-borda, var(--background));
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  pointer-events: none;
+  z-index: 1;
+  height: max(clamp(4rem, 24cqi, 8rem), calc(var(--app-safe-top) + 1.25rem));
+  background: linear-gradient(
+    var(--topo-foto) 4%,
+    color-mix(in srgb, var(--topo-foto) 86%, transparent) 24%,
+    color-mix(in srgb, var(--topo-foto) 40%, transparent) 47%,
+    color-mix(in srgb, var(--topo-foto) 7%, transparent) 73%,
+    transparent 96%
+  );
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  --mascara-topo: linear-gradient(#000 10%, #000c 32%, #0005 54%, #0001 74%, transparent 90%);
+  -webkit-mask-image: var(--mascara-topo);
+  mask-image: var(--mascara-topo);
+}
 .va-recorte::after {
   content: "";
   position: absolute;
