@@ -1,3 +1,4 @@
+import { AreaSite } from "@/features/site/EditorSite";
 import { WorkspaceHeaderAction, WorkspaceHeading } from "@/components/visual/WorkspaceHeader";
 import {
   Ban,
@@ -779,6 +780,7 @@ export function TeamTab({
 
   return (
     <section className="catalog-workspace space-y-4">
+      <AreaSite loja={shopId} equipe aoSalvar={onRetry} />
       {wide ? (
         <>
           <div className="workspace-task-header">

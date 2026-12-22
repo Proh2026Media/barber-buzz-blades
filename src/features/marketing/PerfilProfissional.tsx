@@ -1,6 +1,6 @@
 import { Abertura } from "@/components/Abertura";
 import { VitrineAgenda } from "./VitrineAgenda";
-import { type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BrandRootVariables } from "@/features/shop/BrandRootVariables";
 import { FontesDaPagina } from "@/features/shop/FontesDaPagina";
@@ -48,7 +48,40 @@ export type PerfilPublico = {
 export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   const { loja, profissional } = perfil;
   const { t } = useI18n();
+  // O perfil passou pela resolução pública do domínio antes de alterar a instalação.
+  useEffect(() => {
+    const tag = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (!tag) return;
+    const anterior = tag.href;
+    const manifesto = new URL(anterior);
+    if (manifesto.origin !== location.origin || manifesto.pathname !== "/identidade/manifesto")
+      return;
+    manifesto.searchParams.set("profissional", perfil.profissional.slug);
+    tag.href = manifesto.href;
+    return () => {
+      if (tag.href === manifesto.href) tag.href = anterior;
+    };
+  }, [perfil.profissional.slug]);
   const host = window.location.hostname;
+  // Uma aba já aberta precisa retirar um perfil desativado e acompanhar a aprovação do retrato.
+  const atual = useQuery({
+    queryKey: ["perfil-atual", host, loja.id, profissional.slug],
+    initialData: perfil,
+    staleTime: 15_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: "always",
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .rpc("perfil_publico_profissional", { p_host: host, p_slug: profissional.slug })
+        .abortSignal(signal);
+      if (error) throw error;
+      const novo = data as unknown as PerfilPublico | null;
+      return novo?.loja.id === loja.id && novo.profissional.slug === profissional.slug
+        ? novo
+        : null;
+    },
+  });
   const { data, isPending, refetch } = useQuery({
     queryKey: ["contatos-vitrine", host, loja.id],
     queryFn: async ({ signal }) => {
@@ -72,8 +105,16 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   );
   useShopFavicon(loja.logo);
   if (isPending) return <Abertura />;
-  if (!data?.landing.enabled)
-    return <Abertura erro={t("shopLanding.errorTitle")} tentar={() => void refetch()} />;
+  if (!data?.landing.enabled || !atual.data)
+    return (
+      <Abertura
+        erro={t("shopLanding.errorTitle")}
+        tentar={() => {
+          void refetch();
+          void atual.refetch();
+        }}
+      />
+    );
   return (
     <div
       className={`vitrine-livre brand-page min-h-dvh ${brandCornerClass(loja.cantos)}`}
@@ -94,7 +135,7 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         key={data.shop.id + profissional.slug}
         data={data}
         host={host}
-        perfil={perfil}
+        perfil={atual.data}
       />
     </div>
   );

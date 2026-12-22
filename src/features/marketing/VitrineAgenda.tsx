@@ -1,3 +1,10 @@
+import { isStandalone } from "@/lib/standalone";
+import { Abertura } from "@/components/Abertura";
+import { Apresentacao } from "../site/Apresentacao";
+import { formatoInicial, linkAgenda, type Pagina, type Destino } from "../site/modelo";
+import { medir } from "../site/visita";
+import { Medicao } from "../site/medicao";
+import { orientar } from "../customer/booking/foco";
 import { Expediente } from "./Expediente";
 import { assinaturaDaAgenda } from "./identidade-agenda";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -5,7 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
-import { Instagram, MapPin, MessageCircle, RefreshCw } from "lucide-react";
+import { Instagram, MapPin, MessageCircle, RefreshCw, Check, Moon, UserRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SeloBarbearia } from "@/components/SeloBarbearia";
@@ -97,9 +104,48 @@ export function VitrineAgenda({
   atual?: boolean;
 }) {
   const { shop, landing } = data;
-  const { t } = useI18n();
+  const { t, intlLocale } = useI18n();
   const demo = useDemo();
   const pessoa = perfil?.profissional;
+  const instalada = isStandalone();
+  const [selecao, selecionar] = useState<Destino & { revisao: number }>({ revisao: 0 });
+  const pagina = useQuery({
+    queryKey: ["site-publico", host, shop.id, pessoa?.slug, instalada],
+    enabled: !demo && landing.enabled,
+    retry: false,
+    refetchInterval: 60_000,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const controlador = new AbortController();
+      const abortar = () => controlador.abort();
+      signal.addEventListener("abort", abortar);
+      const prazo = setTimeout(abortar, 3000);
+      try {
+        const { data: valor, error } = await supabase
+          .rpc("site_publico", { p_host: host, p_slug: pessoa?.slug, p_agenda: instalada })
+          .abortSignal(controlador.signal);
+        const resultado = valor as unknown as Pagina | null;
+        return !error &&
+          resultado?.loja === shop.id &&
+          Array.isArray(resultado.equipe) &&
+          resultado.extras
+          ? resultado
+          : null;
+      } finally {
+        clearTimeout(prazo);
+        signal.removeEventListener("abort", abortar);
+      }
+    },
+  });
+  const modelo = formatoInicial(pagina.data, shop.id, instalada);
+  const mostrarAgenda = modelo !== "site" && (pagina.data?.agenda ?? true);
+  function abrirAgenda(destino: Destino) {
+    medir(shop.id, "iniciar");
+    if (modelo !== "integrado" || !mostrarAgenda) return;
+    if (destino.barber || destino.service)
+      selecionar((atual) => ({ ...destino, revisao: atual.revisao + 1 }));
+    orientar(destino.barber || pessoa ? (destino.service ? "va-dia" : "va-servicos") : "va-equipe");
+  }
   const hora = useHoraNaLoja(shop.timezone);
   const indicador = useAtualizar();
   const social = useRef<HTMLDialogElement>(null);
@@ -113,7 +159,8 @@ export function VitrineAgenda({
   const consultaContato = useQuery({
     queryKey: ["contato-do-perfil", shop.id, host, escolha],
     enabled: !demo && !pessoa && !!escolha && landing.enabled && landing.show_staff,
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 60_000,
     retry: false,
     queryFn: async ({ signal }) => {
       if (demo || !escolha) return null;
@@ -135,6 +182,7 @@ export function VitrineAgenda({
   const mapa = landing.enabled ? mapsUrl(landing.address) : null;
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
   const [logoIndisponivel, marcarFalha] = useState<string | null>(null);
+  const semCapa = !!pagina.data && (!foto || falhou === foto);
   const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome);
   const assinatura = (
     <>
@@ -165,83 +213,174 @@ export function VitrineAgenda({
       )}
     </>
   );
+  const controles = (
+    <>
+      {" "}
+      {instagram.length > 0 && (
+        <button
+          type="button"
+          aria-label={t("shopLanding.instagram")}
+          aria-haspopup="dialog"
+          onClick={() => social.current?.showModal()}
+        >
+          <Instagram />
+        </button>
+      )}
+      <ThemeToggle buttonClassName="va-tema" />
+    </>
+  );
+  const expediente =
+    landing.enabled && landing.show_hours && data.hours.length > 0 ? (
+      <Expediente data={data} hora={hora} />
+    ) : null;
+  if (!demo && landing.enabled && pagina.isPending) return <Abertura />;
   return (
-    <div className="va">
+    <div className="va" data-modelo={modelo}>
       <div ref={indicador} aria-hidden className="va-atualizar">
         <RefreshCw />
       </div>
       <div className="va-pagina">
-        <header className="va-cabeca">
-          <div className="va-topo">
-            {foto && falhou !== foto && (
-              <div className="va-recorte" data-pronta={pronta === foto}>
-                <img
-                  key={foto}
-                  src={foto}
-                  alt=""
-                  fetchPriority="high"
-                  onLoad={() => mostrar(foto)}
-                  onError={() => falhar(foto)}
-                />
-              </div>
-            )}
-            <div className="va-controles">
-              {instagram.length > 0 && (
-                <button
-                  type="button"
-                  aria-label={t("shopLanding.instagram")}
-                  aria-haspopup="dialog"
-                  onClick={() => social.current?.showModal()}
-                >
-                  <Instagram />
-                </button>
+        {modelo === "agenda" && (
+          <header className="va-cabeca">
+            <div className="va-topo">
+              {foto && falhou !== foto && (
+                <div className="va-recorte" data-pronta={pronta === foto}>
+                  <img
+                    key={foto}
+                    src={foto}
+                    alt=""
+                    fetchPriority="high"
+                    onLoad={() => mostrar(foto)}
+                    onError={() => falhar(foto)}
+                  />
+                </div>
               )}
-              <ThemeToggle buttonClassName="va-tema" />
+              {semCapa && (
+                <div className="site-identidade">
+                  {pessoa ? (
+                    <div className="site-iniciais" aria-hidden>
+                      <UserRound />
+                      <b>
+                        {pessoa.nome
+                          .trim()
+                          .split(/\s+/u)
+                          .slice(0, 2)
+                          .map((p) => p[0])
+                          .join("")
+                          .toLocaleUpperCase(intlLocale)}
+                      </b>
+                    </div>
+                  ) : shop.logo_url && shop.logo_url !== logoIndisponivel ? (
+                    <img
+                      className="site-selo"
+                      src={enderecoPublicoDaLogo(shop.logo_url)}
+                      style={{ backgroundColor: shop.logo_background_color ?? undefined }}
+                      alt=""
+                      onError={() => marcarFalha(shop.logo_url)}
+                    />
+                  ) : (
+                    <SeloBarbearia
+                      className="site-selo"
+                      lojaId={shop.id}
+                      tema={shop}
+                      nome={nome}
+                      tamanho={208}
+                    />
+                  )}
+                </div>
+              )}
+              <div className="va-controles">{controles}</div>
             </div>
-          </div>
-          <h1 className={marcaTexto && !pessoa ? "va-assinatura va-vertical" : "va-assinatura"}>
-            {pessoa ? (
-              <>
-                <Link to="/" className="va-marca">
-                  {assinatura}
-                </Link>
-                <b>{nomeCurto(pessoa.nome)}</b>
-              </>
-            ) : (
-              assinatura
+            <h1 className={marcaTexto && !pessoa ? "va-assinatura va-vertical" : "va-assinatura"}>
+              {pessoa ? (
+                <>
+                  <Link to="/" className="va-marca">
+                    {assinatura}
+                  </Link>
+                  <b>{nomeCurto(pessoa.nome)}</b>
+                </>
+              ) : semCapa ? (
+                <span className="nome-da-barbearia">{nome}</span>
+              ) : (
+                assinatura
+              )}
+            </h1>
+            {slogan && <p className="va-lema">{slogan}</p>}
+            {semCapa && landing.enabled && landing.show_hours && data.hours.length === 7 && (
+              <ul className="site-semana" aria-label={t("shopLanding.hoursTitle")}>
+                {[1, 2, 3, 4, 5, 6, 0].map((n) => {
+                  const dia = data.hours.find((h) => h.weekday === n);
+                  if (!dia) return null;
+                  const rotulo = new Intl.DateTimeFormat(intlLocale, {
+                    weekday: "short",
+                    timeZone: "UTC",
+                  }).format(new Date(Date.UTC(2024, 0, 7 + n)));
+                  return (
+                    <li key={n} aria-current={n === data.today.weekday ? "date" : undefined}>
+                      <span>{rotulo}</span>
+                      {dia.is_open ? (
+                        <Check
+                          size={18}
+                          aria-label={dia.opens_at.slice(0, 5) + " – " + dia.closes_at.slice(0, 5)}
+                        />
+                      ) : (
+                        <Moon size={16} aria-label={t("shopLanding.closed")} />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </h1>
-          {slogan && <p className="va-lema">{slogan}</p>}
-          {landing.enabled && landing.show_hours && data.hours.length > 0 && (
-            <Expediente data={data} hora={hora} />
-          )}
-        </header>
+            {expediente}
+          </header>
+        )}
         <main className="va-conteudo">
-          {landing.enabled && (pessoa || (landing.show_staff && landing.show_services)) ? (
+          {modelo !== "agenda" && pagina.data && (
+            <Apresentacao
+              pagina={pagina.data}
+              cadastro={landing}
+              marca={shop}
+              assinatura={assinatura}
+              controles={controles}
+              expediente={expediente}
+              fixo={pessoa?.slug}
+              escolher={abrirAgenda}
+            />
+          )}
+          {modelo === "site" ? null : mostrarAgenda &&
+            landing.enabled &&
+            (pessoa || (landing.show_staff && landing.show_services)) ? (
             <AgendamentoNaPagina
               host={host}
               loja={shop.slug}
               lojaId={shop.id}
               equipe={!pessoa}
-              barber={pessoa?.slug}
+              barber={pessoa?.slug ?? selecao.barber}
+              service={selecao.service}
+              revisaoEscolha={selecao.revisao}
               aoEscolherContato={pessoa ? undefined : definirContato}
               vitrine={data}
               atual={atual}
             />
-          ) : (
-            <a className="action-button action-confirm" href="/app?tab=agendar">
+          ) : modelo === "agenda" ? (
+            <a
+              className="action-button action-confirm"
+              href={linkAgenda({}, pessoa?.slug)}
+              onClick={() => medir(shop.id, "iniciar")}
+            >
               {t("booking.title")}
             </a>
-          )}
-          {landing.enabled && landing.about && !pessoa && (
+          ) : null}
+          {modelo === "agenda" && landing.enabled && landing.about && !pessoa && (
             <section>
               <h2 className="font-bold">{t("shopLanding.about")}</h2>
               <p className="whitespace-pre-line">{landing.about}</p>
             </section>
           )}
+          <Medicao key={shop.id} loja={shop.id} slug={pessoa?.slug} ativa={!!pagina.data} />
           <footer>
             <div className="va-acoes">
-              {mapa && (
+              {mapa && modelo === "agenda" && (
                 <a href={mapa} target="_blank" rel="noreferrer" title={landing.address}>
                   <MapPin size={18} />
                   {t("shopLanding.directions")}

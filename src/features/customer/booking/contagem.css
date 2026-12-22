@@ -1,0 +1,100 @@
+.tempo-da-reserva,
+.fim-da-reserva {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  margin-block: 0.75rem;
+  inline-size: 100%;
+  color: var(--foreground);
+  text-align: center;
+}
+.tempo-da-reserva {
+  container: prazo / inline-size;
+}
+.aviso-de-prazo,
+.fim-da-reserva > p {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 2.75rem;
+  font-size: 0.925rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.fim-da-reserva > p {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--tag-radius, 0.75rem);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  text-align: start;
+}
+.fim-da-reserva svg {
+  flex-shrink: 0;
+}
+.tempo-da-reserva > [role="timer"] {
+  --realce-prazo: var(--brand-accent, currentColor);
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.45rem 0.875rem;
+  background: color-mix(in srgb, var(--realce-prazo) 24%, var(--background));
+  border-radius: var(--tag-radius, 999px);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  font-weight: 600;
+  text-align: start;
+  text-wrap: balance;
+}
+.tempo-da-reserva > [role="timer"] strong {
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tempo-da-reserva > button,
+.fim-da-reserva > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  font-size: 0.9rem;
+}
+@container prazo (width < 15rem) {
+  .tempo-da-reserva > [role="timer"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tempo-da-reserva > [role="timer"] svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tempo-da-reserva > [role="timer"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--realce-prazo) 30%, transparent);
+    animation: contorno-prazo 2.4s ease-in-out infinite;
+  }
+  @keyframes contorno-prazo {
+    0%,
+    100% {
+      opacity: 0.08;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+.revisao-cliente .tempo-da-reserva {
+  margin-block: 0;
+}

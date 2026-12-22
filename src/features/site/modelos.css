@@ -1,0 +1,315 @@
+/* Identidade e controles reais compartilham as medidas das três composições fotográficas. */
+.site-publico :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll) {
+  --sol: var(--brand-accent, var(--lp-luz));
+  --acento: var(--sol);
+  --foco: var(--brand-accent-readable-page);
+  --destaque: color-mix(in srgb, var(--sol) 13%, var(--papel));
+  --destaque-tinta: var(--brand-accent-readable-page);
+}
+.site-publico[data-fonte="true"]
+  :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll)
+  :is(.nome-da-barbearia, .ed-artista > span, .retrato strong, .ex-rosto strong),
+.site-publico[data-fonte="true"][data-individual="true"]
+  :is(.modelo-editorial, .modelo-scrooll)
+  h1 {
+  font-family: var(--brand-font, var(--lp-titulo));
+  font-style: var(--brand-header-font-style, normal);
+  font-weight: var(--brand-header-font-weight, 700);
+}
+.site-publico .assinatura-modelo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 210px;
+  justify-content: flex-start;
+  max-width: 42%;
+}
+.site-publico .assinatura-modelo .va-logo {
+  width: clamp(29px, 4cqi, 42px);
+  height: auto;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--control-radius);
+}
+.site-publico .assinatura-modelo .va-logo img:first-child {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  position: static;
+  max-width: 100%;
+  mask-image: none;
+}
+.site-publico .assinatura-modelo .va-logotipo {
+  width: auto;
+  min-width: 0;
+  max-width: calc(100% - 45px);
+  height: 38px;
+  object-fit: contain;
+}
+.site-publico .assinatura-modelo .nome-da-barbearia {
+  font-size: clamp(0.91rem, 1.75cqi, 1.5rem);
+  line-height: 1.02;
+}
+.site-publico .comandos-modelo {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+}
+.site-publico .comandos-modelo button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  border-radius: var(--control-radius);
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.site-publico .comandos-modelo button svg {
+  width: 21px;
+  height: 21px;
+}
+.site-publico .bio-modelo {
+  margin-top: 1em;
+  max-width: 55ch;
+  font-size: 1rem;
+  line-height: 1.42;
+}
+.site-publico .perfil-modelo {
+  font-size: 0.94rem;
+}
+.site-publico :is(.modelo-editorial, .modelo-galeria) :is(.ed-artista, .servico, .retrato) {
+  width: 100%;
+}
+.site-publico
+  :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll)
+  :is(.amarelo, .ex-cta, .botao:not(.preto)) {
+  color: var(--brand-accent-foreground, #161616);
+  background: var(--sol);
+}
+.site-publico .modelo-scrooll {
+  height: 100vh;
+  height: 100dvh;
+}
+.site-publico .modelo-scrooll .ex-pista {
+  overscroll-behavior-y: auto;
+}
+.modelo-scrooll .ex-plano {
+  transition: opacity 0.54s var(--curva);
+}
+.modelo-scrooll .ex-amostras {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 6px;
+}
+.modelo-scrooll .ex-miniatura {
+  flex: none;
+}
+.modelo-scrooll .ex-pessoa:only-child {
+  grid-column: 1/-1;
+  max-width: 360px;
+}
+.modelo-scrooll .ex-rosto,
+.modelo-scrooll .ex-reservar {
+  width: 100%;
+}
+.modelo-scrooll .ex-cta,
+.modelo-scrooll .ex-texto {
+  flex-wrap: wrap;
+}
+.modelo-scrooll .ex-acoes {
+  flex-wrap: wrap;
+}
+.modelo-scrooll .ex-cena:has(.ex-dupla > :nth-child(3)) {
+  align-items: flex-start;
+}
+.modelo-scrooll .lista-modelo {
+  margin: auto;
+  width: min(94%, 34rem);
+  max-height: 80dvh;
+  overflow: auto;
+  background: var(--background);
+  color: var(--foreground);
+  border: 0;
+  border-radius: var(--panel-radius);
+  padding: 1rem;
+}
+.modelo-scrooll .lista-modelo::backdrop {
+  background: #0009;
+}
+.modelo-scrooll .lista-modelo button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 0.4rem;
+  text-align: left;
+}
+.modelo-scrooll .lista-modelo button:first-child {
+  width: 44px;
+  margin-left: auto;
+  justify-content: center;
+}
+.modelo-scrooll .lista-modelo img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--detail-radius);
+}
+.modelo-scrooll .ex-plano:has(.simbolo-servico) {
+  display: grid;
+  place-items: center end;
+}
+.site-publico :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll) .simbolo-servico {
+  width: 2rem;
+  height: 2rem;
+  place-self: center;
+}
+.site-publico
+  :is(.fotos a, .amostra, .ex-plano, .cena, .retrato, .ex-rosto, .ed-artista, .servico)
+  > .simbolo-servico {
+  width: 100%;
+  height: 100%;
+  padding: 24%;
+  display: block;
+  opacity: 0.6;
+  grid-column: 1/-1;
+  aspect-ratio: 1;
+  background: color-mix(in srgb, var(--brand-primary) 40%, var(--background));
+}
+.modelo-editorial .escolha-pequena,
+.modelo-editorial .escolha-grande > .simbolo-servico {
+  display: none;
+}
+.modelo-editorial .fim [data-parte="fachada"] {
+  order: 1;
+}
+.modelo-editorial .fim:not(:has(img)),
+.modelo-editorial .capa[data-fotos="0"],
+.modelo-galeria .visita:not(:has(img)) {
+  grid-template-columns: 1fr;
+}
+.modelo-editorial [data-fotos="1"] .principal {
+  width: 100%;
+  left: 0;
+}
+.modelo-editorial .ed-servico:hover {
+  background: var(--ficha);
+}
+.modelo-galeria .capa.capa-texto {
+  height: auto;
+  min-height: 0;
+  padding: 8rem var(--esq) 3rem;
+}
+.modelo-galeria .capa-texto .fotos {
+  display: none;
+}
+.modelo-galeria [data-parte="galeria"][data-total="1"] {
+  grid-template-columns: 1fr;
+}
+.modelo-galeria [data-parte="galeria"][data-total="2"] {
+  grid-template-columns: 65fr 35fr;
+}
+.modelo-galeria [data-parte="galeria"][data-total="2"][data-indice="1"] {
+  grid-template-columns: 35fr 65fr;
+}
+.modelo-galeria .servico {
+  justify-content: stretch;
+}
+.site-publico :is(.modelo-galeria, .modelo-editorial, .modelo-scrooll) .va-horas {
+  position: relative;
+  z-index: 5;
+  margin-bottom: 1rem;
+  color: inherit;
+}
+.site-publico :is(.modelo-galeria, .modelo-editorial, .modelo-scrooll) .va-horas button {
+  color: inherit;
+  white-space: normal;
+}
+.site-publico :is(.modelo-galeria, .modelo-editorial, .modelo-scrooll) .va-horas button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.96rem;
+  line-height: 1.22;
+}
+html:not(.dark) .site-publico .assinatura-modelo .va-logotipo {
+  filter: brightness(0.09);
+}
+html:not(.dark) .site-publico :is(.modelo-scrooll, .modelo-galeria) {
+  --tinta: var(--brand-accent-readable-page);
+  --aceso: var(--brand-accent-readable-page);
+}
+@container comercial (max-width:700px) {
+  .modelo-editorial .escolha-grande {
+    display: none;
+  }
+  .modelo-editorial .escolha-pequena {
+    display: grid;
+  }
+  .modelo-editorial .cabeca .botao {
+    display: none;
+  }
+  .site-publico .assinatura-modelo {
+    max-width: calc(100% - 145px);
+  }
+  .site-publico .modelo-scrooll .assinatura-modelo {
+    max-width: calc(100% - 105px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-publico :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.modelo-editorial h1,
+.modelo-editorial h2,
+.modelo-scrooll :is(h1, h2),
+.modelo-galeria :is(h1, h2, .nome) {
+  font-family: var(--font-sans), sans-serif;
+  text-shadow: none;
+}
+html:not(.dark) .modelo-galeria [data-parte="atalhos"] {
+  background: #fffef9;
+  color: #1d1914;
+}
+html:not(.dark) .modelo-galeria .servico span {
+  color: #4f4c43;
+}
+.modelo-scrooll .ex-plano .ex-atual {
+  opacity: 1;
+}
+.modelo-galeria .mini:first-child span {
+  max-width: 100%;
+}
+.modelo-galeria .mini {
+  padding-inline: 0.3rem;
+  font-size: clamp(0.78rem, 3.2cqi, 0.97rem);
+}
+.modelo-scrooll .ex-pe {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.modelo-scrooll .ex-guia {
+  max-width: calc(100% - 104px);
+}
+.modelo-scrooll .ex-guia .ex-mini {
+  flex: none;
+}
+@container aurset-cenas (width<390px) {
+  .modelo-scrooll .ex-guia .ex-convite {
+    font-size: 0.83rem;
+  }
+}
+.modelo-editorial .ed-servico img.imagem-modelo {
+  max-width: 100%;
+}
+.modelo-scrooll .ex-cena .ex-texto {
+  font-size: clamp(0.875rem, 3cqi, 1rem);
+}

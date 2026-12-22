@@ -1,3 +1,7 @@
+import { useAvailabilitySignal } from "@/lib/shop/availability-signal";
+import { garantirPrazo, motivoPrazo } from "./booking/reserva-temporaria";
+import { medir } from "../site/visita";
+import { Medicao } from "../site/medicao";
 import { DatasAgenda, FichaAgenda, ServicosAgenda } from "./booking/AgendaVisual";
 import { orientar } from "./booking/foco";
 import { EquipeVitrine } from "@/features/marketing/EquipeVitrine";
@@ -324,9 +328,12 @@ function AgendaDaLoja({
     () => catalogo.fechados && new Set(catalogo.fechados),
     [catalogo.fechados],
   );
+  const consultarHorarios = equipeDefinida && servicoDefinido && Boolean(escolha);
   const grade = useQuery({
     queryKey: ["horarios-publicos", host, servico?.id, profissional, dia],
-    enabled: equipeDefinida && servicoDefinido && Boolean(escolha),
+    refetchInterval: atual ? 15_000 : false,
+    refetchIntervalInBackground: false,
+    enabled: consultarHorarios,
     refetchOnMount: "always",
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
@@ -341,6 +348,7 @@ function AgendaDaLoja({
       return data.filter((v): v is string => typeof v === "string");
     },
   });
+  useAvailabilitySignal(consultarHorarios ? marca.id : null, () => void grade.refetch());
   const horarios = useMemo(
     () => (grade.data ?? []).map((h) => shopDateTime(dia, h, fuso)),
     [grade.data, dia, fuso],
@@ -349,6 +357,21 @@ function AgendaDaLoja({
   const gradeConferida = equipeDefinida && servicoDefinido && grade.isSuccess && !conferindoHorario;
   const posicao = gradeConferida ? grade.data.indexOf(hora ?? "") : -1;
   const horario = horarios[posicao];
+  useEffect(() => {
+    if (!equipeDefinida || !servicoDefinido) return;
+    if (grade.isError) medir(marca.id, "erro");
+    else if (gradeConferida && hora && !horario) medir(marca.id, "perdido");
+    else if (gradeConferida && !horarios.length) medir(marca.id, "sem_vagas");
+  }, [
+    marca.id,
+    equipeDefinida,
+    servicoDefinido,
+    grade.isError,
+    gradeConferida,
+    hora,
+    horario,
+    horarios.length,
+  ]);
   const entradaPendente =
     ((service && servicoDefinido && !equipeDefinida && !direto) ||
       (time && (!equipeDefinida || !servicoDefinido))) &&
@@ -372,12 +395,23 @@ function AgendaDaLoja({
   };
   const acesso = acessoAoAgendamento(selecaoNoDestino);
   const [entrando, setEntrando] = useState(false);
+  const [erroPrazo, avisarPrazo] = useState<ReturnType<typeof motivoPrazo> | null>(null);
+  useEffect(() => avisarPrazo(null), [dia, hora, profissional, servico?.id]);
 
   if (novaEscolha) {
     // Aplica o clique na vitrine sem remontar a agenda nem perder escolhas compatíveis.
     setRevisaoAplicada(revisaoEscolha);
     const compativeis = opcoes.filter((opcao) => opcao.profissional === barber);
-    if (service) {
+    if (service && barber && compativeis.some((o) => o.servico === service)) {
+      escolherProfissional({ slug: barber });
+      escolherServico(service);
+      definirHora(undefined);
+    } else if (barber && service) {
+      // Um trabalho retirado nunca migra em silêncio para outro profissional.
+      escolherProfissional(compativeis.length ? { slug: barber } : null);
+      escolherServico(undefined);
+      definirHora(undefined);
+    } else if (service) {
       const id = opcoes.some((opcao) => opcao.servico === service) ? service : undefined;
       if (id !== idServico) {
         escolherServico(id);
@@ -403,15 +437,27 @@ function AgendaDaLoja({
   }
 
   async function continuar() {
-    if (entrando) return;
-    guardarEscolhas();
+    if (entrando || !servico || !horario || !profissional) return;
     setEntrando(true);
+    avisarPrazo(null);
     try {
+      await garantirPrazo({
+        loja: marca.id,
+        servico: servico.id,
+        slug: profissional,
+        host,
+        inicio: horario.toISOString(),
+      });
+      medir(marca.id, comSessao ? "revisao" : "identificacao");
+      guardarEscolhas();
       if (comSessao) {
         await navigate({ to: "/app", search: buscaAgenda(selecaoNoDestino) });
       } else {
         await navigate({ to: "/auth", search: acesso });
       }
+    } catch (e) {
+      avisarPrazo(motivoPrazo(e));
+      void grade.refetch();
     } finally {
       setEntrando(false);
     }
@@ -477,6 +523,7 @@ function AgendaDaLoja({
         favoriteId={null}
         suggested={Boolean(turnoAtual)}
         onPick={(i) => {
+          medir(marca.id, "profissional");
           const slug = equipe[i].profissional;
           if (escolhido && slug !== escolhido.slug) definirHora(undefined);
           escolherProfissional({
@@ -499,6 +546,7 @@ function AgendaDaLoja({
       formatMoney={dinheiro}
       suggested={sugerirServico}
       onPick={(i) => {
+        medir(marca.id, "servico");
         const id = servicos[i].id;
         if (idServico && id !== idServico) definirHora(undefined);
         const atendeServico =
@@ -530,6 +578,7 @@ function AgendaDaLoja({
       shopTimeZone={fuso}
       closedWeekdays={fechados}
       pickDay={(d) => {
+        medir(marca.id, "dia");
         if (d !== dia) definirHora(undefined);
         definirDia(d);
         if (vitrine) orientar("va-horas");
@@ -555,6 +604,7 @@ function AgendaDaLoja({
           slots={horarios}
           selectedIso={horario?.toISOString() ?? null}
           onSelect={(iso) => {
+            medir(marca.id, "hora");
             definirHora(grade.data?.[horarios.findIndex((h) => h.toISOString() === iso)]);
             if (vitrine) orientar("va-resumo");
             else etapas.advance();
@@ -607,6 +657,7 @@ function AgendaDaLoja({
   if (vitrine) {
     const mudarDia = (d: string) => {
       if (!datas.includes(d)) return;
+      medir(marca.id, "dia");
       if (d !== dia) definirHora(undefined);
       definirDia(d);
       orientar(!equipeDefinida ? "va-equipe" : !servicoDefinido ? "va-servicos" : "va-horas");
@@ -637,6 +688,7 @@ function AgendaDaLoja({
           servico={idServico}
           marcar={(slug) => {
             if (direto) return;
+            if (slug && slug !== escolhido?.slug) medir(marca.id, "profissional");
             if (!slug || slug === escolhido?.slug) {
               escolherProfissional(null);
               definirHora(undefined);
@@ -662,6 +714,7 @@ function AgendaDaLoja({
               return;
             }
             if (!datas.includes(vitrine.today.date)) return;
+            medir(marca.id, "hora");
             definirDia(vitrine.today.date);
             definirHora(h);
             orientar(equipeDefinida ? "va-servicos" : "va-equipe");
@@ -672,6 +725,7 @@ function AgendaDaLoja({
           selecionado={idServico}
           dinheiro={dinheiro}
           escolher={(id) => {
+            if (id) medir(marca.id, "servico");
             if (idServico && id !== idServico) definirHora(undefined);
             escolherServico(id);
             if (!id) {
@@ -718,6 +772,7 @@ function AgendaDaLoja({
                               aria-pressed={hora === h}
                               type="button"
                               onClick={() => {
+                                medir(marca.id, "hora");
                                 definirHora(h);
                                 orientar("va-resumo");
                               }}
@@ -736,6 +791,7 @@ function AgendaDaLoja({
             </>
           )}
         </DatasAgenda>
+        {erroPrazo && <p role="alert">{t(erroPrazo)}</p>}
         {hora && horario && escolha && servico && (
           <section className="final va-etapa" id="va-resumo" aria-label={t("booking.summaryAria")}>
             <FichaAgenda
@@ -786,6 +842,7 @@ function AgendaDaLoja({
           </StepCard>
 
           <StepCard {...etapas.card("review")} title={t("booking.step.review")}>
+            {erroPrazo && <p role="alert">{t(erroPrazo)}</p>}
             {revisao}
           </StepCard>
         </>
@@ -836,13 +893,22 @@ function AgendaDaLoja({
         </a>
         <div className="workspace-header-actions flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle className="max-[359px]:hidden" />
-          <Link className="action-button" to="/auth" search={acesso} onClick={guardarEscolhas}>
+          <Link
+            className="action-button"
+            to="/auth"
+            search={acesso}
+            onClick={() => {
+              medir(marca.id, "identificacao");
+              guardarEscolhas();
+            }}
+          >
             <LogIn className="size-4" aria-hidden />
             {t("auth.submit.signin")}
           </Link>
         </div>
       </header>
       <main className="p-4 max-w-xl mx-auto customer-main-wide">
+        <Medicao loja={marca.id} slug={direto} agenda />
         <div className="booking-flow space-y-4">
           <div className="workspace-section-title app-section-title">
             <WorkspaceHeading>

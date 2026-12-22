@@ -1,3 +1,4 @@
+import { AreaSite } from "@/features/site/EditorSite";
 import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
 import type { RequestAppearanceChanges, ShopAppearanceSettings } from "@/lib/shop/branding";
@@ -142,6 +143,8 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
   const demo = useDemo();
   const formRef = useRef<HTMLFormElement>(null);
   const saved = useMemo(() => parseLandingConfig(settings.landing), [settings.landing]);
+  const [editorDaLoja, definirEditor] = useState<string | null>(null);
+  const areaSite = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<LandingConfig>(saved);
   const [base, setBase] = useState<LandingData | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -496,6 +499,9 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
         ))}
       </div>
 
+      <div ref={areaSite} hidden={view !== "editar"} className="empty:hidden">
+        <AreaSite key={shopId} loja={shopId} aoConfigurar={definirEditor} />
+      </div>
       {/* Tablet: formulário (pelo menos 22rem, para "Foto da capa" e os modelos não quebrarem)
           e prévia lado a lado; computador: formulário em 26rem e a prévia com o resto da janela
           quase cheia. Celular: abas Editar | Prévia. */}
@@ -616,6 +622,31 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
             {!draft.enabled && <Hint icon={Info}>{t("landingEditor.onlyFull")}</Hint>}
             {TOGGLES.map((toggle) => {
               // Os horários de hoje aparecem dentro do cartão de cada profissional.
+              if (
+                toggle.key === "show_staff" &&
+                draft.show_staff &&
+                saved.show_staff &&
+                shopId === editorDaLoja
+              )
+                return (
+                  <button
+                    type="button"
+                    key={toggle.key}
+                    className="action-button action-edit w-full"
+                    onClick={() => {
+                      const el =
+                        areaSite.current?.querySelector<HTMLElement>("[data-visibilidade]");
+                      const secao = el?.closest("details");
+                      if (!el || !secao) return;
+                      secao.open = true;
+                      el.focus({ preventScroll: true });
+                      el.scrollIntoView({ block: "center" });
+                    }}
+                  >
+                    <Users size={18} aria-hidden />
+                    {t("site.onde")}
+                  </button>
+                );
               const nested = toggle.key === "show_today";
               const disabled = !draft.enabled || (nested && !draft.show_staff);
               const on = draft[toggle.key] && !(nested && !draft.show_staff);

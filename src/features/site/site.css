@@ -1,0 +1,276 @@
+.site-form,
+.site-form label,
+.site-relatorio {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.site-form button,
+.site-form summary,
+.site-relatorio summary,
+.site-escolha button {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  font-weight: 630;
+  border-radius: var(--control-radius, var(--detail-radius));
+}
+.site-form svg {
+  flex: none;
+}
+.site-form button,
+.site-escolha button {
+  background: var(--muted);
+  color: var(--foreground);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.9rem;
+}
+.site-form,
+.site-relatorio,
+.site-escolha {
+  background: var(--card);
+  color: var(--card-foreground);
+  border-radius: var(--panel-radius);
+  padding: 1rem;
+}
+.site-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.site-form details,
+.site-relatorio {
+  min-width: 0;
+}
+.site-form summary,
+.site-relatorio summary {
+  min-height: 44px;
+  padding: 0.65rem 0;
+  cursor: pointer;
+  font-weight: 650;
+  display: list-item;
+}
+.site-form,
+.site-relatorio,
+.site-escolha {
+  font-size: 0.925rem;
+  margin-block: 0.875rem;
+}
+.site-form :is(input:not([type="checkbox"]), textarea, select),
+.site-relatorio :is(input, select) {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--detail-radius);
+  padding: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+}
+.site-form label {
+  font-weight: 550;
+  gap: 0.35rem;
+}
+.site-form :is(input, textarea, select) {
+  font-size: max(1rem, 1em);
+}
+.site-form .site-check {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: 44px;
+}
+.site-check input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--foreground);
+}
+.site-form :is(button, summary):disabled {
+  opacity: 0.55;
+}
+.site-form .site-salvar {
+  background: var(--foreground);
+  color: var(--background);
+}
+.site-form img.site-mini {
+  width: 80px;
+  aspect-ratio: 1;
+  border-radius: var(--detail-radius);
+  object-fit: cover;
+}
+.site-form fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.site-form .site-bloco {
+  padding: 0.85rem;
+  background: var(--background);
+  border-radius: var(--detail-radius);
+  display: grid;
+  gap: 0.7rem;
+}
+.site-escolha p {
+  font-size: 0.875rem;
+  margin-bottom: 0.75rem;
+}
+.site-escolha .site-linha > * {
+  flex: 1;
+}
+.site-relatorio dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+.site-relatorio dl > div {
+  padding: 0.7rem;
+  background: var(--muted);
+  border-radius: var(--detail-radius);
+}
+.site-relatorio dd {
+  font-weight: 700;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.site-relatorio li {
+  padding-block: 0.45rem;
+}
+.site-relatorio .site-linha label {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+.site-publico a:hover,
+.site-publico button:hover {
+  filter: brightness(0.94);
+}
+.site-previa {
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.875rem;
+  border-radius: var(--panel-radius);
+}
+.site-previa header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 1.1rem;
+}
+.site-previa header img {
+  object-fit: contain;
+  width: 2.75rem;
+  aspect-ratio: 1;
+}
+.site-previa .site-capa {
+  width: 100%;
+  max-height: 18rem;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: var(--detail-radius);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-publico details[open] > :not(summary) {
+    animation: site-revela 0.26s ease-out;
+  }
+  @keyframes site-revela {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}
+
+.va-conteudo > :is(.site-escolha, .action-button) {
+  margin-inline: 12px;
+}
+.va-topo .site-identidade {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  padding-top: calc(env(safe-area-inset-top) + 1.75rem);
+  padding-bottom: 0.45rem;
+}
+.site-identidade :is(.site-selo, .site-iniciais) {
+  width: min(62%, 18rem);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--panel-radius);
+}
+.site-iniciais {
+  background: var(--muted);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--foreground);
+  font-size: clamp(2rem, 14cqi, 3.8rem);
+  font-family: var(--brand-font);
+  line-height: 1.05;
+  gap: 0.18em;
+}
+.site-iniciais svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 1.4;
+}
+.va .site-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 28rem;
+  padding-inline: 12px;
+  margin: 0.8rem auto 0.25rem;
+}
+.site-semana li {
+  padding-block: 0.5rem;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--detail-radius);
+  font-size: clamp(0.68rem, 3.2cqi, 0.8rem);
+  background: var(--muted);
+}
+.site-semana [aria-current] {
+  color: var(--background);
+  background: var(--foreground);
+  font-weight: 700;
+}
+
+.site-relatorio[hidden] {
+  display: none;
+}
+.site-relatorio > :is(label, p, dl, ul) {
+  margin-block: 0.55rem;
+}
+.site-relatorio > label {
+  display: grid;
+  gap: 0.375rem;
+}
+.site-relatorio > h3 {
+  margin-top: 1.2rem;
+  font-weight: 700;
+}
+.site-relatorio p {
+  line-height: 1.48;
+  color: var(--muted-foreground);
+}
+.site-relatorio :is(summary, dd, dt, li) {
+  line-height: 1.38;
+}
+.site-relatorio li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.site-relatorio li b {
+  font-variant-numeric: tabular-nums;
+}

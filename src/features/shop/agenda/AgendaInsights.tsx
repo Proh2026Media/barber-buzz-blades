@@ -1,3 +1,4 @@
+import { Conversao } from "@/features/site/Conversao";
 import { useEffect, useState } from "react";
 import { CalendarCheck, CheckCircle2, Lock, RotateCcw, User, Users, XCircle } from "lucide-react";
 import { Hint, LoadingState, Notice, SegmentBar, StatTile } from "@/components/visual";
@@ -152,6 +153,7 @@ export function AgendaInsights({
   // cancelados já estão no número grande e nas pílulas, no escopo certo.
   return (
     <div className="agenda-insights space-y-3 text-foreground">
+      <Conversao loja={shopId} dia={day} revisao={revision} />
       {!shopScope && (
         <Hint className="agenda-insights-scope" icon={User}>
           {t("agenda.insights.scopeOwn")}

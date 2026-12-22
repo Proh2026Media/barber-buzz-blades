@@ -1,3 +1,4 @@
+import { retirarAnalise } from "../site/visita";
 import { SurveyCatalog } from "./SurveyCatalog";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -181,6 +182,7 @@ export function PrivacyCenter({
         if (result.error) throw result.error;
       }
       if (!isCurrent()) return;
+      if (!demo && !preferences.analytics) retirarAnalise();
       setSaved(preferences);
       setSaveState("saved");
       setSaveText(t("conta.privacy.saved"));
@@ -212,6 +214,7 @@ export function PrivacyCenter({
       }
       if (!isCurrent()) return;
       setPreferences(defaultPrivacy);
+      if (!demo) retirarAnalise();
       setSaved(defaultPrivacy);
       setResponses([]);
       setSaveState(null);

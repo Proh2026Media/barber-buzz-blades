@@ -1,3 +1,4 @@
+import { AreaSite } from "@/features/site/EditorSite";
 import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { lerIlustracoes } from "@/lib/shop/modelos-servico";
@@ -3039,14 +3040,24 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                     }
                     if (section === "perfil" && ownStaffRow) {
                       return (
-                        <MyProfileCard
-                          staff={ownStaffRow}
+                        <AreaSite
+                          key={ownStaffRow.id}
+                          loja={shop.id}
+                          pessoa={ownStaffRow.id}
                           linkOrigin={catalogLinkOrigin}
-                          // O endereço do link e a foto seguem o que o banco aceita de cada papel.
-                          slugLocked={!powers.society || !powers.manageTeam}
-                          photoLocked={!powers.ownPhoto}
-                          onSave={saveOwnProfile}
-                          onUploadPhoto={(file) => uploadCatalogPicture(file, "staff")}
+                          fotoBloqueada={!powers.ownPhoto}
+                          aoSalvar={() => void loadCatalog()}
+                          antigo={
+                            <MyProfileCard
+                              staff={ownStaffRow}
+                              linkOrigin={catalogLinkOrigin}
+                              // O endereço do link e a foto seguem o que o banco aceita de cada papel.
+                              slugLocked={!powers.society || !powers.manageTeam}
+                              photoLocked={!powers.ownPhoto}
+                              onSave={saveOwnProfile}
+                              onUploadPhoto={(file) => uploadCatalogPicture(file, "staff")}
+                            />
+                          }
                         />
                       );
                     }

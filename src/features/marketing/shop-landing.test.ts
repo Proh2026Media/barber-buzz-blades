@@ -430,3 +430,15 @@ test("contatos duplicados aparecem uma vez, sem contato pessoal o link fica com 
     "um",
   );
 });
+
+test("a configuração simples mantém as restrições salvas quando há opções do site", async () => {
+  const { parseLandingConfig } = await import("./shop-landing.ts");
+  const antes = parseLandingConfig({ show_staff: false, show_hours: false, show_services: false });
+  const depois = parseLandingConfig({
+    ...antes,
+    formato: "integrado",
+    equipeSite: true,
+    equipeAgenda: true,
+  });
+  assert.deepEqual(depois, antes);
+});

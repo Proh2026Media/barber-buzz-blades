@@ -50,6 +50,16 @@ test("ícones da loja preservam pontas da arte, proporção e área segura no ma
   assert.equal(manifesto.start_url, "/");
   assert.equal(manifesto.scope, "/");
   assert.equal(manifesto.id, "/");
+  const perfil = await (
+    await shopIdentity(endereco("/identidade/manifesto?profissional=ana-silva"))
+  ).json();
+  assert.equal(perfil.start_url, "/ana-silva");
+  assert.equal(perfil.id, "/ana-silva");
+  assert.equal(perfil.scope, "/");
+  const invalido = await (
+    await shopIdentity(endereco("/identidade/manifesto?profissional=//outro.test"))
+  ).json();
+  assert.equal(invalido.start_url, "/");
   const { marcaDaPagina } = await servidor.ssrLoadModule("/src/lib/shop/marca-da-pagina.ts");
   const dominio = endereco("/").hostname;
   const marca = marcaDaPagina(dominio, manifesto.name, manifesto.aurset_marca);

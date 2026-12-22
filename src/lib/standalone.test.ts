@@ -90,3 +90,18 @@ test("uma sessão da loja não esconde a vitrine durante a abertura pelo ícone 
   assert.equal(abrir("/", { instalada: false, chaves: ["retorno"] }).espera, false);
   assert.equal(abrir("/", { dominio: "aurset.app", chaves }).espera, true);
 });
+
+test("a entrada instalada respeita os links do site em domínio próprio e no subdomínio", () => {
+  for (const dominio of ["estudio.aurset.app", "estudio.example"]) {
+    const chaves = ["sb-supabasebeauty-auth-token"];
+    assert.equal(abrir("/app", { dominio, chaves }).destino, "/");
+    for (const link of [
+      "/renato",
+      "/app?tab=agendar&barber=renato&service=corte",
+      "/auth?next=%2Fapp%3Ftab%3Dagendar",
+      "/avisos/toque?t=demonstracao",
+    ]) {
+      assert.equal(abrir(link, { dominio, chaves }).destino, undefined);
+    }
+  }
+});

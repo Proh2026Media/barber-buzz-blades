@@ -1378,6 +1378,37 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      site_publico: {
+        Args: { p_host: string; p_slug?: string | null; p_agenda?: boolean };
+        Returns: Json;
+      };
+      site_editor: { Args: { p_loja: string; p_pessoa?: string | null }; Returns: Json };
+      site_salvar: {
+        Args: {
+          p_loja: string;
+          p_pessoa: string | null;
+          p_acao: string;
+          p_versao: number;
+          p_dados: Json;
+        };
+        Returns: Json;
+      };
+      site_visita: {
+        Args: {
+          p_host: string;
+          p_acao: string;
+          p_visita?: string;
+          p_slug?: string | null;
+          p_instalado?: boolean;
+          p_agenda?: boolean;
+          p_aceite?: boolean;
+        };
+        Returns: Json;
+      };
+      site_relatorio: {
+        Args: { p_loja: string; p_de: string; p_ate: string; p_pessoa?: string };
+        Returns: Json;
+      };
       whatsapp_send_dashboard: { Args: Record<string, never>; Returns: Json };
       set_whatsapp_send_pause: {
         Args: { p_scope: string; p_paused: boolean; p_reason: string; p_version?: number };
@@ -1488,6 +1519,20 @@ export type Database = {
           p_mode: string;
           p_reason: string;
           p_return_enabled: boolean;
+        };
+        Returns: Json;
+      };
+      reserva_temporaria: {
+        Args: {
+          p_loja: string;
+          p_chave: string;
+          p_acao: string;
+          p_servico?: string;
+          p_inicio?: string;
+          p_profissional?: string;
+          p_slug?: string;
+          p_host?: string;
+          p_preferido?: string;
         };
         Returns: Json;
       };

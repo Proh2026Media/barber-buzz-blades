@@ -64,3 +64,10 @@ test("entrar pelo cabeçalho com a escolha incompleta preserva somente os passos
     hora: undefined,
   });
 });
+
+test("a volta de um trabalho do portfólio não reaplica a dupla em outro link individual", () => {
+  const entrada = { ...salvo, endereco: "/ana", profissional: { slug: "ana" } };
+  assert.equal(retomarAgendaPublica(entrada, "loja-a", "/ana", catalogo)?.servico, "corte");
+  assert.equal(retomarAgendaPublica(entrada, "loja-a", "/bia", catalogo), undefined);
+  assert.equal(retomarAgendaPublica(entrada, "loja-b", "/ana", catalogo), undefined);
+});

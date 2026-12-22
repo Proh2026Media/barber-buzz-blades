@@ -16,13 +16,14 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
+  Bell,
+  Phone,
   ChevronDown,
   FolderLock,
   Languages,
   Loader2,
   LockKeyhole,
   LogOut,
-  MessageCircle,
   Pencil,
   Repeat,
   Save,
@@ -356,10 +357,10 @@ function AccountCustomerProfile({
   }[] = [
     {
       id: SECTION.whatsapp,
-      icon: MessageCircle,
+      icon: Phone,
       label: t("integr.google.phone"),
     },
-    { id: SECTION.push, icon: MessageCircle, label: t("push.title") },
+    { id: SECTION.push, icon: Bell, label: t("push.title") },
     ...(children ? [{ id: SECTION.rhythm, icon: Repeat, label: t("rhythm.title") }] : []),
     {
       id: SECTION.language,

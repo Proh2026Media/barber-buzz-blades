@@ -1,3 +1,4 @@
+import { Conversao } from "@/features/site/Conversao";
 import { useEffect, useState } from "react";
 import {
   BarChart3,
@@ -463,6 +464,7 @@ export function BusinessInsights({
           </>
         )
       )}
+      {shopId && day && <Conversao loja={shopId} dia={day} revisao={revision} />}
     </section>
   );
 }

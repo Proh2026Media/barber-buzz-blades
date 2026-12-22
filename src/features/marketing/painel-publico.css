@@ -452,7 +452,7 @@
     grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 6px;
   }
-  .va .agenda-publica .servico svg {
+  .va .agenda-publica .servico > svg {
     display: none;
   }
   .va .agenda-publica .servico img {
@@ -474,7 +474,7 @@
 }
 @container bloco (width < 18.3rem) {
   .va .agenda-publica .par svg,
-  .va .agenda-publica .servico svg {
+  .va .agenda-publica .servico > svg {
     display: none;
   }
   .va .agenda-publica .servico {
@@ -986,8 +986,8 @@
   border-color: transparent;
 }
 .va .agenda-publica .servico .arte {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--letra) 7%, transparent);
@@ -1188,6 +1188,11 @@ body:has(.va .calendario[open]) {
 }
 .va .agenda-publica .datas .dia {
   flex-wrap: wrap;
+}
+@media (max-width: 739px) {
+  .va .agenda-publica .datas .dia {
+    min-height: 3.625rem;
+  }
 }
 .va .agenda-publica .va-etapa[data-realce] {
   outline: none;

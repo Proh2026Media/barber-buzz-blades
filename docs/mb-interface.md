@@ -710,3 +710,27 @@ Em uma implementação, apresentar de forma curta:
 4. O que foi verificado de fato e quais limitações permanecem.
 
 Em uma especificação, incluir objetivo, sequência, conteúdo das telas, controles, estados, recuperação e critérios de aceite. Em uma revisão, apresentar os achados por impacto e a correção proposta. Não gerar relatórios longos para uma simples troca de rótulo.
+
+## Site, agenda e conta do cliente na Aurset
+
+O navegador respeita o formato da loja e a escolha individual de cada profissional. O ícone instalado abre a agenda por padrão. A loja ou o profissional pode escolher abrir a mesma página do link. O profissional herda as escolhas da loja até personalizar o próprio endereço. Um destino explícito de reserva, aviso ou retorno de acesso conserva a escolha do cliente. A agenda, o site e os perfis usam a marca da loja e a mesma fonte de dados.
+
+Reserve ao menos **35% da área útil de cada tela ou etapa** para fotografia e recursos visuais funcionais. Meça na abertura e após cada escolha, no celular, tablet e computador, com e sem fotos, nos dois temas e no aplicativo instalado. Inclua acesso, perfil, escolha de profissional e serviço, data, hora, revisão e confirmação.
+
+- Some as áreas visíveis de fotos, retratos, selo, ilustrações, calendário, horários, atalhos gráficos e resumos visuais. Recorte na janela e conte as sobreposições uma única vez.
+- Divida pela união das áreas úteis visíveis, incluindo os controles e o texto de leitura. Exclua vazios, ornamentos e fundos. O texto corrido entra apenas no denominador.
+- Sem fotos, use a identidade cadastrada, o monograma ou recursos de escolha pertinentes. Uma ilustração genérica de serviço nunca representa um trabalho autoral.
+- Preserve rótulos, contraste, alvos de toque, foco e acesso às ações com o teclado aberto. Confira a leitura das capturas ao lado da medição.
+
+### Formatos da página e horário em confirmação
+
+- A loja escolhe se o link mostra a agenda, o site ou os dois juntos. Para o site, Contínua organiza as seções numa página, Editorial destaca fotos e lista de preços, Galeria aproxima o catálogo da capa e Scrooll usa uma cena por vez. Os quatro modelos seguem o tema, os cantos e a identidade cadastrada.
+- Scrooll mostra o gesto de rolagem na primeira visita ou numa nova entrada externa. Ao atualizar ou retornar, a dica fica no rodapé. Respeite a preferência por movimento reduzido.
+- Um toque em Agendar com a escolha pronta inicia até oito minutos para quem precisa entrar na conta. Entrar conserva esse prazo. Para quem já está na conta são até cinco minutos na revisão. O servidor limita a contagem ao último momento permitido para reservar.
+- O aviso em texto simples mostra os minutos restantes, de 8 ou 5 até 2. Ele muda uma vez por minuto. Ao restar um minuto, aparece uma pílula compacta com a contagem em negrito na fonte da interface e dígitos de largura fixa. Só o contorno pulsa e o movimento reduzido é respeitado. Ao vencer, a mensagem orienta a escolher outro horário. A troca de horário libera o anterior e a expiração não cria uma reserva. O banco só registra a conversão depois da confirmação.
+
+### Navegação pela vitrine pública
+
+- A visita começa na loja. As fotos de capa permitem escolher um profissional sem carregar outra página. Só uma escolha explícita filtra os trabalhos, preços, serviços e destinos da reserva. Ao limpar o filtro, mostrar novamente o catálogo da loja. No endereço individual, manter o profissional fixo.
+- A galeria usa os mesmos serviços, valores e durações que a lista. Cada item leva à agenda com a escolha preservada. O portfólio sempre conserva o autor e o serviço publicados. A visualização privada do editor não cria reservas.
+- Usar rolagem nativa. A paralaxe desloca imagens dentro da moldura e preserva a posição de leitura. Manter os retratos da equipe inteiros. Com movimento reduzido, mostrar diretamente cada estado. Todas as galerias têm alternativas por botão e teclado.

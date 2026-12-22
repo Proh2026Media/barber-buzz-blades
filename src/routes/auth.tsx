@@ -1,3 +1,5 @@
+import { PrazoNoAcesso } from "@/features/customer/booking/Contagem";
+import { useSiteCliente } from "@/features/site/visita";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { Abertura } from "@/components/Abertura";
 import { AcessoRapido } from "@/features/auth/AcessoRapido";
@@ -502,6 +504,7 @@ function AuthPage() {
   const [brand, setBrand] = useState<AuthBrand>(
     shopContext.demo ? DEMO_AUTH_BRAND : DEFAULT_AUTH_BRAND,
   );
+  const siteCliente = useSiteCliente(shopContext.demo ? null : brand.shopId);
   const [brandLoading, setBrandLoading] = useState(
     Boolean(shopContext.shopRef) || typeof window !== "undefined",
   );
@@ -1937,6 +1940,7 @@ function AuthPage() {
             ) as CSSProperties)
           : undefined
       }
+      data-site-cliente={siteCliente || undefined}
       data-brand-shop={brand.shopId ?? undefined}
     >
       <FontesDaPagina
@@ -2014,7 +2018,13 @@ function AuthPage() {
                 </div>
                 {subtitle && <p className="acesso-sub">{subtitle}</p>}
                 {mode !== "forgot" && mode !== "recovery" && (
-                  <PickedSlotChip next={preferredNext} who={who} />
+                  <>
+                    {pickedSlotFromNext(preferredNext) && (
+                      <PrazoNoAcesso loja={brand.shopId}>
+                        <PickedSlotChip next={preferredNext} who={who} />
+                      </PrazoNoAcesso>
+                    )}
+                  </>
                 )}
                 {flowSteps && mode !== "signup" && (
                   <Steps
@@ -2054,6 +2064,8 @@ function AuthPage() {
                       }}
                       className="acesso-aba"
                     >
+                      {siteCliente &&
+                        (id === "signin" ? <KeyRound aria-hidden /> : <UserRound aria-hidden />)}
                       {label}
                     </button>
                   ))}

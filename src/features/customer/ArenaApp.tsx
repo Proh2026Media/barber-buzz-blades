@@ -1,3 +1,15 @@
+import {
+  garantirPrazo,
+  assumirAntesDaGrade,
+  consultarPrazo,
+  esquecerPrazo,
+  liberarPrazo,
+  motivoPrazo,
+} from "./booking/reserva-temporaria";
+import { mesmoHorario, type Prazo } from "./booking/prazo";
+import { Contagem, PrazoEncerrado } from "./booking/Contagem";
+import { medir, comVisita, useSiteCliente } from "../site/visita";
+import { Medicao } from "../site/medicao";
 import { ServicosAgenda, DatasAgenda, FichaAgenda } from "./booking/AgendaVisual";
 import { orientar } from "./booking/foco";
 import { vagasDoAtalho } from "./booking/atalho";
@@ -347,6 +359,8 @@ function ArenaApp({
   const [repeatInterval, setRepeatInterval] = useState<7 | 15 | 21>(7);
   const [selectedSlotAt, setSelectedSlotAt] = useState<string | null>(null);
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [prazoAtual, definirPrazo] = useState<Prazo | null>(null);
+  const retomada = useRef<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
   // Passos do Agendar: a escolha que já vem pronta aparece como "Sugerido" até a pessoa tocar;
   // o passo escolhido recolhe numa linha-resumo com "Trocar".
@@ -369,6 +383,7 @@ function ArenaApp({
   const [bookingUncertain, setBookingUncertain] = useState(false);
   const bookingLock = useRef(false);
   const [shopId, setShopId] = useState<string | null>(null);
+  const siteCliente = useSiteCliente(shopId);
   const [customerName, setCustomerName] = useState("");
   // Conta conectada (para "Minhas áreas" e o selo "Cliente" de quem tem outro ambiente).
   const [account, setAccount] = useState<SessionProfile | null>(null);
@@ -1379,6 +1394,31 @@ function ArenaApp({
           setSlotsFor(selectionKey);
           return;
         }
+        // A reserva do visitante permanece invisível para todos até a vinculação à conta.
+        const prazoAnterior = shopId ? consultarPrazo(shopId) : null;
+        if (
+          shopId &&
+          userId &&
+          selectedSlotAt &&
+          prazoAnterior &&
+          prazoAnterior.inicio === selectedSlotAt &&
+          prazoAnterior.servico === selectedServiceId &&
+          retomada.current !== prazoAnterior.id
+        ) {
+          try {
+            const retomado = await assumirAntesDaGrade(shopId, selectedSlotAt, selectedServiceId);
+            if (cancelled) return;
+            if (retomado) {
+              retomada.current = retomado.id;
+              definirPrazo(retomado);
+            }
+          } catch (e) {
+            if (cancelled) return;
+            const motivo = motivoPrazo(e);
+            setBookingError(motivo === "prazo.fim" ? motivo : tNow(motivo));
+            setSelectedSlotAt(null);
+          }
+        }
         // Fonte única: a mesma função do banco que a página pública e a escolha de profissional usam.
         const { data, error } = await supabase.rpc("get_available_slots", {
           p_shop_id: shopId!,
@@ -1419,6 +1459,8 @@ function ArenaApp({
     anyAvailable,
     staff,
     selectionKey,
+    selectedSlotAt,
+    userId,
     availabilityVersion,
     demo,
     selectedDay,
@@ -1447,6 +1489,10 @@ function ArenaApp({
     )
       return;
     if (!anyAvailable && !selectedStaff) return;
+    if (!demo && (!prazoValido || prazoValido.limite <= Date.now())) {
+      encerrarPrazo(true);
+      return;
+    }
     if (selectedSlot.getTime() <= (demo?.now.getTime() ?? Date.now())) {
       setBookingError(t("booking.errorPast"));
       setAvailabilityVersion((v) => v + 1);
@@ -1461,6 +1507,7 @@ function ArenaApp({
       orientar("va-equipe");
       return;
     }
+    if (!rescheduleId) medir(shopId, "confirmar");
     recordUsage("booking_started");
     bookingLock.current = true;
     setBookingBusy(true);
@@ -1475,6 +1522,10 @@ function ArenaApp({
       : null;
     /** Mostra o ticket do sucesso e registra o aviso da sessão (a reserva já está gravada). */
     const finishBooking = (repeatApplied: boolean) => {
+      if (prazoValido) {
+        esquecerPrazo(prazoValido);
+        definirPrazo(null);
+      }
       const dateLabel = formatShopDate(selectedSlot, shopTimeZone, {
         day: "2-digit",
         month: "2-digit",
@@ -1555,19 +1606,17 @@ function ArenaApp({
         staffName = free.display_name;
       }
       if (anyAvailable && !demo) {
-        const prefer = staffAssignmentMode === "favorite_then_pick" ? favoriteStaffId : null;
-        const { data: picked, error: pickError } = await supabase.rpc("pick_available_staff", {
-          p_shop_id: shopId,
-          p_service_id: bookingService.id,
-          p_starts_at: selectedSlot.toISOString(),
-          p_ends_at: endsAt.toISOString(),
-          p_prefer_staff_id: prefer,
-        });
-        if (pickError) throw pickError;
+        // Conserva o profissional alocado pela consulta de disponibilidade ao iniciar o prazo.
+        const picked = prazoValido?.profissional;
         if (!picked) {
           throw new Error(t("cust.noStaffAtTime"));
         }
-        staffId = picked as string;
+        staffId = picked;
+        const termos = termsFor(serviceTerms, picked, bookingService);
+        if (termos) {
+          endsAt = new Date(selectedSlot.getTime() + termos.duration_minutes * 60000);
+          bookedPrice = termos.price_cents;
+        }
         staffName =
           staff.find((row) => row.id === staffId)?.display_name ?? t("booking.anyStaffFallback");
       }
@@ -1616,29 +1665,37 @@ function ArenaApp({
           });
         }
       } else if (rescheduleId) {
-        const { error } = await supabase.rpc("reschedule_own_appointment", {
-          p_appointment_id: rescheduleId,
-          p_service_id: booking.service_id,
-          p_staff_id: booking.staff_id,
-          p_starts_at: booking.starts_at,
-          p_ends_at: booking.ends_at,
-        });
+        const { error } = await comVisita(
+          supabase.rpc("reschedule_own_appointment", {
+            p_appointment_id: rescheduleId,
+            p_service_id: booking.service_id,
+            p_staff_id: booking.staff_id,
+            p_starts_at: booking.starts_at,
+            p_ends_at: booking.ends_at,
+          }),
+          shopId,
+          prazoValido?.id,
+        );
         if (error) throw error;
       } else if (sugerirEquipe && turno) {
-        const { error } = await supabase.rpc("reservar_sugestao_agenda", {
-          p_loja: shopId,
-          p_servico: booking.service_id,
-          p_profissional: staffId,
-          p_inicio: booking.starts_at,
-          p_turno: turno.turno,
-          p_direto: Boolean(escolhaPublica),
-          ...(!escolhaPublica && repeatEnabled
-            ? {
-                p_serie: repeatKind,
-                p_intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
-              }
-            : {}),
-        });
+        const { error } = await comVisita(
+          supabase.rpc("reservar_sugestao_agenda", {
+            p_loja: shopId,
+            p_servico: booking.service_id,
+            p_profissional: staffId,
+            p_inicio: booking.starts_at,
+            p_turno: turno.turno,
+            p_direto: Boolean(escolhaPublica),
+            ...(!escolhaPublica && repeatEnabled
+              ? {
+                  p_serie: repeatKind,
+                  p_intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
+                }
+              : {}),
+          }),
+          shopId,
+          prazoValido?.id,
+        );
         if (error) throw error;
         repeatApplied = !escolhaPublica && repeatEnabled;
         setAceite(null);
@@ -1646,27 +1703,39 @@ function ArenaApp({
         setStaffChosen(false);
         void rodizio.refetch();
       } else if (directLinkActive && directBarberSlug && directShopSlug) {
-        const { error } = await supabase.rpc("create_direct_appointment", {
-          p_shop_slug: directShopSlug,
-          p_staff_slug: directBarberSlug,
-          p_service_id: booking.service_id,
-          p_starts_at: booking.starts_at,
-          p_ends_at: booking.ends_at,
-        });
+        const { error } = await comVisita(
+          supabase.rpc("create_direct_appointment", {
+            p_shop_slug: directShopSlug,
+            p_staff_slug: directBarberSlug,
+            p_service_id: booking.service_id,
+            p_starts_at: booking.starts_at,
+            p_ends_at: booking.ends_at,
+          }),
+          shopId,
+          prazoValido?.id,
+        );
         if (error) throw error;
       } else if (repeatEnabled) {
         repeatApplied = true;
-        const { error } = await supabase.rpc("create_booking_series", {
-          p_shop_id: shopId,
-          p_service_id: booking.service_id,
-          p_staff_id: booking.staff_id,
-          p_starts_at: booking.starts_at,
-          p_kind: repeatKind,
-          p_interval_days: repeatKind === "interval_days" ? repeatInterval : null,
-        });
+        const { error } = await comVisita(
+          supabase.rpc("create_booking_series", {
+            p_shop_id: shopId,
+            p_service_id: booking.service_id,
+            p_staff_id: booking.staff_id,
+            p_starts_at: booking.starts_at,
+            p_kind: repeatKind,
+            p_interval_days: repeatKind === "interval_days" ? repeatInterval : null,
+          }),
+          shopId,
+          prazoValido?.id,
+        );
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("appointments").insert(booking);
+        const { error } = await comVisita(
+          supabase.from("appointments").insert(booking),
+          shopId,
+          prazoValido?.id,
+        );
         if (error) throw error;
       }
       recordUsage("booking_succeeded");
@@ -1675,6 +1744,11 @@ function ArenaApp({
       recordUsage("booking_failed");
       const code = err && typeof err === "object" && "code" in err ? err.code : null;
       const message = err && typeof err === "object" && "message" in err ? String(err.message) : "";
+      if (!rescheduleId) medir(shopId, code === "23P01" || code === "22023" ? "perdido" : "erro");
+      if (message.includes("PRAZO_ENCERRADO")) {
+        encerrarPrazo(true);
+        return;
+      }
       if (message.includes("AGENDA_RODADA_ATUALIZADA")) {
         setSelectedSlotAt(null);
         setAceite(null);
@@ -1945,6 +2019,7 @@ function ArenaApp({
     }, 50);
   };
   const pickService = (index: number) => {
+    if (!rescheduleId && index >= 0) medir(shopId, "servico");
     if (index < 0) return;
     const guardouHorario = !serviceChosen && selectedSlotAt === initialSlotIso.current;
     if (services[index]?.id !== selectedService?.id && !guardouHorario) setSelectedSlotAt(null);
@@ -1957,6 +2032,7 @@ function ArenaApp({
     else if (!guardouHorario || !selectedSlotAt) orientar("va-dia");
   };
   const pickStaff = (index: number) => {
+    if (!rescheduleId && !directBarberSlug) medir(shopId, "profissional");
     const member = staff[index];
     if (!member) return;
     setAceite(sugerirEquipe && member.booking_slug === turno?.barber ? turno : null);
@@ -1999,6 +2075,7 @@ function ArenaApp({
   };
   const pickAnyStaff = () => {
     if (manual) return;
+    if (!rescheduleId) medir(shopId, "profissional");
     setAceite(null);
     if (staffChosen || selectedSlotAt !== initialSlotIso.current) setSelectedSlotAt(null);
     setAnyAvailable(true);
@@ -2009,6 +2086,7 @@ function ArenaApp({
     setBookingUncertain(false);
   };
   const pickDay = (key: string, guiar = true) => {
+    if (!rescheduleId && guiar) medir(shopId, "dia");
     if (guiar)
       orientar(!equipeConfirmada ? "va-equipe" : !servicoConfirmado ? "va-servicos" : "va-horas");
     if (selectedDay !== key) setSelectedSlotAt(null);
@@ -2034,6 +2112,98 @@ function ArenaApp({
   const revisaoPronta = Boolean(
     selectedSlot && !slotsError && equipeConfirmada && servicoConfirmado,
   );
+  const prazoValido =
+    shopId &&
+    selectedServiceId &&
+    selectedSlotAt &&
+    mesmoHorario(prazoAtual, shopId, selectedServiceId, selectedSlotAt, selectedStaffId)
+      ? prazoAtual
+      : null;
+  function encerrarPrazo(expirou = false) {
+    if (prazoAtual) void liberarPrazo(prazoAtual);
+    definirPrazo(null);
+    setSelectedSlotAt(null);
+    setBookingError(expirou ? "prazo.fim" : null);
+    if (expirou) orientar("va-horas");
+    setAvailabilityVersion((v) => v + 1);
+  }
+  const preferidoPrazo =
+    anyAvailable && staffAssignmentMode === "favorite_then_pick" ? favoriteStaffId : undefined;
+  // O sinal emitido pelo próprio bloqueio pode atualizar a grade durante a chamada.
+  // Só uma mudança real de escolha cancela um pedido que ainda está em trânsito.
+  const chaveEscolha = JSON.stringify([
+    shopId,
+    userId,
+    tab,
+    selectedServiceId,
+    selectedStaffId,
+    selectedSlotAt,
+  ]);
+  const escolhaEmCurso = useRef<string | null>(null);
+  useEffect(() => {
+    escolhaEmCurso.current = chaveEscolha;
+    return () => {
+      escolhaEmCurso.current = null;
+    };
+  }, [chaveEscolha]);
+  useEffect(() => {
+    if (demo || !shopId || !userId || bookingBusy) return;
+    if (prazoAtual && (tab !== "agenda" || !prazoValido)) {
+      void liberarPrazo(prazoAtual);
+      definirPrazo(null);
+      return;
+    }
+    if (
+      tab !== "agenda" ||
+      !revisaoPronta ||
+      !selectedSlotAt ||
+      !selectedServiceId ||
+      prazoValido ||
+      slotsLoading
+    )
+      return;
+    const inicio = selectedSlotAt;
+    const tarefa = window.setTimeout(() => {
+      void garantirPrazo({
+        loja: shopId,
+        servico: selectedServiceId,
+        inicio,
+        profissional: selectedStaffId ?? undefined,
+        preferido: preferidoPrazo ?? undefined,
+      })
+        .then((p) => {
+          if (escolhaEmCurso.current !== chaveEscolha) {
+            void liberarPrazo(p);
+            return;
+          }
+          retomada.current = p.id;
+          definirPrazo(p);
+        })
+        .catch((e) => {
+          if (escolhaEmCurso.current !== chaveEscolha) return;
+          const motivo = motivoPrazo(e);
+          setBookingError(motivo === "prazo.fim" ? motivo : tNow(motivo));
+          setSelectedSlotAt(null);
+          setAvailabilityVersion((v) => v + 1);
+        });
+    }, 120);
+    return () => clearTimeout(tarefa);
+  }, [
+    chaveEscolha,
+    demo,
+    shopId,
+    userId,
+    tab,
+    revisaoPronta,
+    bookingBusy,
+    prazoAtual,
+    prazoValido,
+    selectedSlotAt,
+    selectedServiceId,
+    selectedStaffId,
+    preferidoPrazo,
+    slotsLoading,
+  ]);
   // O horário escolhido deixou de estar livre com a nova combinação (serviço/profissional).
   const slotGone =
     equipeConfirmada &&
@@ -2173,6 +2343,13 @@ function ArenaApp({
     [chaveDosHorarios, appointmentsLoadedFor, shopAppointments, firstBookingDay, shopTimeZone],
   );
   const combinado = equipeConfirmada && servicoConfirmado;
+  useEffect(() => {
+    if (tab !== "agenda" || !shopId || demo || rescheduleId || !combinado) return;
+    if (pickedSlotLost) medir(shopId, "perdido");
+    else if (gridState === "error") medir(shopId, "erro");
+    else if (gridState === "empty") medir(shopId, "sem_vagas");
+    else if (selectedSlot) medir(shopId, "revisao");
+  }, [shopId, tab, demo, rescheduleId, combinado, pickedSlotLost, gridState, selectedSlot]);
   // Antes de escolher o serviço, o atalho é apenas uma intenção. Só a grade da
   // combinação atual pode liberar a confirmação, inclusive nos links diretos.
   const vagasHoje = vagasDoAtalho({
@@ -2192,6 +2369,7 @@ function ArenaApp({
       ? formatSlotLabelIn(new Date(selectedSlotAt), shopTimeZone, "pt-BR")
       : undefined;
   const selecionarHorario = (iso: string) => {
+    if (!rescheduleId) medir(shopId, "hora");
     if (sugerirEquipe && turno) setAceite(turno);
     setSelectedSlotAt(iso);
     setPickedSlotLost(null);
@@ -3105,7 +3283,7 @@ function ArenaApp({
 
   const avisosDaReserva = (
     <>
-      {bookingError && (
+      {bookingError && bookingError !== "prazo.fim" && (
         <Notice
           tone="danger"
           title={bookingError}
@@ -3141,10 +3319,14 @@ function ArenaApp({
   }
   return (
     <WorkspaceFrame
+      data-site-cliente={siteCliente || undefined}
       className={`arena-workspace customer-workspace bg-background text-foreground font-sans selection:bg-primary/20 transition-colors duration-300 ${brandFontScopeClass(shopSettings.font_scope)} ${brandCornerClass(shopSettings.corner_style)} ${shopSettings.floating_chrome ? "brand-chrome-floating" : ""}`}
       style={brandStyle as React.CSSProperties}
     >
       <BrandRootVariables vars={brandStyle} />
+      {!demo && shopId && tab === "agenda" && !rescheduleId && (
+        <Medicao key={shopId} loja={shopId} slug={directBarberSlug} agenda />
+      )}
       <FontesDaPagina
         familia={shopSettings.font_family}
         peso={shopSettings.header_font_weight}
@@ -3840,6 +4022,7 @@ function ArenaApp({
                             mudarDia={pickDay}
                             limpar={limparAgenda}
                           >
+                            {bookingError === "prazo.fim" && <PrazoEncerrado />}
                             {timeGrid}
                           </DatasAgenda>
                         </div>
@@ -3883,6 +4066,19 @@ function ArenaApp({
                               />
                             </div>
                           </div>
+                          {!demo &&
+                            (prazoValido ? (
+                              <Contagem
+                                key={prazoValido.id}
+                                prazo={prazoValido}
+                                encerrar={() => {
+                                  if (!bookingLock.current) encerrarPrazo(true);
+                                }}
+                                liberar={bookingBusy ? undefined : () => encerrarPrazo()}
+                              />
+                            ) : (
+                              <p role="status">{t("prazo.validando")}</p>
+                            ))}
                           {repeatPicker}
                           {shopNote}
                           {avisosDaReserva}
@@ -3890,7 +4086,7 @@ function ArenaApp({
                             <button
                               type="button"
                               className="principal w-full"
-                              disabled={bookingBusy || slotsLoading}
+                              disabled={bookingBusy || slotsLoading || (!demo && !prazoValido)}
                               onClick={() => void confirmBooking()}
                             >
                               <bookingButton.icon aria-hidden />

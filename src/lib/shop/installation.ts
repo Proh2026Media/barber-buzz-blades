@@ -1,3 +1,4 @@
+import { isValidBookingSlug } from "./slugify";
 import manifestoDaPlataforma from "../../../public/manifest.webmanifest?raw";
 import { dominioDaPlataforma } from "./platform-domain";
 import { urlDaLogo, type MarcaPublica } from "./marca-da-pagina";
@@ -130,11 +131,13 @@ export async function shopIdentity(url: URL): Promise<Response> {
   } catch {
     // Uma loja pode usar somente as famílias incluídas no aplicativo.
   }
+  const barbeiro = url.searchParams.get("profissional");
+  const inicio = barbeiro && isValidBookingSlug(barbeiro) ? "/" + barbeiro : "/";
   return Response.json(
     {
-      id: "/",
+      id: inicio,
       scope: "/",
-      start_url: "/",
+      start_url: inicio,
       display: "standalone",
       lang: "pt-BR",
       name,
