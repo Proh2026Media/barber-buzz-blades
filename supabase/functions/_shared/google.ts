@@ -237,21 +237,11 @@ type ConnectionRow = {
   google_email: string | null;
 };
 
+// O refresh precisa somente da atualização. O SDK devolve uma consulta aguardável.
 type AdminClient = {
-  from: (table: string) => {
-    select: (cols: string) => {
-      eq: (
-        col: string,
-        val: string,
-      ) => {
-        maybeSingle: () => Promise<{
-          data: ConnectionRow | null;
-          error: { message: string } | null;
-        }>;
-      };
-    };
+  from: (table: "google_connections") => {
     update: (values: Record<string, unknown>) => {
-      eq: (col: string, val: string) => Promise<{ error: { message: string } | null }>;
+      eq: (col: string, val: string) => PromiseLike<{ error: { message: string } | null }>;
     };
   };
 };

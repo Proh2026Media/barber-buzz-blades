@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**P-123 · 22/12/2026 · Convites e Google Agenda · feito — falta aplicar no banco.** Confirmar a ativação do banco e das funções pelo [roteiro da VPS](../implantacao-convites-e-agenda-2026-12-22.md). A publicação do painel é independente. Manter as agendas dos profissionais em leitura. A operação real de convidar uma pessoa continua a cargo do responsável pela equipe.
+
 **22/12/2026 · Cartões da agenda.** Verificados com dados fictícios. O teste isolado de exibição no Google Agenda usou a agenda do titular e preservou os vínculos dos profissionais em leitura. Não houve ativação de cópia de reservas.
 
 **22/12/2026 · Imagens nos avisos.** Prévias conferidas em três larguras, com e sem imagens. O recebimento de uma amostra anterior não valida a exibição das novas fotos nos leitores de e-mail.

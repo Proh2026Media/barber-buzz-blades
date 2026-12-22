@@ -87,6 +87,7 @@ export function readErrorCode(raw: unknown): string | null {
 }
 
 const PATTERNS: Array<{ test: RegExp; message: MessageKey }> = [
+  { test: /^email and barbershop_id are required$/i, message: "eq.mail.updating" },
   { test: /weekly_break_conflict/i, message: "p70.conflict" },
   { test: /weekly_break_operation_changed/i, message: "p70.operationChanged" },
   // Regras da sociedade (saída da barbearia, partes dos donos): antes do padrão de permissão.

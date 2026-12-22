@@ -5,6 +5,7 @@ import {
   readProfessionalEvents,
   staffRequest,
   dispatchStaff,
+  professionalEventDetails,
   writeProfessionalEvent,
   type StaffTarget,
 } from "./google-staff.ts";
@@ -171,6 +172,8 @@ test("o mesmo token atende agendas distintas, inclusive em cancelamento", async 
       const fields = JSON.parse(String(opt.body));
       assert.equal(fields.visibility, "private");
       assert.equal(fields.attendees, undefined);
+      assert.equal(fields.summary, "João · Corte");
+      assert.match(fields.description, /https:\/\/aurset\.app\/agenda\/cancelar#[0-9a-f]{64}$/);
     }
     return new Response("ok");
   });
@@ -184,6 +187,12 @@ test("o mesmo token atende agendas distintas, inclusive em cancelamento", async 
         ];
       if (name === "google_staff_prepare")
         return args.p_job === "1" ? event : { ...event, calendar_id: "B", remove: true };
+      if (name === "google_event_for_delivery") {
+        assert.equal(args.p_job, "1");
+        assert.equal(args.p_ticket, "v1");
+        assert.equal(args.p_calendar, event.calendar_id);
+        return { ...event, customer: "João", service: "Corte", can_cancel: true };
+      }
       assert.equal(name, "google_staff_finish");
       assert.equal(args.p_ok, true);
     },
@@ -216,7 +225,12 @@ test("nova tentativa reutiliza o id sem duplicar a reserva", async (t) => {
     calls.push(opt.method + " " + body.id);
     return new Response("", { status: [404, 409, 200][calls.length - 1] });
   });
-  assert.ok(await writeProfessionalEvent(event, "teste"));
+  const info = await professionalEventDetails(
+    async () => ({ ...event, can_cancel: false }),
+    event.calendar_id,
+    { push: "profissional" },
+  );
+  assert.ok(await writeProfessionalEvent(event, "teste", info));
   assert.deepEqual(calls, ["PUT bc23", "POST bc23", "PUT bc23"]);
 });
 
@@ -259,4 +273,47 @@ test("lista sem autorização solicita reconexão sem expor detalhes do Google",
     async () => new Response("detalhes privados", { status: 401 }),
   );
   await assert.rejects(calendarsOf("teste"), { message: "Invalid Credentials" });
+});
+
+test("a cópia de gestão não tem link e um envio desatualizado para antes da gravação", async () => {
+  const result = await professionalEventDetails(
+    async () => ({ ...event, can_cancel: false }),
+    "agenda",
+    { push: "gestao" },
+  );
+  assert.doesNotMatch(result.description, /agenda\/cancelar/);
+  await assert.rejects(
+    professionalEventDetails(async () => null, "agenda", { push: "revogado" }),
+    /GOOGLE_STALE_EVENT/,
+  );
+});
+
+test("só o resumo da chave chega ao banco e cada evento recebe uma chave nova", async () => {
+  let fingerprint = "";
+  const prepare = () =>
+    professionalEventDetails(
+      async (name, args) => {
+        assert.equal(name, "google_event_for_delivery");
+        assert.equal(args.p_push, "individual");
+        assert.equal(args.p_job, null);
+        fingerprint = String(args.p_digest);
+        return {
+          ...event,
+          customer: "João",
+          nickname: "Juca",
+          service: "Barba",
+          pending: true,
+          can_cancel: true,
+        };
+      },
+      "agenda",
+      { push: "individual" },
+    );
+  const result = await prepare();
+  assert.equal(result.summary, "Juca (João) · Barba (a confirmar)");
+  const key = result.description.split("#").at(-1)!;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  assert.equal(Buffer.from(digest).toString("hex"), fingerprint);
+  assert.equal(JSON.stringify(result).includes(fingerprint), false);
+  assert.notEqual((await prepare()).description, result.description);
 });

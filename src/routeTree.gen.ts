@@ -30,6 +30,7 @@ import { Route as BShopSlugRouteImport } from './routes/b.$shopSlug'
 import { Route as AuthRetornoRouteImport } from './routes/auth_.retorno'
 import { Route as AuthMercadoPagoRouteImport } from './routes/auth_.mercado-pago'
 import { Route as AuthGoogleAppsRouteImport } from './routes/auth_.google-apps'
+import { Route as AgendaCancelarRouteImport } from './routes/agenda.cancelar'
 
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
@@ -137,6 +138,11 @@ const AuthGoogleAppsRoute = AuthGoogleAppsRouteImport.update({
   path: '/auth/google-apps',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgendaCancelarRoute = AgendaCancelarRouteImport.update({
+  id: '/agenda/cancelar',
+  path: '/agenda/cancelar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/shop': typeof ShopRoute
   '/termos': typeof TermosRoute
+  '/agenda/cancelar': typeof AgendaCancelarRoute
   '/auth/google-apps': typeof AuthGoogleAppsRoute
   '/auth/mercado-pago': typeof AuthMercadoPagoRoute
   '/auth/retorno': typeof AuthRetornoRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/shop': typeof ShopRoute
   '/termos': typeof TermosRoute
+  '/agenda/cancelar': typeof AgendaCancelarRoute
   '/auth/google-apps': typeof AuthGoogleAppsRoute
   '/auth/mercado-pago': typeof AuthMercadoPagoRoute
   '/auth/retorno': typeof AuthRetornoRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/shop': typeof ShopRoute
   '/termos': typeof TermosRoute
+  '/agenda/cancelar': typeof AgendaCancelarRoute
   '/auth_/google-apps': typeof AuthGoogleAppsRoute
   '/auth_/mercado-pago': typeof AuthMercadoPagoRoute
   '/auth_/retorno': typeof AuthRetornoRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/shop'
     | '/termos'
+    | '/agenda/cancelar'
     | '/auth/google-apps'
     | '/auth/mercado-pago'
     | '/auth/retorno'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/shop'
     | '/termos'
+    | '/agenda/cancelar'
     | '/auth/google-apps'
     | '/auth/mercado-pago'
     | '/auth/retorno'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/shop'
     | '/termos'
+    | '/agenda/cancelar'
     | '/auth_/google-apps'
     | '/auth_/mercado-pago'
     | '/auth_/retorno'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   ShopRoute: typeof ShopRoute
   TermosRoute: typeof TermosRoute
+  AgendaCancelarRoute: typeof AgendaCancelarRoute
   AuthGoogleAppsRoute: typeof AuthGoogleAppsRoute
   AuthMercadoPagoRoute: typeof AuthMercadoPagoRoute
   AuthRetornoRoute: typeof AuthRetornoRoute
@@ -453,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthGoogleAppsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agenda/cancelar': {
+      id: '/agenda/cancelar'
+      path: '/agenda/cancelar'
+      fullPath: '/agenda/cancelar'
+      preLoaderRoute: typeof AgendaCancelarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -472,6 +492,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   ShopRoute: ShopRoute,
   TermosRoute: TermosRoute,
+  AgendaCancelarRoute: AgendaCancelarRoute,
   AuthGoogleAppsRoute: AuthGoogleAppsRoute,
   AuthMercadoPagoRoute: AuthMercadoPagoRoute,
   AuthRetornoRoute: AuthRetornoRoute,

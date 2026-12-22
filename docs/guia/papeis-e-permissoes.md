@@ -1,5 +1,7 @@
 # Papéis, ambientes e permissões
 
+**22/12/2026 · Convite e Google Agenda.** Adiar o e-mail preserva as regras de inclusão e aprovação. A função confere o gestor, o estabelecimento e o vínculo ativo antes do reenvio. O link de cancelamento da cópia do profissional é uma autorização individual para uma única reserva. Pode ser usado por qualquer portador até o início, após confirmação explícita, inclusive se encaminhado. A prévia não revela o nome ou contato do cliente. O banco registra a origem da loja e `google_link=true` com autor anônimo. Uma cópia gerencial do horário de outro profissional não recebe esse link.
+
 **20/12/2026 · Regra após a instalação das permissões individuais.** O vínculo pode herdar o papel ou receber exceções por área. Receber um aviso não dá permissão para editar. Parceiros recebem avisos por padrão e podem atuar no próprio escopo. Titulares em igualdade podem ajustar a rotina e a outra parte recebe o aviso. Titulares minoritários em sociedade com maioria acompanham sem gestão administrativa. Alterações de donos, percentuais e permissões permanecem protegidas. [Escopo e ativação na VPS](../implantacao-permissoes-individuais-2026-12-20.md).
 
 No domínio do estabelecimento, o login de um administrador global abre a gestão da própria loja. O servidor resolve a loja pelo domínio e o painel confere o papel da sessão. O link direto de um profissional segue essa mesma regra para o administrador.

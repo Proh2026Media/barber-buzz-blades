@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Convite opcional e cancelamento pelo Google Agenda.** Os dois painéis permitem decidir o momento do convite. Só a descrição da cópia do profissional no Google recebe o link de cancelamento. O envio do site não instala o banco nem as funções. Conferir a ativação no [roteiro da VPS](implantacao-convites-e-agenda-2026-12-22.md).
+
 **22/12/2026 · Cartões da agenda.** A lista e o quadro da equipe identificam os profissionais pelo avatar e pelo nome. A foto ou o ícone do serviço acompanha a duração, sem faixas nas bordas.
 
 **22/12/2026 · Imagens nos avisos.** Os e-mails usam os elementos visuais do agendamento sem a faixa de cor no topo.
@@ -499,6 +501,14 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - Esportes sempre visível;
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
+
+## Entrega — Convite opcional e cancelamento pelo Google Agenda (22/12, Codex) — **migração pendente na VPS**
+
+- Em Equipe e no cadastro da plataforma, o envio do convite por e-mail começa desligado. É possível enviar no cadastro ou abrir **Convite por e-mail** depois que o vínculo estiver ativo. Aprovações e permissões seguem as regras anteriores. A consulta de status e o reenvio validam o vínculo, o endereço atual e a última tentativa. Nenhum e-mail de convite foi disparado na validação.
+- O Google Agenda recebe cliente e serviço no título. Nas cópias do próprio profissional, a descrição traz instruções e um endereço exclusivo por atendimento. Qualquer pessoa com esse endereço, inclusive um destinatário de encaminhamento, pode confirmar sem login antes do início. A simples abertura não cancela. Alterações da reserva invalidam a chave anterior. A Aurset não inclui esse endereço no painel, no e-mail ou no push.
+- Arquivos principais em `src/features/shop/TeamInviteEmail.tsx`, `src/features/shop/agenda/GoogleCancelPage.tsx`, `supabase/functions/invite-shop-admin`, `supabase/functions/google-calendar-dispatch`, `supabase/functions/_shared/google-staff.ts` e `supabase/migrations/20261222194500_cancelamento_google_agenda.sql`. Testes de convites e cancelamento em `supabase/tests`.
+- `scripts/verificar.sh` com 868 testes aprovados, checagem das funções e 58 verificações do banco isolado. Verificados os dois painéis e a rota de confirmação em navegador sem janela com 320, 390, 768 e 1320 px, incluindo falha de rede, troca do endereço e tentativa duplicada. Testes de banco em ambiente isolado e da fila com destinatários fictícios. As duas amostras anteriores foram removidas da agenda pessoal de teste. As agendas dos profissionais foram preservadas.
+- P-123 em [Pendências](guia/pendencias.md). No fechamento dos testes locais faltava instalar a migração e quatro fontes na VPS. Seguir o [roteiro da VPS](implantacao-convites-e-agenda-2026-12-22.md). Manter o modo de leitura dos vínculos atuais. O endereço só surge em novas cópias ou atualizações normais com escrita habilitada.
 
 ## Entrega — Convites de equipe (22/12, Codex)
 

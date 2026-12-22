@@ -46,6 +46,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { IndividualPermissions } from "./IndividualPermissions";
 import { ShopPermissionsMatrix } from "@/features/shop/ShopPermissionsMatrix";
 import { t as tNow, useI18n } from "@/lib/i18n";
+import { InviteChoice, TeamInviteEmail } from "@/features/shop/TeamInviteEmail";
 import { friendlyAuthError } from "@/lib/auth/friendly-error";
 import { DepartureBookings } from "./settings/DepartureBookings";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,7 @@ import {
   activeOwners,
   firstName,
   governanceModeOf,
+  inviteRecipient,
   loadTeamMembers,
   type TeamMember,
 } from "./team-model";
@@ -91,7 +93,7 @@ type InviteDone = {
   link: string | null;
   /** "entry": entra sem senha e cria a senha; "login": conta antiga, entra com a senha de sempre. */
   linkKind: "entry" | "login" | null;
-  emailStatus: "queued" | "skipped_test" | "failed" | null;
+  emailStatus: "queued" | "skipped_test" | "failed" | "deferred" | null;
 };
 const SHARE_OPTIONS = [10, 25, 40, 50];
 
@@ -120,7 +122,7 @@ async function inviteMember(body: Record<string, unknown>) {
     barbershop?: { name?: string } | null;
     invite_link?: string;
     link_kind?: "entry" | "login";
-    email_status?: "queued" | "skipped_test" | "failed";
+    email_status?: "queued" | "skipped_test" | "failed" | "deferred";
   } = {};
   try {
     payload = raw ? (JSON.parse(raw) as typeof payload) : {};
@@ -258,7 +260,16 @@ function ShareChooser({
 /** Resultado do convite: link para mandar pelo WhatsApp e o que aconteceu com o e-mail. */
 function InviteShareCard({ done }: { done: InviteDone }) {
   const { t } = useI18n();
-  if (!done.link) return null;
+  if (!done.link)
+    return (
+      <Hint icon={Mail} tone={done.emailStatus === "failed" ? "warning" : "muted"}>
+        {done.emailStatus === "deferred"
+          ? t("eq.mail.deferred")
+          : done.emailStatus === "queued"
+            ? t("eq.invite.emailQueued", { email: done.email })
+            : t("eq.invite.emailFailed")}
+      </Hint>
+    );
   const roleLabel = done.role ? t(`eq.role.${done.role}` as const) : t("eq.invite.newPerson");
   const shop = done.shopName || t("eq.invite.theShop");
   const message =
@@ -337,6 +348,7 @@ export function ShopTeamAccessCard({
   // Convite.
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [sendNow, setSendNow] = useState(false);
   const [inviteName, setInviteName] = useState("");
   const [inviteRole, setInviteRole] = useState<EditableRole | null>(null);
   const [inviteShare, setInviteShare] = useState(25);
@@ -350,6 +362,7 @@ export function ShopTeamAccessCard({
   // Um só ponto zera o convite (aba Equipe e "Convidar outra" usam o mesmo).
   const resetInvite = useCallback(() => {
     setInviteEmail("");
+    setSendNow(false);
     setInviteName("");
     setInviteRole(null);
     setInviteShare(25);
@@ -536,7 +549,7 @@ export function ShopTeamAccessCard({
     setInviteError(null);
     try {
       const payload = await inviteMember({
-        email: inviteEmail.trim(),
+        ...inviteRecipient(inviteEmail, sendNow),
         barbershop_id: shopId,
         full_name: inviteName.trim() || undefined,
         role: inviteRole,
@@ -883,6 +896,13 @@ export function ShopTeamAccessCard({
                 </div>
               </div>
 
+              {canEditSociety && !demoMembers && (
+                <TeamInviteEmail
+                  key={editing.id + editing.email}
+                  shopId={shopId}
+                  member={editing}
+                />
+              )}
               {editing.is_founder ? (
                 <Notice tone="highlight" icon={BadgeCheck} role="none" title={t("eq.role.founder")}>
                   {t("eq.founder.locked")}
@@ -1025,7 +1045,7 @@ export function ShopTeamAccessCard({
               {t("eq.invite.title")}
             </DialogTitle>
             <DialogDescription className="mt-1 text-xs text-muted-foreground">
-              {t("eq.invite.hint")}
+              {t("eq.mail.hint")}
             </DialogDescription>
           </div>
           {inviteDone ? (
@@ -1085,7 +1105,11 @@ export function ShopTeamAccessCard({
                 steps={[
                   { key: "email", label: t("eq.invite.stepEmail"), icon: Mail },
                   { key: "role", label: t("eq.invite.stepRole"), icon: Users },
-                  { key: "send", label: t("eq.invite.stepSend"), icon: UserPlus },
+                  {
+                    key: "send",
+                    label: t(sendNow ? "eq.invite.stepSend" : "eq.mail.step"),
+                    icon: UserPlus,
+                  },
                 ].map((step, index) => ({
                   ...step,
                   status: index < stepIndex ? "done" : index === stepIndex ? "current" : "upcoming",
@@ -1163,6 +1187,7 @@ export function ShopTeamAccessCard({
                   {t("eq.invite.needsOk", { names: decidersText })}
                 </Hint>
               )}
+              <InviteChoice sendNow={sendNow} onChange={setSendNow} disabled={inviting} />
               {inviteError && <ActionResult state="error" text={inviteError} reveal={false} />}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
@@ -1179,7 +1204,9 @@ export function ShopTeamAccessCard({
                   className="action-button action-confirm min-h-11 justify-center"
                 >
                   <UserPlus className="size-4" aria-hidden />
-                  {inviting ? t("team.access.inviting") : t("eq.invite.send")}
+                  {inviting
+                    ? t("plat.invite.busy")
+                    : t(sendNow ? "eq.invite.send" : "plat.invite.submit")}
                 </button>
               </div>
             </form>

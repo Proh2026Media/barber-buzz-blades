@@ -2,6 +2,10 @@ import { Crown, PieChart, Scale, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isOwnerRole, type ShopRole } from "./roles-model";
 
+export function inviteRecipient(email: string, sendNow: boolean) {
+  return sendNow ? { email: email.trim() } : { action: "defer", member_email: email.trim() };
+}
+
 /** Linha de `list_shop_team_members` (dono/sócio e quem vê a loja toda podem ler). */
 export type TeamMember = {
   id: string;

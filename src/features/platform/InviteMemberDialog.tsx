@@ -20,6 +20,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { friendlyAuthError } from "@/lib/auth/friendly-error";
 import { useDevice } from "@/lib/device";
 import { useI18n } from "@/lib/i18n";
+import { inviteRecipient } from "@/features/shop/team-model";
+import { InviteChoice } from "@/features/shop/TeamInviteEmail";
 import { TempPasswordClose } from "./TempPasswordClose";
 import { useTempPasswordClose } from "./use-temp-password-close";
 
@@ -30,7 +32,7 @@ type InviteResult = {
   email?: string;
   created?: boolean;
   temporary_password?: string | null;
-  email_status?: "queued" | "skipped_test" | "failed";
+  email_status?: "queued" | "skipped_test" | "failed" | "deferred";
   error?: string;
   status?: string;
   barbershop?: { name: string; slug: string };
@@ -70,6 +72,7 @@ export function InviteMemberDialog({
   const profileId = useId();
   const activeShops = shops.filter((shop) => shop.status === "active");
   const [email, setEmail] = useState("");
+  const [sendNow, setSendNow] = useState(false);
   const [name, setName] = useState("");
   const [shop, setShop] = useState("");
   const [profile, setProfile] = useState("");
@@ -118,6 +121,7 @@ export function InviteMemberDialog({
     const wanted = activeShops.find((item) => item.id === initialShopId);
     setShop(wanted?.id ?? activeShops[0]?.id ?? "");
     setProfile("");
+    setSendNow(false);
     if (firstOwner) setRole("owner");
     setError(null);
     setResult(null);
@@ -141,7 +145,11 @@ export function InviteMemberDialog({
     setError(null);
     setResult(null);
     if (demoMode) {
-      setDemoNote(t("plat.demo.inviteWould", { email: email.trim(), role: roleLabel(role) }));
+      setDemoNote(
+        sendNow
+          ? t("plat.demo.inviteWould", { email: email.trim(), role: roleLabel(role) })
+          : t("eq.mail.deferred"),
+      );
       return;
     }
     setBusy(true);
@@ -155,7 +163,7 @@ export function InviteMemberDialog({
         "invite-shop-admin",
         {
           body: {
-            email: email.trim(),
+            ...inviteRecipient(email, sendNow),
             barbershop_id: shop,
             full_name: name.trim() || undefined,
             staff_id: selected?.id,
@@ -198,19 +206,22 @@ export function InviteMemberDialog({
           data.created
             ? t(pending ? "plat.invite.addedNewPending" : "plat.invite.addedNew", values)
             : t(pending ? "plat.invite.linkedWaiting" : "plat.invite.linked", values),
-          data.email_status === "queued"
-            ? t("eq.invite.emailQueued", values)
-            : data.email_status === "failed"
-              ? t("eq.invite.emailFailed")
-              : data.email_status === "skipped_test"
-                ? t("eq.invite.emailTest")
-                : null,
+          data.email_status === "deferred"
+            ? t("eq.mail.deferred")
+            : data.email_status === "queued"
+              ? t("eq.invite.emailQueued", values)
+              : data.email_status === "failed"
+                ? t("eq.invite.emailFailed")
+                : data.email_status === "skipped_test"
+                  ? t("eq.invite.emailTest")
+                  : null,
         ]
           .filter(Boolean)
           .join(" "),
         password: data?.created ? data.temporary_password : null,
       });
       setEmail("");
+      setSendNow(false);
       setName("");
       setProfile("");
       void cards.refetch();
@@ -412,6 +423,7 @@ export function InviteMemberDialog({
         </Field>
       </div>
 
+      {!hasPassword && <InviteChoice sendNow={sendNow} onChange={setSendNow} disabled={busy} />}
       {error && <Notice tone="danger" title={error} />}
       {demoNote && (
         <Notice

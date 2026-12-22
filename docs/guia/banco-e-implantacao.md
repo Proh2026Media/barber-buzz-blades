@@ -1,5 +1,7 @@
 # Banco, servidores e publicação
 
+**22/12/2026 · Convites e Google Agenda.** A migração `20261222194500_cancelamento_google_agenda.sql` deve preceder a atualização das funções de convites e de cópia de eventos. O [roteiro da VPS](../implantacao-convites-e-agenda-2026-12-22.md) reúne os arquivos, as verificações, a cópia de segurança, o ensaio reversível e o retorno. Não há chaves de configuração novas. Confirmar a ativação antes de usar os novos controles.
+
 **27/11/2026 — Ilustração de serviço.** A migração `20261127234500_ilustracao_servico_por_secao.sql` adiciona `midia_secoes` aos serviços da loja e aos serviços próprios dos profissionais. O campo `icon` continua sendo o padrão. As consultas públicas resolvem a ilustração da seção para a loja e o profissional do link. A edição da loja respeita as aprovações de sociedade.
 
 **16/11/2026 — login WhatsApp homologado no piloto:** titular recebeu o código no grupo e confirmou que entrou. Corte16:08BRT: pedido16:06:55, rota correta para o mesmo grupo, envio accepted16:07:00, desafio consumed e last_sign_in_at16:07:12. Telefone confirmado, grupo/ciclo ativos, pausa=false e isolamento=true no par Loja Teste/Alyson Gmail. O teste começou após recência expirar naturalmente, sem nova conferência administrativa. Não afirmar criação de linha em auth.sessions: não há registro nessa tabela; evidência é consumo do código, autenticação atualizada e acesso confirmado pelo titular. Não ampliar piloto/distribuição/timers automaticamente nem pedir novo cadastro/grupo/confirmação.

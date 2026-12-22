@@ -1,4 +1,4 @@
-import { dispatchStaff } from "../_shared/google-staff.ts";
+import { dispatchStaff, professionalEventDetails } from "../_shared/google-staff.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, ensureFreshAccessToken, googleOAuthConfig, json } from "../_shared/google.ts";
 
@@ -13,48 +13,7 @@ type Push = {
   op: "upsert" | "delete";
 };
 
-type Appointment = {
-  id: string;
-  barbershop_id: string;
-  starts_at: string;
-  ends_at: string;
-  status: string;
-  /** Nulo para cliente do balcão (sem conta) ou conta excluída. */
-  customer_id: string | null;
-  service: { name: string | null } | null;
-  staff: { display_name: string | null } | null;
-  barbershop: { name: string | null; timezone: string | null } | null;
-};
-
 const CALENDAR_API = "https://www.googleapis.com/calendar/v3/calendars";
-
-/**
- * Cliente do balcão (sem conta) e apelido da equipe (migration 20261016130000). Banco sem a
- * tabela nova devolve erro nas consultas: segue sem eles, como antes.
- */
-async function shopClientOf(
-  admin: ReturnType<typeof createClient>,
-  row: Appointment,
-): Promise<{ fullName: string | null; nickname: string | null } | null> {
-  const { data: extra, error } = await admin
-    .from("appointments")
-    .select("shop_client_id")
-    .eq("id", row.id)
-    .maybeSingle();
-  if (error) return null;
-  const shopClientId = (extra as { shop_client_id?: string | null } | null)?.shop_client_id ?? null;
-  const base = admin.from("shop_clients").select("full_name, nickname");
-  const query = shopClientId
-    ? base.eq("id", shopClientId)
-    : row.customer_id
-      ? base.eq("barbershop_id", row.barbershop_id).eq("profile_id", row.customer_id)
-      : null;
-  if (!query) return null;
-  const { data: client, error: clientError } = await query.maybeSingle();
-  if (clientError || !client) return null;
-  const value = client as { full_name: string | null; nickname: string | null };
-  return { fullName: value.full_name?.trim() || null, nickname: value.nickname?.trim() || null };
-}
 
 /** Id estável por agendamento + pessoa: repetir o envio nunca duplica o evento. */
 async function eventIdFor(appointmentId: string, userId: string): Promise<string> {
@@ -105,6 +64,11 @@ Deno.serve(async (req) => {
   });
   if (claimError) return json({ error: claimError.message }, 500);
 
+  const calendarRpc = async (fn: string, args: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc(fn, args);
+    if (error) throw new Error("GOOGLE_STAFF_QUEUE");
+    return data;
+  };
   const pushes = (batch ?? []) as Push[];
   const tokens = new Map<
     string,
@@ -184,52 +148,14 @@ Deno.serve(async (req) => {
         await finish(false, { p_error: "Cópia pessoal desativada." });
         continue;
       }
-      const { data: appt, error: apptError } = await admin
-        .from("appointments")
-        .select(
-          "id, barbershop_id, starts_at, ends_at, status, customer_id, service:services(name), staff:staff(display_name), barbershop:barbershops(name, timezone)",
-        )
-        .eq("id", push.appointment_id)
-        .maybeSingle();
-      if (apptError || !appt) {
-        await finish(false, { p_error: apptError?.message ?? "Agendamento não encontrado." });
-        continue;
-      }
-      const row = appt as unknown as Appointment;
-      const { data: customer } = row.customer_id
-        ? await admin.from("profiles").select("full_name").eq("id", row.customer_id).maybeSingle()
-        : { data: null };
-      const client = await shopClientOf(admin, row);
-
-      const serviceName = row.service?.name?.trim() || "Atendimento";
-      const baseName =
-        (customer?.full_name as string | null)?.trim() || client?.fullName || "Cliente";
-      // Apelido da equipe na frente (a agenda é do profissional); o nome cadastrado entre parênteses.
-      const customerName =
-        client?.nickname && client.nickname.toLowerCase() !== baseName.toLowerCase()
-          ? `${client.nickname} (${baseName})`
-          : baseName;
-      const staffName = row.staff?.display_name?.trim() || "";
-      const shopName = row.barbershop?.name?.trim() || "Barba & Cabelo";
-      const timeZone = row.barbershop?.timezone || "America/Sao_Paulo";
-      const pending = row.status === "pending" || row.status === "reschedule_requested";
-
+      const details = await professionalEventDetails(calendarRpc, auth.calendarId, {
+        push: push.id,
+      });
       const event = {
         id: eventId,
         status: "confirmed",
-        summary: `${serviceName} · ${customerName}${pending ? " (a confirmar)" : ""}`,
-        description: [
-          `Cliente: ${customerName}`,
-          staffName ? `Profissional: ${staffName}` : null,
-          `Barbearia: ${shopName}`,
-          "",
-          "Copiado automaticamente pelo Barba & Cabelo. Alterações feitas aqui não mudam a reserva no app.",
-        ]
-          .filter((line) => line !== null)
-          .join("\n"),
-        start: { dateTime: row.starts_at, timeZone },
-        end: { dateTime: row.ends_at, timeZone },
-        extendedProperties: { private: { [APP_EVENT_MARK]: row.id } },
+        ...details,
+        extendedProperties: { private: { [APP_EVENT_MARK]: push.appointment_id } },
       };
 
       if (push.calendar_id && push.calendar_id !== auth.calendarId) {
@@ -252,7 +178,7 @@ Deno.serve(async (req) => {
         await finish(true, { p_calendar_id: auth.calendarId, p_event_id: eventId });
       } else {
         await finish(false, {
-          p_error: await googleError(res, "Falha ao copiar para a Agenda Google"),
+          p_error: `Falha ao copiar para a Agenda Google (HTTP ${res.status})`,
         });
       }
     } catch (err) {
@@ -263,22 +189,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const staff = await dispatchStaff(
-      async (fn, args) => {
-        const { data, error } = await admin.rpc(fn, args);
-        if (error) throw new Error("GOOGLE_STAFF_QUEUE");
-        return data;
-      },
-      async (id) => {
-        const { data: connection, error } = await admin
-          .from("google_connections")
-          .select("*")
-          .eq("id", id)
-          .single();
-        if (error || !connection) throw new Error("GOOGLE_STAFF_ACCOUNT");
-        return ensureFreshAccessToken(admin, connection, oauth.clientId, oauth.clientSecret);
-      },
-    );
+    const staff = await dispatchStaff(calendarRpc, async (id) => {
+      const { data: connection, error } = await admin
+        .from("google_connections")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (error || !connection) throw new Error("GOOGLE_STAFF_ACCOUNT");
+      return ensureFreshAccessToken(admin, connection, oauth.clientId, oauth.clientSecret);
+    });
     return json({
       ok: true,
       claimed: pushes.length + staff.claimed,

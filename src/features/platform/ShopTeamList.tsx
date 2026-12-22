@@ -19,6 +19,7 @@ import {
 } from "@/features/shop/team-model";
 import { friendlyAuthError } from "@/lib/auth/friendly-error";
 import { useI18n } from "@/lib/i18n";
+import { TeamInviteEmail } from "@/features/shop/TeamInviteEmail";
 
 const ORDER: Record<string, number> = { owner: 0, partner: 0, associate: 1, employee: 2 };
 
@@ -117,7 +118,7 @@ export function ShopTeamList({
         className="divide-y divide-border rounded-2xl border border-border bg-background px-3"
       >
         {list.map((member) => (
-          <li key={member.id} className="flex min-h-14 items-center gap-3 py-2">
+          <li key={member.id} className="flex min-h-14 flex-wrap items-center gap-3 py-2">
             <PersonAvatar name={member.display_name} seed={member.staff_id} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{member.display_name}</span>
@@ -130,6 +131,9 @@ export function ShopTeamList({
                 className="mt-0.5"
               />
             </span>
+            {!demoOn && (
+              <TeamInviteEmail key={member.id + member.email} shopId={shopId} member={member} />
+            )}
           </li>
         ))}
       </ul>

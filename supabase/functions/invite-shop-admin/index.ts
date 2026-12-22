@@ -7,6 +7,11 @@ const corsHeaders = {
 
 type InviteBody = {
   email?: string;
+  action?: "defer" | "invite_status" | "send_invite";
+  member_email?: string;
+  member_id?: string;
+  expected_email?: string;
+  last_id?: string | null;
   barbershop_id?: string;
   password?: string;
   full_name?: string;
@@ -107,7 +112,15 @@ Deno.serve(async (req) => {
     });
 
     const body = (await req.json()) as InviteBody;
-    const email = body.email?.trim().toLowerCase();
+    if (
+      body.action !== undefined &&
+      !["defer", "invite_status", "send_invite"].includes(body.action)
+    )
+      return json({ error: "Ação inválida." }, 400);
+    const defer = body.action === "defer";
+    const existingMember = body.action === "invite_status" || body.action === "send_invite";
+    // Sem "email" no fluxo silencioso para uma função antiga falhar sem enviar.
+    const email = (defer ? body.member_email : body.email)?.trim().toLowerCase();
     const barbershopId = body.barbershop_id?.trim();
     const fullName = body.full_name?.trim() || null;
     const asAccountManager = body.as_account_manager === true;
@@ -119,7 +132,7 @@ Deno.serve(async (req) => {
     const password =
       body.password?.trim() || crypto.randomUUID().replace(/-/g, "").slice(0, 16) + "Aa1!";
 
-    if (!email || !barbershopId) {
+    if ((!email && !existingMember) || !barbershopId) {
       return json({ error: "email and barbershop_id are required" }, 400);
     }
 
@@ -155,12 +168,157 @@ Deno.serve(async (req) => {
 
     const { data: shop, error: shopError } = await admin
       .from("barbershops")
-      .select("id, name, slug, custom_domain, custom_domain_status")
+      .select("id, name, slug, custom_domain, custom_domain_status, status")
       .eq("id", barbershopId)
       .maybeSingle();
 
     if (shopError) return json({ error: shopError.message }, 500);
     if (!shop) return json({ error: "Barbershop not found" }, 404);
+
+    if (!asAccountManager && shop.status !== "active") return forbidden();
+
+    const withoutLink = (email_status: "deferred" | "failed" | "queued") => ({
+      email_status,
+      invite_link: null,
+      link_kind: null,
+    });
+    const delivery = async (
+      userId: string,
+      email: string,
+      role: string,
+      stillTemporary: boolean,
+      fullName: string | null,
+      pending: boolean,
+      checkOnly = false,
+    ) => {
+      const prefix = `team.invite:${shop.id}:${userId}:`;
+      const { data: last, error: readError } = await admin
+        .from("email_outbox")
+        .select("id,status,created_at,sent_at,smtp_started")
+        .eq("barbershop_id", shop.id)
+        .eq("template_key", "team.invite")
+        .like("dedupe_key", prefix + "%")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (readError) return withoutLink("failed");
+      const inQueue = last?.status === "pending" || last?.status === "sending";
+      if (checkOnly)
+        return {
+          email_status: !last
+            ? "none"
+            : inQueue
+              ? "queued"
+              : last.status === "sent"
+                ? "sent"
+                : last.smtp_started !== false
+                  ? "uncertain"
+                  : "failed",
+          last_id: last?.id ?? null,
+          at: last?.sent_at ?? last?.created_at ?? null,
+        };
+      // A segunda aba pode estar confirmando uma tela que já ficou desatualizada.
+      if (inQueue) return withoutLink("queued");
+      if (body.action === "send_invite" && body.last_id !== (last?.id ?? null))
+        return { email_status: "changed" };
+      // P-15: link de entrada no domínio da loja. Conta nova (ou que ainda usa a senha temporária)
+      // recebe um link que entra sem senha e pede a senha nova; quem já tinha conta recebe o
+      // endereço da loja para entrar com a senha de sempre.
+      const origin = shopOrigin(shop);
+      let inviteLink = `${origin}/auth?next=${encodeURIComponent("/shop")}`;
+      let linkKind: "entry" | "login" = "login";
+      if (stillTemporary) {
+        const token = newInviteToken();
+        const { error: linkError } = await admin.from("shop_invite_links").insert({
+          token_hash: await sha256Hex(token),
+          barbershop_id: barbershopId,
+          user_id: userId,
+          role,
+          created_by: user.id,
+        });
+        if (!linkError) {
+          inviteLink = `${origin}/convite?t=${token}`;
+          linkKind = "entry";
+        } else {
+          return withoutLink("failed");
+        }
+      }
+
+      let emailStatus: "queued" | "skipped_test" | "failed" = "failed";
+      if (isTestAddress(email)) {
+        emailStatus = "skipped_test";
+      } else {
+        const roleLabel = ROLE_LABEL[role] ?? "Equipe";
+        const greeting = fullName ? `Olá, ${fullName}!` : "Olá!";
+        const lines =
+          linkKind === "entry"
+            ? [
+                greeting,
+                "",
+                `Você foi convidado para a equipe da ${shop.name} como ${roleLabel}.`,
+                pending ? "O convite ainda espera a aprovação dos donos." : "",
+                "Toque no link para entrar e criar sua senha (vale por 7 dias):",
+                inviteLink,
+              ]
+            : [
+                greeting,
+                "",
+                pending
+                  ? `Você foi convidado para a equipe da ${shop.name} como ${roleLabel}. O convite ainda espera a aprovação dos donos.`
+                  : `Você agora faz parte da equipe da ${shop.name} como ${roleLabel}.`,
+                "Entre com o seu e-mail e a senha que você já usa:",
+                inviteLink,
+              ];
+        const { data: queued, error: queueError } = await admin.rpc("enqueue_email_message", {
+          p_shop_id: barbershopId,
+          p_to_email: email,
+          p_template_key: "team.invite",
+          p_subject: `Convite para a equipe — ${shop.name}`,
+          p_body: lines.filter((line, index) => line !== "" || index === 1).join("\n"),
+          p_dedupe_key: `${prefix}${last?.id ?? "first"}`,
+          p_payload: { role, link_kind: linkKind },
+        });
+        if (!queueError && !queued) return withoutLink("queued");
+        emailStatus = !queueError ? "queued" : "failed";
+        if (queueError)
+          console.error("invite-shop-admin: e-mail não enfileirado", queueError.message);
+      }
+
+      return { email_status: emailStatus, invite_link: inviteLink, link_kind: linkKind };
+    };
+
+    if (existingMember) {
+      if (asAccountManager || !body.member_id || !body.expected_email) return forbidden();
+      const { data: member, error: memberError } = await admin
+        .from("shop_members")
+        .select("id,user_id,role,staff_id")
+        .eq("id", body.member_id)
+        .eq("barbershop_id", shop.id)
+        .eq("active", true)
+        .maybeSingle();
+      if (memberError || !member || !(member.role in ROLE_LABEL)) return forbidden();
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(
+        member.user_id,
+      );
+      const address = account?.user?.email?.trim().toLowerCase();
+      if (accountError || !address || address !== body.expected_email.trim().toLowerCase())
+        return forbidden();
+      // O papel e o destinatário vêm do vínculo ativo. Nunca devolver uma chave de acesso pelo reenvio.
+      const result = await delivery(
+        member.user_id,
+        address,
+        member.role,
+        account.user.user_metadata?.must_change_password === true,
+        null,
+        false,
+        body.action === "invite_status",
+      );
+      if (body.action === "invite_status" && !("last_id" in result))
+        return json({ error: "Consulta indisponível." }, 503);
+      if ("last_id" in result) return json(result);
+      return json({ email_status: result.email_status });
+    }
+    if (!email) return json({ error: "E-mail obrigatório." }, 400);
 
     if (!asAccountManager && role === "owner") {
       // Loja sem dono ativo (criada pela plataforma): o primeiro dono entra com 100% (P-06).
@@ -304,67 +462,11 @@ Deno.serve(async (req) => {
         : "applied";
     const pending = status === "pending";
 
-    // P-15: link de entrada no domínio da loja. Conta nova (ou que ainda usa a senha temporária)
-    // recebe um link que entra sem senha e pede a senha nova; quem já tinha conta recebe o
-    // endereço da loja para entrar com a senha de sempre.
-    const origin = shopOrigin(shop);
-    let inviteLink = `${origin}/auth?next=${encodeURIComponent("/shop")}`;
-    let linkKind: "entry" | "login" = "login";
-    if (created || stillTemporary) {
-      const token = newInviteToken();
-      const { error: linkError } = await admin.from("shop_invite_links").insert({
-        token_hash: await sha256Hex(token),
-        barbershop_id: barbershopId,
-        user_id: userId,
-        role,
-        created_by: user.id,
-      });
-      if (!linkError) {
-        inviteLink = `${origin}/convite?t=${token}`;
-        linkKind = "entry";
-      } else {
-        console.error("invite-shop-admin: link de convite não gravado", linkError.message);
-      }
-    }
-
-    let emailStatus: "queued" | "skipped_test" | "failed" = "failed";
-    if (isTestAddress(email)) {
-      emailStatus = "skipped_test";
-    } else {
-      const roleLabel = ROLE_LABEL[role] ?? "Equipe";
-      const greeting = fullName ? `Olá, ${fullName}!` : "Olá!";
-      const lines =
-        linkKind === "entry"
-          ? [
-              greeting,
-              "",
-              `Você foi convidado para a equipe da ${shop.name} como ${roleLabel}.`,
-              pending ? "O convite ainda espera a aprovação dos donos." : "",
-              "Toque no link para entrar e criar sua senha (vale por 7 dias):",
-              inviteLink,
-            ]
-          : [
-              greeting,
-              "",
-              pending
-                ? `Você foi convidado para a equipe da ${shop.name} como ${roleLabel}. O convite ainda espera a aprovação dos donos.`
-                : `Você agora faz parte da equipe da ${shop.name} como ${roleLabel}.`,
-              "Entre com o seu e-mail e a senha que você já usa:",
-              inviteLink,
-            ];
-      const { data: queued, error: queueError } = await admin.rpc("enqueue_email_message", {
-        p_shop_id: barbershopId,
-        p_to_email: email,
-        p_template_key: "team.invite",
-        p_subject: `Convite para a equipe — ${shop.name}`,
-        p_body: lines.filter((line, index) => line !== "" || index === 1).join("\n"),
-        p_dedupe_key: `team.invite:${barbershopId}:${userId}:${Date.now()}`,
-        p_payload: { role, link_kind: linkKind },
-      });
-      emailStatus = !queueError && queued ? "queued" : "failed";
-      if (queueError)
-        console.error("invite-shop-admin: e-mail não enfileirado", queueError.message);
-    }
+    const deliveryResult = defer
+      ? withoutLink("deferred")
+      : await delivery(userId, email, role, created || stillTemporary, fullName, pending).catch(
+          () => withoutLink("failed"),
+        );
 
     return json({
       ok: true,
@@ -372,14 +474,12 @@ Deno.serve(async (req) => {
       email,
       barbershop: shop,
       created,
-      temporary_password: tempPassword,
+      temporary_password: defer ? null : tempPassword,
       role,
       ownership_percent: ownershipPercent,
       status: status ?? "applied",
       member_result: memberResult,
-      invite_link: inviteLink,
-      link_kind: linkKind,
-      email_status: emailStatus,
+      ...deliveryResult,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unexpected error";

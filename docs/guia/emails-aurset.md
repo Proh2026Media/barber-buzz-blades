@@ -1,5 +1,7 @@
 # Operação dos e-mails da Aurset
 
+**Convite opcional de equipe (22/12/2026).** Com a função atualizada, o cadastro começa com **Enviar convite por e-mail agora** desligado. Nesse modo, nenhum link de convite é gerado e nenhum convite entra na fila. Em **Convite por e-mail**, consulte a última tentativa e envie ou reenvie quando necessário. A fila bloqueia a repetição enquanto houver um envio em andamento. A escolha abrange o convite à equipe e mantém os avisos administrativos. Links de cancelamento privativos do Google Agenda ficam fora de todas as mensagens da Aurset.
+
 O acesso à conta usa **Aurset**. Agendamentos e convites usam o nome da loja. O endereço permanece `noreply@aurset.app`. Abertura de e-mail é um sinal de carregamento de imagem, sem garantia de leitura. Aceite do SMTP significa que o servidor recebeu a mensagem para entrega.
 
 ## Instalação e verificação

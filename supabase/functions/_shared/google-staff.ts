@@ -187,7 +187,79 @@ export type StaffTarget = {
   timezone: string;
 };
 
-export async function writeProfessionalEvent(target: StaffTarget, token: string) {
+type EventDetails = {
+  shop: string;
+  professional: string | null;
+  service: string | null;
+  customer: string | null;
+  nickname: string | null;
+  timezone: string;
+  start: string;
+  end: string;
+  pending: boolean;
+  can_cancel: boolean;
+};
+
+// A chave original fica somente em memória até a gravação do evento. Nunca usar
+// query string, logs, notificações, carga da fila nem os campos privados do Google.
+export async function professionalEventDetails(
+  rpc: RPC,
+  calendar: string,
+  destination: StaffJob | { push: string },
+) {
+  const hex = (a: Uint8Array) => Array.from(a, (n) => n.toString(16).padStart(2, "0")).join("");
+  const key = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = hex(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))),
+  );
+  const job = "job" in destination ? destination : null;
+  const data = (await rpc("google_event_for_delivery", {
+    p_job: job?.job ?? null,
+    p_ticket: job?.ticket ?? null,
+    p_version: job?.version ?? null,
+    p_push: "push" in destination ? destination.push : null,
+    p_calendar: calendar,
+    p_digest: digest,
+  })) as EventDetails | null;
+  if (!data) throw new Error("GOOGLE_STALE_EVENT");
+
+  const clean = (value?: string | null) => value?.replace(/[\r\n<>]+/g, " ").trim() ?? "";
+  const name = clean(data.customer) || "Cliente";
+  const nick = clean(data.nickname);
+  const customer = nick && nick.toLowerCase() !== name.toLowerCase() ? `${nick} (${name})` : name;
+  const service = clean(data.service) || "Atendimento";
+  const staff = clean(data.professional);
+  const shop = clean(data.shop) || "Aurset";
+  const timeZone = data.timezone || "America/Sao_Paulo";
+  const lines = [
+    `Cliente: ${customer}`,
+    `Serviço: ${service}`,
+    ...(staff ? [`Profissional: ${staff}`] : []),
+    `Estabelecimento: ${shop}`,
+    "",
+    "Excluir este evento do Google Agenda não cancela a reserva na Aurset.",
+  ];
+  if (data.can_cancel === true)
+    lines.push(
+      "",
+      "Precisa cancelar? Abra o link e confirme antes do início do atendimento.",
+      "Quem tiver o link poderá cancelar sem entrar na conta. Não compartilhe.",
+      `https://aurset.app/agenda/cancelar#${key}`,
+    );
+  return {
+    summary: `${customer} · ${service}${data.pending ? " (a confirmar)" : ""}`,
+    description: lines.join("\n"),
+    visibility: "private" as const,
+    start: { dateTime: data.start, timeZone },
+    end: { dateTime: data.end, timeZone },
+  };
+}
+
+export async function writeProfessionalEvent(
+  target: StaffTarget,
+  token: string,
+  details?: Awaited<ReturnType<typeof professionalEventDetails>>,
+) {
   const url = calendarApi + "/calendars/" + encodeURIComponent(target.calendar_id) + "/events";
   const path = url + "/" + encodeURIComponent(target.event_id);
   const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
@@ -197,12 +269,10 @@ export async function writeProfessionalEvent(target: StaffTarget, token: string)
     const res = await send(path, "DELETE");
     return res.ok || res.status === 404 || res.status === 410;
   }
+  if (!details) throw new Error("GOOGLE_MISSING_DETAILS");
   const body = JSON.stringify({
     id: target.event_id,
-    summary: target.shop + " · " + target.professional,
-    visibility: "private",
-    start: { dateTime: target.start, timeZone: target.timezone },
-    end: { dateTime: target.end, timeZone: target.timezone },
+    ...details,
     extendedProperties: { private: { barbaCabeloAppointmentId: target.event_id } },
   });
   let res = await send(path, "PUT", body);
@@ -234,7 +304,10 @@ export async function dispatchStaff(rpc: RPC, getToken: (connection: string) => 
           current.connection_id === first.connection_id &&
           current.calendar_id === first.calendar_id
         ) {
-          ok = await writeProfessionalEvent(current, token);
+          const details = current.remove
+            ? undefined
+            : await professionalEventDetails(rpc, current.calendar_id, job);
+          ok = await writeProfessionalEvent(current, token, details);
         }
       }
     } catch {
