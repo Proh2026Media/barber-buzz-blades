@@ -4,10 +4,11 @@ import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { IdentidadeDeAbertura } from "../components/Abertura";
 import { marcaDaPagina, type MarcaDaPagina } from "../lib/shop/marca-da-pagina";
@@ -21,7 +22,7 @@ import deviceCss from "../dispositivos.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { themeBootstrapScript } from "../lib/theme";
 import { recuperarModulosDaVitrine } from "../lib/shop/recuperar-vitrine";
-import { prepararEntradaInstalada } from "../lib/standalone";
+import { prepararEntradaInstalada, profissionalDoManifesto } from "../lib/standalone";
 import { RELAY_STORAGE_KEY } from "../lib/auth/google-relay-model";
 import { deviceBootstrapScript } from "../lib/device";
 import { DEFAULT_LOCALE, localeFromTag, localeBootstrapScript } from "../lib/i18n/locale";
@@ -167,7 +168,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { children: `(${redirecionarEnderecoAntigo.toString()})();` },
         { children: deviceBootstrapScript },
         {
-          children: `try { (${prepararEntradaInstalada.toString()})(${JSON.stringify(dominioDaPlataforma)}, ${JSON.stringify(RELAY_STORAGE_KEY)}); } catch {}`,
+          children: `try { (${prepararEntradaInstalada.toString()})(${JSON.stringify(dominioDaPlataforma)}, ${JSON.stringify(RELAY_STORAGE_KEY)}, ${JSON.stringify(encodeURIComponent(loaderData?.dominio ?? ""))}); } catch {}`,
         },
         { children: themeBootstrapScript },
         { children: paletaBootstrapScript },
@@ -178,7 +179,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         ? [{ children: ":root{--fundo-abertura-loja:" + loaderData.fundo + "}" }]
         : [],
       links: [
-        { rel: "manifest", href: "/identidade/manifesto" + consultaDominio },
         {
           rel: "apple-touch-icon",
           sizes: "180x180",
@@ -221,11 +221,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// O perfil público só é resolvido no navegador, depois do head inicial.
+function ManifestoDoAplicativo() {
+  const dominio = Route.useLoaderData({ select: (d) => d?.dominio });
+  const profissional = useRouterState({
+    select: (estado) => profissionalDoManifesto(estado.matches),
+  });
+  const parametros = new URLSearchParams();
+  if (dominio) parametros.set("dominio", dominio);
+  if (profissional) parametros.set("profissional", profissional);
+  const consulta = parametros.toString();
+  return <link rel="manifest" href={"/identidade/manifesto" + (consulta ? "?" + consulta : "")} />;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <ManifestoDoAplicativo />
       </head>
       <body>
         {children}
@@ -238,6 +252,20 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const identidade = Route.useLoaderData();
+  const router = useRouter();
+  const rota = useRouterState({ select: (estado) => estado.matches.at(-1)?.routeId });
+  const corrigindo = useRef(false);
+  useEffect(() => {
+    if (rota !== "/" && rota !== "/app" && rota !== "/$barberSlug") return;
+    if (corrigindo.current || identidade?.dominio === window.location.hostname) return;
+    corrigindo.current = true;
+    // O proxy pode devolver a identidade da plataforma. Aguarde os dados do
+    // endereço aberto antes de recalcular o título, o manifesto e os ícones.
+    void router.invalidate({
+      sync: true,
+      filter: (m) => m.routeId === "__root__" || m.routeId === "/",
+    });
+  }, [identidade?.dominio, rota, router]);
   useShopFavicon(identidade?.marca?.logo);
 
   return (

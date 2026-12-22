@@ -57,9 +57,12 @@ export const Route = createFileRoute("/")({
 });
 
 function IndexPage() {
-  const host = Route.useLoaderData();
-  const shopHost = host && !isPlatformApexHost(host) ? host : null;
+  const dominioDoDocumento = Route.useLoaderData();
   const [destinoResolvido, setDestinoResolvido] = useState(false);
+  // A primeira renderização precisa coincidir com o HTML. Depois, vale o endereço
+  // aberto no navegador, mesmo se o proxy tiver repassado o domínio principal.
+  const host = destinoResolvido ? currentHostname() : dominioDoDocumento;
+  const shopHost = host && !isPlatformApexHost(host) ? host : null;
   const navigate = useNavigate();
 
   // Primeira carga vinda do servidor (ex.: app instalado abrindo "/"): o beforeLoad rodou sem

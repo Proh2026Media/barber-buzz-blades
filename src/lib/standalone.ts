@@ -24,12 +24,33 @@ export function isStandalone() {
   }
 }
 
+// Só um perfil validado pela rota pública pode definir a abertura do app instalado.
+// A rota pode ser recalculada quando a identidade da loja chega depois do perfil.
+export function profissionalDoManifesto(
+  rotas: ReadonlyArray<{ routeId: string; context?: unknown }>,
+) {
+  const rota = rotas.find((r) => r.routeId === "/$barberSlug");
+  const contexto = rota?.context as { perfil?: { profissional?: { slug?: string } } } | undefined;
+  return contexto?.perfil?.profissional?.slug;
+}
+
 /** Executada no início do documento, antes do roteador, inclusive para ícones já instalados. */
-export function prepararEntradaInstalada(dominioDaPlataforma: string, chaveRetornoGoogle: string) {
+export function prepararEntradaInstalada(
+  dominioDaPlataforma: string,
+  chaveRetornoGoogle: string,
+  dominioDoDocumento?: string,
+) {
   const { pathname, hostname, search, hash } = window.location;
   const raiz = document.documentElement;
   const instalada = raiz.getAttribute("data-instalado") === "sim";
   const plataforma = [dominioDaPlataforma, "localhost", "127.0.0.1"].includes(hostname);
+
+  // O proxy pode servir o HTML do domínio principal no primeiro acesso da loja.
+  // Não mostre a vitrine nem o logotipo de outro domínio durante a hidratação.
+  if (pathname === "/" && dominioDoDocumento && hostname !== dominioDoDocumento) {
+    raiz.setAttribute("data-resolver-entrada", "");
+    raiz.setAttribute("data-corrigir-dominio", "");
+  }
 
   // O iOS pode conservar o antigo endereço inicial /app. Uma navegação interna, um aviso
   // ou uma reserva têm destino próprio mesmo quando abrem o app em uma janela nova.

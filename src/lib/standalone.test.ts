@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { prepararEntradaInstalada } from "./standalone.ts";
+import { prepararEntradaInstalada, profissionalDoManifesto } from "./standalone.ts";
+
+test("a instalação só usa o profissional resolvido pela rota pública, mesmo após recalcular a identidade", () => {
+  const context = { perfil: { profissional: { slug: "renato" } } };
+  const perfil = { routeId: "/$barberSlug", context };
+  assert.equal(profissionalDoManifesto([{ routeId: "__root__" }, perfil]), "renato");
+  assert.equal(
+    profissionalDoManifesto([{ routeId: "/$barberSlug", context: { missingInShop: "loja" } }]),
+    undefined,
+  );
+  assert.equal(profissionalDoManifesto([{ routeId: "/", context }]), undefined);
+});
 
 type Opcoes = {
   instalada?: boolean;
   dominio?: string;
+  servidor?: string;
   referencia?: string;
   navegacao?: string;
   estado?: string;
@@ -17,35 +29,56 @@ function abrir(caminho: string, opcoes: Opcoes = {}) {
   const endereco = new URL(caminho, "https://" + dominio);
   let destino: string | undefined;
   let espera = false;
-  runInNewContext("(" + prepararEntradaInstalada.toString() + ")('aurset.app', 'retorno')", {
-    window: {
-      location: {
-        hostname: dominio,
-        pathname: endereco.pathname,
-        search: endereco.search,
-        hash: endereco.hash,
-        replace: (alvo: string) => {
-          destino = alvo;
+  runInNewContext(
+    "(" + prepararEntradaInstalada.toString() + ")('aurset.app', 'retorno', servidor)",
+    {
+      servidor: opcoes.servidor,
+      window: {
+        location: {
+          hostname: dominio,
+          pathname: endereco.pathname,
+          search: endereco.search,
+          hash: endereco.hash,
+          replace: (alvo: string) => {
+            destino = alvo;
+          },
         },
       },
-    },
-    document: {
-      readyState: opcoes.estado ?? "loading",
-      referrer: opcoes.referencia ?? "",
-      documentElement: {
-        getAttribute: () => (opcoes.instalada === false ? null : "sim"),
-        setAttribute: (chave: string) => {
-          if (chave === "data-resolver-entrada") espera = true;
+      document: {
+        readyState: opcoes.estado ?? "loading",
+        referrer: opcoes.referencia ?? "",
+        documentElement: {
+          getAttribute: () => (opcoes.instalada === false ? null : "sim"),
+          setAttribute: (chave: string) => {
+            if (chave === "data-resolver-entrada") espera = true;
+          },
         },
       },
+      performance: { getEntriesByType: () => [{ type: opcoes.navegacao ?? "navigate" }] },
+      localStorage: {
+        getItem: (chave: string) => (opcoes.chaves?.includes(chave) ? "guardado" : null),
+      },
     },
-    performance: { getEntriesByType: () => [{ type: opcoes.navegacao ?? "navigate" }] },
-    localStorage: {
-      getItem: (chave: string) => (opcoes.chaves?.includes(chave) ? "guardado" : null),
-    },
-  });
+  );
   return { destino, espera };
 }
+
+test("oculta a página recebida de outro domínio até resolver a loja certa, sem mudar a URL", () => {
+  for (const instalada of [false, true]) {
+    for (const dominio of ["externabarbearia.aurset.app", "estudio.example"]) {
+      assert.deepEqual(abrir("/", { dominio, instalada, servidor: "aurset.app" }), {
+        destino: undefined,
+        espera: true,
+      });
+      assert.equal(abrir("/", { dominio, instalada, servidor: dominio }).espera, false);
+      assert.equal(
+        abrir("/?origem=link", { dominio, instalada, servidor: "outra.aurset.app" }).espera,
+        true,
+      );
+      assert.equal(abrir("/tiago", { dominio, instalada, servidor: "aurset.app" }).espera, false);
+    }
+  }
+});
 
 test("ícone antigo abre a vitrine no subdomínio e no domínio próprio da loja", () => {
   for (const dominio of ["externabarbearia.aurset.app", "minhabarbearia.example"]) {

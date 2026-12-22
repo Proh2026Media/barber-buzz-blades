@@ -1,6 +1,6 @@
 import { Abertura } from "@/components/Abertura";
 import { VitrineAgenda } from "./VitrineAgenda";
-import { useEffect, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BrandRootVariables } from "@/features/shop/BrandRootVariables";
 import { FontesDaPagina } from "@/features/shop/FontesDaPagina";
@@ -48,20 +48,6 @@ export type PerfilPublico = {
 export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
   const { loja, profissional } = perfil;
   const { t } = useI18n();
-  // O perfil passou pela resolução pública do domínio antes de alterar a instalação.
-  useEffect(() => {
-    const tag = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (!tag) return;
-    const anterior = tag.href;
-    const manifesto = new URL(anterior);
-    if (manifesto.origin !== location.origin || manifesto.pathname !== "/identidade/manifesto")
-      return;
-    manifesto.searchParams.set("profissional", perfil.profissional.slug);
-    tag.href = manifesto.href;
-    return () => {
-      if (tag.href === manifesto.href) tag.href = anterior;
-    };
-  }, [perfil.profissional.slug]);
   const host = window.location.hostname;
   // Uma aba já aberta precisa retirar um perfil desativado e acompanhar a aprovação do retrato.
   const atual = useQuery({

@@ -347,6 +347,9 @@
 [data-resolver-entrada] .entrada-pendente > .entrada-publica {
   display: none;
 }
+[data-corrigir-dominio] .entrada-pendente > .entrada-espera .abertura-marca img {
+  visibility: hidden;
+}
 [data-resolver-entrada] .entrada-pendente > .entrada-espera {
   display: block;
 }
