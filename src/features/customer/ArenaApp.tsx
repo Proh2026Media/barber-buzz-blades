@@ -3704,10 +3704,13 @@ function ArenaApp({
                         : openBookings
                     }
                     onMore={openBookings}
-                    onReschedule={
-                      // Já começou: não oferece remarcar.
+                    manage={
                       nextAppointment && Date.parse(nextAppointment.starts_at) > +homeNow
-                        ? () => beginReschedule(nextAppointment)
+                        ? {
+                            busy: appointmentBusy !== null,
+                            onReschedule: () => beginReschedule(nextAppointment),
+                            onCancel: () => setCancelTarget(nextAppointment),
+                          }
                         : undefined
                     }
                     onBook={() => setTab("agenda")}

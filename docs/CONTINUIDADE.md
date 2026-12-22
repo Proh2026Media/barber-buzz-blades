@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Cancelar no Início do cliente.** O cartão **Seu próximo horário** oferece **Ver detalhes**, **Remarcar** e **Cancelar** antes do início. Cancelar abre a confirmação da reserva.
+
 **22/12/2026 · Convite opcional e cancelamento pelo Google Agenda.** Os dois painéis permitem decidir o momento do convite. Só a descrição da cópia do profissional no Google recebe o link de cancelamento. Banco e funções ativados após backup e ensaio com reversão. Cancelamento confirmado sem login em evento real na agenda pessoal de teste. [Registro da ativação](implantacao-convites-e-agenda-2026-12-22.md).
 
 **22/12/2026 · Cartões da agenda.** A lista e o quadro da equipe identificam os profissionais pelo avatar e pelo nome. A foto ou o ícone do serviço acompanha a duração, sem faixas nas bordas.
@@ -501,6 +503,12 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - Esportes sempre visível;
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
+
+## Entrega — Cancelamento pelo Início do cliente (22/12, Codex)
+
+- Em `src/features/customer/NextVisitCard.tsx`, as três ações ficam juntas. `src/styles/cliente.css` ajusta a posição dos ícones e a largura dos botões pelo espaço disponível no cartão.
+- `src/features/customer/ArenaApp.tsx` usa a mesma reserva e a mesma janela de confirmação da lista. O motivo é opcional. O cliente pode manter o horário ou confirmar o cancelamento daquela data. As operações da conta e as permissões continuam as mesmas. O link sem login permanece exclusivo da descrição do evento no Google Agenda.
+- Verificados tipos, testes, formatação, lint e montagem. Ensaio com dados fictícios de 320 a 1320 px, incluindo manutenção do horário e cancelamento de uma data sem afetar a seguinte, outra loja ou outro cliente.
 
 ## Entrega — Convite opcional e cancelamento pelo Google Agenda (22/12, Codex) — **aplicado em produção**
 

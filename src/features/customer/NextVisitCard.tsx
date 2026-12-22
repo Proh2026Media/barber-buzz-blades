@@ -1,10 +1,11 @@
 import {
   CalendarClock,
   CalendarPlus,
+  CalendarX2,
   ChevronRight,
+  ClipboardList,
   Repeat2,
   RotateCcw,
-  type LucideIcon,
 } from "lucide-react";
 import {
   APPOINTMENT_STATUS,
@@ -41,7 +42,7 @@ export function NextVisitCard({
   onRetry,
   onDetails,
   onMore,
-  onReschedule,
+  manage,
   onBook,
   repeat,
   cancelledAt,
@@ -58,7 +59,8 @@ export function NextVisitCard({
   onDetails: () => void;
   /** "Mais N horários": abre a lista de reservas (sem ele, usa onDetails). */
   onMore?: () => void;
-  onReschedule?: () => void;
+  /** As duas ações se referem à mesma data, somente antes de começar. */
+  manage?: { busy: boolean; onReschedule: () => void; onCancel: () => void };
   onBook: () => void;
   /** "Repetir o último": serviço e profissional do último atendimento concluído. */
   repeat?: { service: string; staff: string; onClick: () => void } | null;
@@ -147,16 +149,33 @@ export function NextVisitCard({
     body = (
       <div className="next-visit-body @container space-y-4">
         <FichaReserva data={visit} now={now} timeZone={timeZone} />
-        {/* Lado a lado só quando o cartão comporta os dois rótulos (no computador de 1024 px ele
-            é estreito e "Ver detalhes" quebrava em duas linhas). */}
-        <div className="next-visit-actions grid grid-cols-1 gap-2 @min-[18rem]:grid-cols-2">
-          <FooterButton icon={ChevronRight} trailing onClick={onDetails}>
+        <div className="next-visit-actions grid gap-2 @min-[15rem]:grid-flow-col @min-[15rem]:auto-cols-fr">
+          <button type="button" className="action-button action-neutral" onClick={onDetails}>
+            <ClipboardList aria-hidden />
             {t("home.details")}
-          </FooterButton>
-          {onReschedule && (
-            <FooterButton icon={CalendarClock} onClick={onReschedule}>
-              {t("bookings.reschedule")}
-            </FooterButton>
+          </button>
+          {manage && (
+            <>
+              <button
+                type="button"
+                className="action-button action-edit"
+                onClick={manage.onReschedule}
+                disabled={manage.busy}
+              >
+                <CalendarClock aria-hidden />
+                {t("bookings.reschedule")}
+              </button>
+              <button
+                type="button"
+                className="action-button action-danger"
+                onClick={manage.onCancel}
+                disabled={manage.busy}
+                aria-haspopup="dialog"
+              >
+                <CalendarX2 aria-hidden />
+                {t("bookings.cancel")}
+              </button>
+            </>
           )}
         </div>
         {moreCount > 0 && (
@@ -189,28 +208,4 @@ function VisitStatus({ status }: { status: AppointmentStatus }) {
   const meta = APPOINTMENT_STATUS[status] ?? APPOINTMENT_STATUS.pending;
   const key = CUSTOMER_STATUS_LABEL[status] ?? meta.labelKey;
   return <StatusBadge tone={meta.tone} icon={meta.icon} label={t(key)} />;
-}
-
-function FooterButton({
-  icon: Icon,
-  trailing = false,
-  onClick,
-  children,
-}: {
-  icon: LucideIcon;
-  trailing?: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--button-radius)] border border-border px-3 text-sm font-semibold transition-colors hover:border-primary/40"
-    >
-      {!trailing && <Icon className="size-4 shrink-0 text-gold" aria-hidden />}
-      {children}
-      {trailing && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-    </button>
-  );
 }
