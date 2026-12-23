@@ -1858,6 +1858,31 @@ body:has(.arena-workspace) :is(input, textarea, select):focus-visible {
   color: var(--gold);
 }
 
+/* A mesma escolha da loja rege a página dela, os perfis, a agenda e a prévia.
+   Preços, datas, descrições e ações conservam a fonte de leitura. */
+:is(.va, .arena-workspace, .brand-preview).brand-font-titles
+  .site-publico
+  :is(h1, h2, h3, .brand-content-title),
+:is(.va, .arena-workspace).brand-font-titles
+  :is(.agenda-publica h2, .agenda-publica .servico strong, .va-expediente h2),
+.va.brand-font-titles .agenda-publica .brand-content-title,
+.acesso-loja.brand-font-titles .acesso-cartao :is(h1, h2, .acesso-titulo) {
+  font-family: var(--brand-font, var(--font-sans));
+  font-weight: var(--brand-header-font-weight, 700);
+  font-style: var(--brand-header-font-style, normal);
+  font-synthesis: weight style;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+:is(.va, .arena-workspace, .brand-preview).brand-font-titles
+  .site-publico
+  :is(h1, h2)
+  > :is(span, em) {
+  font-family: inherit;
+  font-weight: inherit;
+  font-style: inherit;
+}
+
 /* A fonte da marca nunca substitui textos, formulários ou botões do sistema. */
 :is(.brand-preview, .arena-workspace).brand-font-header .brand-header-title,
 :is(.brand-preview, .arena-workspace) .brand-loyalty-name,

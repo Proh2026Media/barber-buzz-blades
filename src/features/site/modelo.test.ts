@@ -4,6 +4,7 @@ import {
   formatoInicial,
   modelosSite,
   modeloDaEntrada,
+  escopoDaFonte,
   dadosIniciais,
   mostrarGesto,
   formatos,
@@ -28,6 +29,21 @@ test("a entrada respeita o modelo da loja mesmo pelo ícone e nunca aceita o de 
   assert.equal(modeloDaEntrada(null, "loja"), null);
   assert.equal(modeloDaEntrada({ loja: "loja", modelo: "inválido" }, "loja"), "continua");
   assert.equal(modeloDaEntrada({ loja: null }, null), null);
+});
+
+test("títulos seguem a escolha da própria loja, inclusive no link do profissional e no login", () => {
+  for (const modelo of modelosSite) {
+    const dados = { loja: "loja", modelo, font_scope: "titles" };
+    assert.equal(escopoDaFonte(dados, "loja"), "titles");
+    assert.equal(escopoDaFonte(dados, "outra"), "header");
+    for (const font_scope of [undefined, null, 1, "todos", "header"]) {
+      assert.equal(escopoDaFonte({ ...dados, font_scope }, "loja"), "header");
+    }
+  }
+  assert.equal(escopoDaFonte(null, null), "header");
+  assert.equal(escopoDaFonte({ loja: "a", agenda: true }, "a"), undefined);
+  assert.equal(escopoDaFonte({ loja: "a", agenda: false }, "a"), "header");
+  assert.equal(escopoDaFonte({ loja: "a", agenda: true }, "b"), "header");
 });
 
 test("cada formato do navegador abre na agenda pelo ícone, até com reserva já existente", () => {

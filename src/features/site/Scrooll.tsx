@@ -120,7 +120,7 @@ export function Scrooll({
             </span>
           </button>
         )}
-        <div className="ex-corpo">
+        <div className="ex-corpo" onClickCapture={dispensar}>
           {expediente}
           <h1>
             {divisor > 0 ? (
@@ -393,7 +393,7 @@ export function Scrooll({
             }}
           >
             <FotoServico s={s} />
-            <strong>{s.nome}</strong>
+            <strong className="brand-content-title">{s.nome}</strong>
             <span>
               {preco(s)} · {duracao(s)}
             </span>

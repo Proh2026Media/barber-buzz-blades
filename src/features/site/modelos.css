@@ -128,6 +128,96 @@
 .modelo-scrooll .ex-cena:has(.ex-dupla > :nth-child(3)) {
   align-items: flex-start;
 }
+
+/* No Scroll, a semana ocupa uma camada própria. A altura e o encaixe da cena ficam estáveis. */
+.modelo-scrooll .va-horas > button > span {
+  color: var(--letra);
+  background: var(--painel);
+  padding: 0.45rem 0.8rem;
+  font-weight: 600;
+}
+.modelo-scrooll .va-horas .va-janela-semana {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(26rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(
+    100dvh - 2 * max(var(--app-safe-top, var(--alto)), var(--app-safe-bottom, var(--baixo))) - 2rem
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--painel);
+  color: var(--letra);
+  box-shadow: 0 16px 64px #0003;
+  border-radius: var(--panel-radius);
+}
+.va-janela-semana::backdrop {
+  background: rgb(0 0 0 / 54%);
+  backdrop-filter: blur(5px);
+}
+.modelo-scrooll .va-janela-semana .va-expediente {
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  color: var(--letra);
+  font: 500 0.94rem/1.4 var(--fonte);
+  gap: 0;
+  box-shadow: none;
+}
+.va-janela-semana .va-titulo-semana {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.modelo-scrooll .va-janela-semana .va-titulo-semana h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.17rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0;
+  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modelo-scrooll .va-horas .va-fechar-semana {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--letra);
+  background: var(--muted);
+  border-radius: var(--control-radius);
+}
+.va-janela-semana .va-expediente > div:not(.va-titulo-semana) {
+  align-items: baseline;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--regua);
+}
+.va-janela-semana .va-expediente > div[aria-current] {
+  color: var(--brand-accent-readable-page);
+  font-weight: 700;
+}
+.dark .va-janela-semana .va-expediente > div[aria-current] {
+  color: var(--brand-accent-readable-dark);
+}
+.modelo-scrooll .va-janela-semana .va-expediente b {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.va-janela-semana .va-expediente small {
+  padding-top: 0.8rem;
+  color: var(--aux);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .va-janela-semana[open] {
+    animation: va-entrada 0.22s ease-out;
+  }
+}
+
 .modelo-scrooll .lista-modelo {
   margin: auto;
   width: min(94%, 34rem);

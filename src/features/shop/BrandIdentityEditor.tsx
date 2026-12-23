@@ -385,6 +385,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
       primaryColor={draft.primary_color}
       accentColor={draft.accent_color}
       fontFamily={draft.font_family}
+      fontScope={draft.font_scope}
       customFontUrl={previewFontUrl}
       fontFaces={previewFontFaces}
       headerFontWeight={draft.header_font_weight}
@@ -1457,6 +1458,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
           primaryColor: draft.primary_color,
           accentColor: draft.accent_color,
           fontFamily: draft.font_family,
+          fontScope: draft.font_scope,
           customFontUrl: previewFontUrl,
           fontFaces: previewFontFaces,
           headerFontWeight: draft.header_font_weight,

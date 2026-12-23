@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Scroll, fonte dos títulos e produtos.** [Ajustes, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). O expediente abre sobre a capa no Scroll. As telas respeitam a opção da fonte e mantêm a identificação visual do produto. Migração de leitura ensaiada localmente, pendente na VPS para páginas sem agenda pública.
+
 **22/12/2026 · Produtos e vendas.** Estoque compartilhado e de parceiros, balcão, sugestões no agendamento e comissões por vendedor. [Operação, teste e controle de distribuição](implantacao-produtos-2026-12-22.md). Migração instalada e piloto da Loja Teste B aprovado com reversão dos dados fictícios. Ativação comercial por estabelecimento, sem cobrança automática.
 
 **22/12/2026 · Cancelar no Início do cliente.** O cartão **Seu próximo horário** oferece **Ver detalhes**, **Remarcar** e **Cancelar** antes do início. Cancelar abre a confirmação da reserva.

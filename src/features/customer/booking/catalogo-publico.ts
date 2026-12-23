@@ -1,5 +1,5 @@
 import { useDemo } from "@/features/demo/context";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 type Opcao = {
@@ -40,10 +40,8 @@ export type Catalogo = {
   marca: Marca;
 };
 
-export function useCatalogoAgendaPublica(host: string, loja: string, habilitar = true) {
-  const demo = useDemo();
-  return useQuery({
-    enabled: habilitar && !demo,
+function catalogoDaAgenda(host: string, loja: string) {
+  return queryOptions({
     queryKey: ["agenda-publica", host, loja],
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase
@@ -56,4 +54,27 @@ export function useCatalogoAgendaPublica(host: string, loja: string, habilitar =
       return resultado;
     },
   });
+}
+
+export function useCatalogoAgendaPublica(host: string, loja: string, habilitar = true) {
+  const demo = useDemo();
+  return useQuery({ ...catalogoDaAgenda(host, loja), enabled: habilitar && !demo });
+}
+
+/** Compatibilidade com a versão que informa o escopo só no catálogo. Reutiliza a
+ * consulta da vitrine e nunca espera por ela para permitir login ou reserva. */
+export function useFontePublica(
+  host: string,
+  slug: string | null | undefined,
+  loja: string | null,
+  escopo: "titles" | "header" | undefined,
+) {
+  const { data } = useQuery({
+    ...catalogoDaAgenda(host, slug ?? ""),
+    enabled: escopo === undefined && Boolean(host && slug && loja),
+    retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+  return escopo ?? (loja && data?.marca.id === loja ? data.marca.font_scope : "header");
 }

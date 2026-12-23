@@ -1102,7 +1102,7 @@ function AgendaDaLoja({
           <div className="workspace-section-title app-section-title">
             <WorkspaceHeading>
               <Calendar />
-              <h2>{t("booking.title")}</h2>
+              <h2 className="brand-content-title">{t("booking.title")}</h2>
             </WorkspaceHeading>
           </div>
           {passos}

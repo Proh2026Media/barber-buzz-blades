@@ -379,7 +379,7 @@ export function Apresentacao({
                           />
                         </span>
                         <span className="lp-legenda">
-                          <strong>{s.nome}</strong>
+                          <strong className="brand-content-title">{s.nome}</strong>
                           {s.descricao && <small>{s.descricao}</small>}
                           <span className="lp-preco">
                             {preco}

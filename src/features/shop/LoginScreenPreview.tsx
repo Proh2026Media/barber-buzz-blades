@@ -19,6 +19,7 @@ import {
 import { GoogleMark } from "@/features/auth/entry";
 import {
   brandCornerClass,
+  brandFontScopeClass,
   brandVariables,
   type BrandCornerStyle,
   type BrandLoginLayout,
@@ -37,6 +38,7 @@ export type LoginScreenPreviewProps = {
   primaryColor: string;
   accentColor: string;
   fontFamily: string;
+  fontScope?: string;
   customFontUrl?: string | null;
   fontFaces?: unknown;
   headerFontWeight: number;
@@ -62,6 +64,7 @@ export function LoginScreenPreview({
   primaryColor,
   accentColor,
   fontFamily,
+  fontScope,
   customFontUrl,
   fontFaces,
   headerFontWeight,
@@ -93,7 +96,7 @@ export function LoginScreenPreview({
       aria-hidden="true"
     >
       <div
-        className={`acesso acesso-loja acesso-${layout} brand-page mb-page ${brandCornerClass(cornerStyle)}`}
+        className={`acesso acesso-loja acesso-${layout} brand-page mb-page ${brandCornerClass(cornerStyle)} ${brandFontScopeClass(fontScope)}`}
         data-brand-preview=""
         data-modelo-entrada={modelo ?? "continua"}
         data-site-cliente={modelo ? true : undefined}

@@ -1,5 +1,33 @@
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Save, ShoppingBag } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Save,
+  ShoppingBag,
+  ArrowRight,
+  CalendarPlus,
+  CircleDollarSign,
+  Minus,
+  Plus,
+  ReceiptText,
+  Tag,
+  Store,
+  UserRound,
+  Boxes,
+  Wallet,
+  UsersRound,
+  PackageOpen,
+  ImagePlus,
+} from "lucide-react";
+
+import { PersonAvatar } from "@/components/visual/PersonAvatar";
+
+import { SettingRow } from "@/components/visual/SettingRow";
+import { ServiceIcon } from "@/components/ui/service-icon";
+
+import { FotoProduto } from "./FotoProduto";
+import { useState, useId, useEffect, type ReactNode } from "react";
+
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
   reais,
@@ -29,25 +57,149 @@ function Campo({ titulo, children }: { titulo: MessageKey; children: ReactNode }
     </label>
   );
 }
-function Opcao({
-  texto,
+const simbolos = {
+  compartilhado: Boxes,
+  individual: UserRound,
+  balcao: Store,
+  ofertas: CalendarPlus,
+  comissoes: CircleDollarSign,
+};
+function Marcador({
+  id,
   valor,
   mudar,
 }: {
-  texto: string;
+  id: string;
   valor: boolean;
   mudar: (ativo: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-11 min-w-0 cursor-pointer items-center justify-between gap-3 text-sm font-semibold [overflow-wrap:anywhere]">
-      {texto}
+    <span className="relative grid size-6 place-items-center">
       <input
+        id={id}
         type="checkbox"
-        className="size-5 shrink-0 accent-primary"
+        className="peer absolute size-11 cursor-pointer opacity-0"
         checked={valor}
         onChange={(ev) => mudar(ev.target.checked)}
       />
+      <span
+        aria-hidden
+        className="pointer-events-none grid size-6 place-items-center rounded-[var(--detail-radius)] border border-muted-foreground text-transparent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+      >
+        <Check className="size-4" strokeWidth={3} />
+      </span>
+    </span>
+  );
+}
+function Opcao({
+  texto,
+  valor,
+  mudar,
+  imagem,
+}: {
+  texto: string;
+  valor: boolean;
+  mudar: (ativo: boolean) => void;
+  imagem?: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <label
+      htmlFor={id}
+      className="flex min-h-12 min-w-0 cursor-pointer items-center gap-3 pr-2 text-sm font-semibold [overflow-wrap:anywhere]"
+    >
+      {imagem}
+      <span className="min-w-0 flex-1">{texto}</span>
+      <Marcador id={id} valor={valor} mudar={mudar} />
     </label>
+  );
+}
+function Previa({ nome, foto, marca }: { nome: string; foto: string; marca: string }) {
+  const { t } = useI18n();
+  const [link, mostrar] = useState("");
+  const [erro, falhou] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const novaFoto = foto.startsWith("https://") ? foto : "";
+      if (link !== novaFoto) {
+        falhou("");
+        mostrar(novaFoto);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [foto, link]);
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-[var(--radius)] bg-muted p-3">
+      <FotoProduto
+        key={link === foto ? link : ""}
+        produto={{ nome, foto: link === foto ? link : "" }}
+        aoFalhar={falhou}
+      />
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <ImagePlus aria-hidden className="size-4" />
+          {t("prod.previa")}
+        </span>
+        {nome && <strong className="mt-1 block">{nome}</strong>}
+        {marca && <span className="block text-sm">{marca}</span>}
+        {foto && erro === foto && (
+          <span role="alert" className="mt-1 block text-sm font-semibold text-destructive">
+            {t("prod.semFoto")}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+function Quantidade({
+  valor,
+  maximo,
+  mudar,
+}: {
+  valor: number;
+  maximo: number;
+  mudar: (v: number) => void;
+}) {
+  const id = useId();
+  const { t } = useI18n();
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <label className="text-sm font-semibold" htmlFor={id}>
+        {t("prod.qtd")}
+      </label>
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          className="action-button action-neutral"
+          aria-label={t("prod.menos")}
+          disabled={valor <= 1}
+          onClick={() => mudar(Math.max(1, valor - 1))}
+        >
+          <Minus aria-hidden />
+        </button>
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={maximo}
+          step={1}
+          className={campo + " text-center font-bold tabular-nums"}
+          value={valor || ""}
+          onChange={(ev) => mudar(Number(ev.target.value))}
+          required
+        />
+        <button
+          type="button"
+          className="action-button action-neutral"
+          aria-label={t("prod.mais")}
+          disabled={valor >= maximo}
+          onClick={() => mudar(Math.min(maximo, valor + 1))}
+        >
+          <Plus aria-hidden />
+        </button>
+      </div>
+    </div>
   );
 }
 function BotaoSalvar({ texto = "prod.salvar" }: { texto?: MessageKey }) {
@@ -61,10 +213,12 @@ function BotaoSalvar({ texto = "prod.salvar" }: { texto?: MessageKey }) {
 }
 function RegraIndividual({
   pessoa,
+  foto,
   comissoes,
   salvar,
 }: {
   pessoa: Vendedor;
+  foto?: string | null;
   comissoes: boolean;
   salvar: Salvar;
 }) {
@@ -85,7 +239,20 @@ function RegraIndividual({
         });
       }}
     >
-      <Opcao texto={pessoa.nome} valor={ativa} mudar={ativar} />
+      <Opcao
+        imagem={
+          <PersonAvatar
+            profissional
+            name={pessoa.nome}
+            src={foto}
+            seed={pessoa.profissional}
+            size="md"
+          />
+        }
+        texto={pessoa.nome}
+        valor={ativa}
+        mudar={ativar}
+      />
       {ativa && comissoes && (
         <>
           <div className={grade}>
@@ -133,16 +300,37 @@ function RegraIndividual({
     </form>
   );
 }
-export function Configuracao({ dados, salvar }: { dados: Painel; salvar: Salvar }) {
+export function Configuracao({
+  dados,
+  salvar,
+  equipe,
+}: {
+  dados: Painel;
+  salvar: Salvar;
+  equipe: readonly { id: string; avatar_url?: string | null }[];
+}) {
   const { t } = useI18n();
   const [opcoes, ajustar] = useState(dados.opcoes);
-  const opcao = (nome: keyof Opcoes) => (
-    <Opcao
-      texto={t(`prod.${nome}`)}
-      valor={opcoes[nome]}
-      mudar={(novo) => ajustar({ ...opcoes, [nome]: novo })}
-    />
-  );
+  const base = useId();
+  const opcao = (nome: keyof Opcoes) => {
+    const id = base + nome;
+    return (
+      <SettingRow
+        className="pr-2"
+        title={t(`prod.${nome}`)}
+        icon={simbolos[nome]}
+        tone={opcoes[nome] ? "selected" : "muted"}
+        controlId={id}
+        control={
+          <Marcador
+            id={id}
+            valor={opcoes[nome]}
+            mudar={(novo) => ajustar({ ...opcoes, [nome]: novo })}
+          />
+        }
+      />
+    );
+  };
   return (
     <>
       <form
@@ -163,7 +351,9 @@ export function Configuracao({ dados, salvar }: { dados: Painel; salvar: Salvar 
           {opcao("compartilhado")}
           {opcao("individual")}
           {opcoes.individual && (
-            <p className="pb-3 text-sm text-muted-foreground">{t("prod.individualHint")}</p>
+            <p className="mb-1 pb-3 pl-12 text-sm text-muted-foreground">
+              {t("prod.individualHint")}
+            </p>
           )}
           {(opcoes.individual || opcoes.compartilhado) && (
             <>
@@ -177,12 +367,16 @@ export function Configuracao({ dados, salvar }: { dados: Painel; salvar: Salvar 
       </form>
       {dados.autoriza && dados.opcoes.compartilhado && (
         <>
-          <h3 className="font-bold">{t("prod.autorizacao")}</h3>
+          <h3 className="brand-content-title mt-1 flex items-center gap-2 font-bold">
+            <UsersRound aria-hidden className="size-5 shrink-0" />
+            {t("prod.autorizacao")}
+          </h3>
           <p className="text-sm text-muted-foreground">{t("prod.ajudaEquipe")}</p>
           {dados.equipe.map((p) => (
             <RegraIndividual
               key={JSON.stringify(p)}
               pessoa={p}
+              foto={equipe.find((x) => x.id === p.profissional)?.avatar_url}
               salvar={salvar}
               comissoes={dados.opcoes.comissoes}
             />
@@ -198,8 +392,10 @@ export function Formulario({
   dados,
   salvar,
   voltar,
+  catalogo,
 }: {
   tela: Tela;
+  catalogo: readonly { id: string; icon?: string | null }[];
   dados: Painel;
   salvar: Salvar;
   voltar: () => void;
@@ -213,6 +409,20 @@ export function Formulario({
     dados.servicos.filter((s) => p?.servicos?.includes(s.id)).map((s) => s.id),
   );
   const novo = !p;
+  const [previa, atualizar] = useState({
+    nome: p?.nome ?? "",
+    foto: p?.foto ?? "",
+    marca: p?.marca ?? "",
+  });
+  const maximo =
+    tipo === "vender"
+      ? Math.min(999, p?.disponivel ?? 0)
+      : saida
+        ? (p?.disponivel ?? 0)
+        : 1000000 - (p?.fisico ?? 0);
+  const validos = Number.isInteger(qtd) && qtd >= 1 && qtd <= maximo;
+  const depois = (p?.disponivel ?? 0) + (tipo === "vender" || saida ? -qtd : qtd);
+
   function enviar(form: HTMLFormElement) {
     const f = new FormData(form);
     const txt = (nome: string) => String(f.get(nome) ?? "").trim();
@@ -254,6 +464,10 @@ export function Formulario({
         type={nome === "foto" ? "url" : "text"}
         pattern={nome === "foto" ? "https://.*" : undefined}
         defaultValue={padrao ?? ""}
+        onChange={(ev) => {
+          if (nome === "nome" || nome === "marca" || nome === "foto")
+            atualizar({ ...previa, [nome]: ev.target.value.trim() });
+        }}
         required={nome === "nome"}
         maxLength={max}
       />
@@ -267,11 +481,28 @@ export function Formulario({
         enviar(ev.currentTarget);
       }}
     >
-      <h3 className="text-lg font-bold [overflow-wrap:anywhere]">
-        {tipo === "salvar" ? t(novo ? "prod.novo" : "prod.editar") : p?.nome}
-      </h3>
+      {tipo === "salvar" ? (
+        <h3 className="brand-content-title text-lg font-bold [overflow-wrap:anywhere]">
+          {t(novo ? "prod.novo" : "prod.editar")}
+        </h3>
+      ) : (
+        p && (
+          <div className="flex min-w-0 items-center gap-3">
+            <FotoProduto produto={p} tamanho="grande" />
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              {p.marca && <span className="text-sm text-muted-foreground">{p.marca}</span>}
+              <h3 className="brand-content-title text-lg font-bold">{p.nome}</h3>
+              <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                <Tag aria-hidden className="size-4 shrink-0" />
+                {reais(p.preco, intlLocale)}
+              </span>
+            </div>
+          </div>
+        )
+      )}
       {tipo === "salvar" ? (
         <>
+          <Previa {...previa} />
           {texto("nome", p?.nome, 90)}
           <div className={grade}>
             {texto("marca", p?.marca, 70)}
@@ -333,6 +564,18 @@ export function Formulario({
               {dados.servicos.map((s) => (
                 <Opcao
                   key={s.id}
+                  imagem={
+                    <span
+                      aria-hidden
+                      className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-[var(--detail-radius)] bg-muted"
+                    >
+                      <ServiceIcon
+                        icon={catalogo.find((x) => x.id === s.id)?.icon}
+                        className="size-5"
+                        imageClassName="size-10"
+                      />
+                    </span>
+                  }
                   texto={s.nome}
                   valor={servicos.includes(s.id)}
                   mudar={(sim) =>
@@ -366,24 +609,23 @@ export function Formulario({
               })}
             </div>
           )}
-          <Campo titulo="prod.qtd">
-            <input
-              className={campo}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={
-                tipo === "vender"
-                  ? Math.min(999, p?.disponivel ?? 0)
-                  : saida
-                    ? p?.disponivel
-                    : 1000000
-              }
-              defaultValue={1}
-              onChange={(ev) => quantidade(Number(ev.target.value))}
-              required
-            />
-          </Campo>
+          <Quantidade valor={qtd} mudar={quantidade} maximo={maximo} />
+          {p && (
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[var(--detail-radius)] bg-muted p-3 text-sm">
+              <span className="flex items-center gap-2">
+                <Boxes aria-hidden className="size-4 shrink-0" />
+                {t("prod.apos")}
+              </span>
+              <span
+                aria-live="polite"
+                className="inline-flex items-center gap-2 font-bold tabular-nums"
+              >
+                <span className="text-muted-foreground">{p.disponivel}</span>
+                <ArrowRight aria-hidden className="size-4" />
+                {validos ? depois : "—"}
+              </span>
+            </div>
+          )}
           {tipo === "ajustar" ? (
             <>
               <Campo titulo="prod.motivo">
@@ -407,10 +649,19 @@ export function Formulario({
                   </select>
                 </Campo>
               )}
-              <strong className="flex flex-wrap justify-between gap-2">
-                {t("prod.total")} <span>{reais((p?.preco ?? 0) * qtd, intlLocale)}</span>
+              <strong className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <ReceiptText className="size-5" aria-hidden />
+                  {t("prod.total")}
+                </span>
+                <span className="text-xl tabular-nums" aria-live="polite">
+                  {validos ? reais((p?.preco ?? 0) * qtd, intlLocale) : "—"}
+                </span>
               </strong>
-              <small>{t("prod.balcaoHint")}</small>
+              <small className="flex items-center gap-2 text-muted-foreground">
+                <Wallet className="size-4 shrink-0" aria-hidden />
+                {t("prod.balcaoHint")}
+              </small>
               <button type="submit" className="action-button">
                 <ShoppingBag aria-hidden />
                 {t("prod.confirmar")}

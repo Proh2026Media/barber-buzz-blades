@@ -1503,16 +1503,16 @@
 .modelo-scrooll .ex-boas {
   position: absolute;
   z-index: 4;
-  top: var(--y);
-  left: var(--x);
+  top: 50%;
+  left: 73%;
   translate: -50% -50%;
-  width: var(--largura);
+  width: min(19rem, 88%);
   height: fit-content;
   min-height: 44px;
   isolation: isolate;
   flex-direction: column;
   gap: 0.46em;
-  font-size: var(--tamanho);
+  font-size: clamp(1rem, 4.7cqw, 1.375rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
   text-align: center;
@@ -1520,6 +1520,16 @@
   text-shadow: 0 1px 6px #090907cc;
   animation: boas-entrar 0.47s var(--curva) both;
   touch-action: pan-y pinch-zoom;
+}
+@container aurset-cenas (width < 720px) or (aspect-ratio < 4/5) {
+  .modelo-scrooll .ex-boas {
+    top: 26%;
+    left: 50%;
+  }
+  .brand-font-titles .modelo-scrooll .ex-inicio h1 {
+    font-size: min(8cqw, 7.7cqh);
+    line-height: 1.1;
+  }
 }
 .modelo-scrooll .ex-boas::before {
   content: "";
@@ -1551,7 +1561,7 @@
   line-height: 1.3;
 }
 .modelo-scrooll .ex-boas .gesto {
-  height: var(--icone);
+  height: clamp(64px, 14cqh, 124px);
   width: auto;
   filter: drop-shadow(0px 1px 4px #09090666);
   overflow: visible;

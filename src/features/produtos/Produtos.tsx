@@ -1,8 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
-  AlertTriangle,
-  Check,
+  CalendarClock,
+  CircleDollarSign,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Tag as PriceTag,
+  Undo2,
+  LoaderCircle,
+  ReceiptText,
+  UserRound,
+  ArrowLeftRight,
   ChevronDown,
   ClipboardList,
   History,
@@ -16,6 +24,11 @@ import {
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { bloco, Configuracao, Formulario, type Tela, type Salvar } from "./Controles";
 import { consultar, reais, type Painel } from "./dados";
+import { StatusBadge, Tag } from "@/components/visual/StatusBadge";
+import { Notice } from "@/components/visual/Notice";
+import { PersonAvatar } from "@/components/visual/PersonAvatar";
+import { IconTile } from "@/components/visual/SectionHeader";
+import { Saldo, Valores, Vazio } from "./Indicadores";
 import { FotoProduto } from "./FotoProduto";
 
 const abas = { estoque: Package, reservas: ClipboardList, historico: History, gestao: Settings2 };
@@ -38,7 +51,19 @@ function chave() {
     (n, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + n.toString(16).padStart(2, "0"),
   ).join("");
 }
-export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: string; fuso: string }) {
+export function Produtos({
+  loja,
+  usuario,
+  fuso,
+  equipe = [],
+  catalogo = [],
+}: {
+  loja: string;
+  usuario: string;
+  fuso: string;
+  equipe?: readonly { id: string; avatar_url?: string | null }[];
+  catalogo?: readonly { id: string; icon?: string | null }[];
+}) {
   const { t, intlLocale } = useI18n();
   const cache = useQueryClient();
   const chavePainel = ["produtos-loja", loja, usuario];
@@ -117,14 +142,19 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
   const d = painel.data;
   if (painel.isError)
     return (
-      <div role="alert" className={bloco}>
-        {t("prod.erro")}
-        <button type="button" className="action-button" onClick={() => void painel.refetch()}>
-          {t("prod.tentativa")}
-        </button>
-      </div>
+      <Notice
+        tone="danger"
+        title={t("prod.erro")}
+        action={{ label: t("prod.tentativa"), onClick: () => void painel.refetch() }}
+      />
     );
-  if (!d) return <p role="status">{t("prod.carregando")}</p>;
+  if (!d)
+    return (
+      <p role="status" className="flex items-center gap-2 text-sm">
+        <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden />
+        {t("prod.carregando")}
+      </p>
+    );
   const lista = (Object.keys(abas) as Aba[]).filter((a) =>
     a === "gestao"
       ? d.gerente
@@ -141,7 +171,7 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
       className="grid min-w-0 gap-4 text-left text-foreground [overflow-wrap:anywhere]"
     >
       {lista.length > 1 && (
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           {lista.map((a) => {
             const Icone = abas[a];
             const marcada = a === pagina;
@@ -161,23 +191,20 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
           })}
         </div>
       )}
-      {erro && (
-        <p role="alert" className="text-sm font-semibold text-destructive">
-          {t(erro)}
-        </p>
-      )}
-      {sucesso && (
-        <p className="flex items-center gap-2 text-sm font-semibold" role="status">
-          <Check aria-hidden className="size-4" />
-          {t(sucesso)}
-        </p>
-      )}
+      {erro && <Notice tone="danger" title={t(erro)} />}
+      {sucesso && <Notice tone="success" title={t(sucesso)} />}
       {pagina === "gestao" && d.gerente && (
-        <Configuracao key={JSON.stringify(d.opcoes)} dados={d} salvar={salvar} />
+        <Configuracao key={JSON.stringify(d.opcoes)} equipe={equipe} dados={d} salvar={salvar} />
       )}
       {pagina === "estoque" &&
         (tela ? (
-          <Formulario tela={tela} dados={d} voltar={() => mudar("estoque")} salvar={salvar} />
+          <Formulario
+            catalogo={catalogo}
+            tela={tela}
+            dados={d}
+            voltar={() => mudar("estoque")}
+            salvar={salvar}
+          />
         ) : (
           <>
             {cria && (
@@ -191,11 +218,11 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
               </button>
             )}
             {d.produtos.length === 0 && (
-              <p className="text-sm">{t(cria ? "prod.primeiro" : "prod.vazio")}</p>
+              <Vazio tipo="estoque" texto={t(cria ? "prod.primeiro" : "prod.vazio")} />
             )}
-            <div className="grid min-w-0 items-start gap-3 xl:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-3">
               {d.produtos.map((p) => (
-                <article className={bloco} key={p.id}>
+                <article className={bloco + " !flex flex-col"} key={p.id}>
                   <div className="flex min-w-0 items-center gap-3">
                     <FotoProduto produto={p} />
                     <div className="min-w-0 flex-1">
@@ -204,12 +231,19 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
                         {p.marca ? " · " + p.marca : ""}
                         {p.sku ? " · " + p.sku : ""}
                       </span>
-                      <h3 className="font-bold">{p.nome}</h3>
-                      <span className="text-sm">{dinheiro(p.preco)}</span>
+                      <h3 className="brand-content-title font-bold [overflow-wrap:anywhere]">
+                        {p.nome}
+                      </h3>
+                      <Tag
+                        icon={PriceTag}
+                        className="mt-1 text-xs tabular-nums [&_svg]:text-current"
+                      >
+                        {dinheiro(p.preco)}
+                      </Tag>
                     </div>
                     {p.editar && (
                       <button
-                        className="action-button action-neutral"
+                        className="action-button action-neutral !size-11 shrink-0 !p-0"
                         type="button"
                         aria-label={t("prod.editar") + " " + p.nome}
                         onClick={() => mudar("estoque", { tipo: "salvar", produto: p })}
@@ -218,76 +252,87 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
                       </button>
                     )}
                   </div>
-                  <dl className="flex flex-wrap justify-between gap-2 rounded-[var(--detail-radius)] bg-muted p-3">
-                    {(["fisico", "reservado", "disponivel"] as const).map(
-                      (c) =>
-                        p[c] !== undefined && (
-                          <div key={c}>
-                            <dt className="text-xs text-muted-foreground">{t(`prod.${c}`)}</dt>
-                            <dd className="text-lg font-bold">{p[c]}</dd>
-                          </div>
-                        ),
-                    )}
-                  </dl>
-                  {!p.ativo ? (
-                    <span>{t("prod.inativo")}</span>
-                  ) : (
-                    p.minimo !== undefined &&
-                    p.disponivel <= p.minimo && (
-                      <span className="flex items-center gap-2 text-sm font-bold">
-                        <AlertTriangle aria-hidden className="size-4" />
-                        {t("prod.baixo")}
-                      </span>
-                    )
+                  <Saldo p={p} />
+                  {(p.editar || (p.ativo && p.vender && d.opcoes.balcao)) && (
+                    <div className="mt-auto flex flex-wrap gap-2">
+                      {p.editar && (
+                        <button
+                          className="action-button action-neutral flex-1"
+                          type="button"
+                          onClick={() => mudar("estoque", { tipo: "ajustar", produto: p })}
+                        >
+                          <ArrowLeftRight aria-hidden />
+                          {t("prod.ajustar")}
+                        </button>
+                      )}
+                      {p.ativo && p.vender && d.opcoes.balcao && (
+                        <button
+                          className="action-button flex-1"
+                          type="button"
+                          disabled={p.disponivel === 0}
+                          onClick={() => mudar("estoque", { tipo: "vender", produto: p })}
+                        >
+                          <Store aria-hidden />
+                          {t("prod.vender")}
+                        </button>
+                      )}
+                    </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
-                    {p.editar && (
-                      <button
-                        className="action-button action-neutral flex-1"
-                        type="button"
-                        onClick={() => mudar("estoque", { tipo: "ajustar", produto: p })}
-                      >
-                        <Package aria-hidden />
-                        {t("prod.ajustar")}
-                      </button>
-                    )}
-                    {p.ativo && p.vender && d.opcoes.balcao && (
-                      <button
-                        className="action-button flex-1"
-                        type="button"
-                        disabled={p.disponivel === 0}
-                        onClick={() => mudar("estoque", { tipo: "vender", produto: p })}
-                      >
-                        <Store aria-hidden />
-                        {t("prod.vender")}
-                      </button>
-                    )}
-                  </div>
                 </article>
               ))}
             </div>
             {d.movimentos.length > 0 && (
-              <details className={bloco}>
+              <details className={bloco + " group"}>
                 <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-bold">
-                  {t("prod.registros")}
-                  <ChevronDown className="size-4" aria-hidden />
+                  <span className="flex items-center gap-2">
+                    <History className="size-5" aria-hidden />
+                    {t("prod.registros")}
+                  </span>
+                  <ChevronDown
+                    className="size-4 motion-safe:transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
                 </summary>
-                <ul className="divide-y divide-border text-sm">
-                  {d.movimentos.map((m) => (
-                    <li className="grid gap-1 py-2" key={m.id}>
-                      <strong>
-                        {d.produtos.find((p) => p.id === m.produto)?.nome} ·{" "}
-                        {m.motivo.startsWith("ajuste ")
-                          ? m.motivo.slice(7)
-                          : t(motivos[m.motivo as keyof typeof motivos])}{" "}
-                        {m.unidades > 0 ? "+" + m.unidades : m.unidades || ""}
-                      </strong>
-                      <span className="text-xs">
-                        {data(m.quando)} · {t("prod.saldo")} {m.saldo} · {t("prod.reservado")}{" "}
-                        {m.reservado}
-                      </span>
-                    </li>
-                  ))}
+                <ul className="divide-y divide-border rounded-[var(--radius)] bg-card px-3 text-sm text-card-foreground shadow-sm">
+                  {d.movimentos.map((m) => {
+                    const registro = d.produtos.find((p) => p.id === m.produto);
+                    const icone =
+                      m.unidades > 0
+                        ? ArrowDownToLine
+                        : m.unidades < 0
+                          ? ArrowUpFromLine
+                          : m.motivo === "reserva"
+                            ? CalendarClock
+                            : m.motivo === "liberacao"
+                              ? Undo2
+                              : Pencil;
+                    const nome = m.motivo.startsWith("ajuste ")
+                      ? m.motivo.slice(7)
+                      : t(motivos[m.motivo as keyof typeof motivos]);
+                    return (
+                      <li key={m.id} className="flex min-w-0 items-center gap-2 py-3">
+                        {registro && <FotoProduto produto={registro} tamanho="pequena" />}
+                        <div className="min-w-0 flex-1 text-sm">
+                          <strong className="block">{registro?.nome}</strong>
+                          <span>
+                            {nome} · {data(m.quando)}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {t("prod.saldo")} {m.saldo} · {t("prod.reservado")} {m.reservado}
+                          </span>
+                        </div>
+                        {m.unidades ? (
+                          <StatusBadge
+                            tone={m.unidades > 0 ? "success" : "neutral"}
+                            label={(m.unidades > 0 ? "+" : "") + m.unidades}
+                            icon={icone}
+                          />
+                        ) : (
+                          <IconTile size="sm" tone="muted" icon={icone} />
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </details>
             )}
@@ -295,24 +340,39 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
         ))}
       {pagina === "reservas" && (
         <>
-          {!d.reservas.length && <p>{t("prod.reservasVazio")}</p>}
+          {!d.reservas.length && <Vazio tipo="reservas" texto={t("prod.reservasVazio")} />}
           {d.reservas.map((r) => (
             <article className={bloco} key={r.id}>
-              <span className="text-sm text-muted-foreground">
-                {t(r.individual ? "prod.pessoal" : "prod.loja")} · {t("prod.codigoReserva")}{" "}
-                {r.referencia}
-              </span>
-              <strong>
-                {r.nome} · {dinheiro(r.preco)}
-              </strong>
-              <span>
-                {r.profissional} · {data(r.horario)}
-              </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <FotoProduto produto={r} />
+                <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    {t(r.individual ? "prod.pessoal" : "prod.loja")} · {t("prod.codigoReserva")}{" "}
+                    {r.referencia}
+                  </span>
+                  <strong>{r.nome}</strong>
+                  <Tag icon={PriceTag} className="text-xs [&_svg]:text-current">
+                    {dinheiro(r.preco)}
+                  </Tag>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="inline-flex items-center gap-1.5">
+                  <UserRound className="size-4 shrink-0" aria-hidden />
+                  {r.profissional}
+                </span>
+                <Tag icon={CalendarClock} className="text-xs [&_svg]:text-current">
+                  {data(r.horario)}
+                </Tag>
+              </div>
               {r.operar && (
-                <details>
+                <details className="group">
                   <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
                     {t("prod.conferir")}
-                    <ChevronDown aria-hidden className="size-4" />
+                    <ChevronDown
+                      aria-hidden
+                      className="size-4 motion-safe:transition-transform group-open:rotate-180"
+                    />
                   </summary>
                   <div className="grid gap-2">
                     <small>{t("prod.balcaoHint")}</small>
@@ -329,6 +389,7 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
                       type="button"
                       onClick={() => salvar("liberar", { id: r.id })}
                     >
+                      <Undo2 aria-hidden />
                       {t("prod.liberar")}
                     </button>
                   </div>
@@ -340,52 +401,65 @@ export function Produtos({ loja, usuario, fuso }: { loja: string; usuario: strin
       )}
       {pagina === "historico" &&
         (!d.vendas.length ? (
-          <p>{t("prod.vendasVazio")}</p>
+          <Vazio tipo="historico" texto={t("prod.vendasVazio")} />
         ) : (
           <>
-            <h3 className="font-bold">{t("prod.acumulado")}</h3>
+            <h3 className="brand-content-title flex items-center gap-2 font-bold">
+              <CircleDollarSign aria-hidden className="size-5" />
+              {t("prod.acumulado")}
+            </h3>
             {d.totais.map((r) => (
               <article
                 key={JSON.stringify([r.profissional, r.nome, r.individual])}
                 className={bloco}
               >
-                <strong>{r.individual ? t("prod.pessoal") : (r.nome ?? t("prod.direta"))}</strong>
-                <dl className="flex flex-wrap justify-between gap-3 text-sm">
-                  <div>
-                    <dt>{t("prod.receita")}</dt>
-                    <dd className="font-bold">{dinheiro(r.total)}</dd>
-                  </div>
-                  {!r.individual && (
-                    <div>
-                      <dt>{t("prod.comissao")}</dt>
-                      <dd className="font-bold">{dinheiro(r.comissao)}</dd>
-                    </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  {r.nome && r.profissional ? (
+                    <PersonAvatar
+                      profissional
+                      name={r.nome}
+                      src={equipe.find((p) => p.id === r.profissional)?.avatar_url}
+                      seed={r.profissional}
+                      size="sm"
+                    />
+                  ) : (
+                    <IconTile icon={Store} size="sm" />
                   )}
-                  {r.margem != null && (
-                    <div>
-                      <dt>{t("prod.resultado")}</dt>
-                      <dd className="font-bold">{dinheiro(r.margem)}</dd>
-                    </div>
-                  )}
-                </dl>
+                  <strong>{r.individual ? t("prod.pessoal") : (r.nome ?? t("prod.direta"))}</strong>
+                </div>
+                <Valores venda={r} />
               </article>
             ))}
-            <h3 className="font-bold">{t("prod.ultimas")}</h3>
+            <h3 className="brand-content-title flex items-center gap-2 font-bold">
+              <ReceiptText aria-hidden className="size-5" />
+              {t("prod.ultimas")}
+            </h3>
             <ul className="divide-y divide-border text-sm">
               {d.vendas.map((v) => (
-                <li className="grid gap-1 py-3" key={v.id}>
-                  <strong>
-                    {v.quantidade} × {v.nome} · {dinheiro(v.preco * v.quantidade)}
-                  </strong>
-                  <span>
-                    {data(v.data)} · {t(v.balcao ? "prod.balcao" : "prod.retirada")} ·{" "}
-                    {v.individual ? t("prod.pessoal") : (v.profissional ?? t("prod.loja"))}
-                  </span>
-                  {v.comissao > 0 && (
-                    <span>
-                      {t("prod.comissao")} · {dinheiro(v.comissao)}
+                <li className="flex min-w-0 items-center gap-3 py-3" key={v.id}>
+                  <FotoProduto tamanho="pequena" produto={v} />
+                  <div className="grid min-w-0 flex-1 gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 font-semibold">
+                      <span>
+                        {v.quantidade} × {v.nome}
+                      </span>
+                      <strong className="tabular-nums">{dinheiro(v.preco * v.quantidade)}</strong>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {data(v.data)} ·{" "}
+                      {v.individual ? t("prod.pessoal") : (v.profissional ?? t("prod.loja"))}
                     </span>
-                  )}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Tag icon={v.balcao ? Store : ShoppingBag} className="[&_svg]:text-current">
+                        {t(v.balcao ? "prod.balcao" : "prod.retirada")}
+                      </Tag>
+                      {v.comissao > 0 && (
+                        <Tag icon={CircleDollarSign} className="[&_svg]:text-current">
+                          {t("prod.comissao")} {dinheiro(v.comissao)}
+                        </Tag>
+                      )}
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>

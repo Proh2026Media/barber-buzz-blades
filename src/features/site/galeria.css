@@ -514,7 +514,6 @@
 }
 .modelo-galeria .endereco h2 {
   margin: 0.28em 0 0.6em;
-  font-family: var(--brand-font, var(--font-heading)), Georgia, serif;
   font-size: clamp(2rem, 3.62cqi, 5.6rem);
   font-weight: 400;
 }

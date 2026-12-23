@@ -1,11 +1,22 @@
 import { useDemo } from "@/features/demo/context";
 import type { useOfertas, SelecaoProduto } from "./useOfertas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, PackageCheck, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import {
+  Check,
+  PackageCheck,
+  PackageOpen,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  Scissors,
+  Tag as PriceTag,
+  ReceiptText,
+} from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { reais } from "./dados";
+import { Tag } from "@/components/visual/StatusBadge";
 import { FotoProduto } from "./FotoProduto";
 
 export function Ofertas({
@@ -22,54 +33,81 @@ export function Ofertas({
   const { t, intlLocale } = useI18n();
   const { ofertas, itens, alternar } = selecao;
   if (!ofertas.length) return null;
+  const subtotal = itens.reduce((s, p) => s + p.preco, 0);
   return (
     <fieldset
       disabled={ocupado}
       className="my-3 grid min-w-0 w-full gap-2 text-left text-foreground"
     >
-      <legend className="flex items-center gap-2 text-base font-bold">
+      <legend className="brand-content-title flex items-center gap-2 text-base font-bold">
         <ShoppingBag className="size-5" aria-hidden />
         {t("prod.titulo")}
       </legend>
       <p className="text-sm text-muted-foreground">
         {t("prod.opcional")} {serie && t("prod.primeira")}
       </p>
-      {ofertas.map((p) => {
-        const marcado = itens.some((i) => i.id === p.id);
-        const Icone = marcado ? Check : Plus;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={marcado}
-            disabled={!marcado && itens.length >= 5}
-            className="flex w-full min-w-0 items-center gap-3 rounded-[var(--radius)] bg-card p-3 text-left text-card-foreground shadow-sm transition-colors aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-primary disabled:opacity-60"
-            onClick={() => alternar(p)}
-          >
-            <FotoProduto produto={p} />
-            <span className="grid min-w-0 flex-1 gap-0.5 text-sm [overflow-wrap:anywhere]">
-              {p.marca && <span className="text-xs text-muted-foreground">{p.marca}</span>}
-              <strong>{p.nome}</strong>
-              {p.descricao && (
-                <span className="text-xs font-normal text-muted-foreground">{p.descricao}</span>
-              )}
-              <span className="font-semibold">{reais(p.preco, intlLocale)}</span>
-            </span>
-            <span className="grid size-9 shrink-0 place-items-center rounded-[var(--button-radius)] bg-primary text-primary-foreground">
-              <Icone aria-hidden className="size-5" />
-              <span className="sr-only">{t(marcado ? "prod.remover" : "prod.adicionar")}</span>
-            </span>
-          </button>
-        );
-      })}
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2">
+        {ofertas.map((p) => {
+          const marcado = itens.some((i) => i.id === p.id);
+          const Icone = marcado ? Check : Plus;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={marcado}
+              disabled={!marcado && itens.length >= 5}
+              className="group flex w-full min-w-0 items-center gap-2.5 rounded-[var(--radius)] bg-card p-3 text-left text-card-foreground shadow-sm ring-1 ring-inset ring-border transition-colors aria-pressed:ring-2 aria-pressed:ring-primary disabled:opacity-60 sm:gap-3"
+              onClick={() => alternar(p)}
+            >
+              <FotoProduto produto={p} />
+              <span className="grid min-w-0 flex-1 gap-0.5 text-sm [overflow-wrap:anywhere]">
+                {p.marca && <span className="text-xs text-muted-foreground">{p.marca}</span>}
+                <strong>{p.nome}</strong>
+                {p.descricao && (
+                  <span className="text-xs font-normal text-muted-foreground">{p.descricao}</span>
+                )}
+                <Tag
+                  className="mt-1 justify-self-start text-xs tabular-nums [&_svg]:text-current"
+                  icon={PriceTag}
+                >
+                  {reais(p.preco, intlLocale)}
+                </Tag>
+              </span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--button-radius)] bg-muted text-foreground transition-colors group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground">
+                <Icone aria-hidden className="size-5" />
+                <span className="sr-only">{t(marcado ? "prod.remover" : "prod.adicionar")}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       {itens.length === 5 && <span className="text-sm">{t("prod.limite")}</span>}
       {itens.length > 0 && (
-        <div role="status" className="flex flex-wrap justify-between gap-1 py-2 text-sm font-bold">
-          <span>{t("prod.soma")}</span>
-          {reais(
-            itens.reduce((s, p) => s + p.preco, preco),
-            intlLocale,
-          )}
+        <div
+          role="status"
+          className="grid min-w-0 gap-2 rounded-[var(--radius)] bg-muted/70 p-3 text-sm tabular-nums"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="flex items-center gap-2">
+              <Scissors aria-hidden className="size-4" />
+              {t("prod.valorServico")}
+            </span>
+            <span>{reais(preco, intlLocale)}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="flex items-center gap-2">
+              <ShoppingBag aria-hidden className="size-4" />
+              {t("prod.valorItens")} ({itens.length})
+            </span>
+            <span>{reais(subtotal, intlLocale)}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2 font-bold">
+            <span className="flex items-center gap-2">
+              <ReceiptText className="size-4" aria-hidden />
+              {t("prod.soma")}
+            </span>
+            <span className="text-base">{reais(preco + subtotal, intlLocale)}</span>
+          </div>
         </div>
       )}
     </fieldset>
@@ -131,14 +169,21 @@ export function MeusProdutos({
           key={i.id}
           className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] bg-muted p-3"
         >
-          <span className="min-w-0 [overflow-wrap:anywhere]">
-            <span className="flex items-center gap-1 text-xs">
-              <PackageCheck aria-hidden className="size-4" />
-              {t(i.estado === "reservado" ? "prod.separado" : "prod.comprados")} ·{" "}
-              {agendamento.slice(0, 8)}
+          <div className="flex min-w-0 items-center gap-2">
+            <FotoProduto tamanho="pequena" produto={i} />
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              <span className="flex flex-wrap items-center gap-1 text-xs">
+                {i.estado === "reservado" ? (
+                  <PackageOpen aria-hidden className="size-4" />
+                ) : (
+                  <PackageCheck aria-hidden className="size-4" />
+                )}
+                {t(i.estado === "reservado" ? "prod.separado" : "prod.comprados")} ·{" "}
+                {agendamento.slice(0, 8)}
+              </span>
+              <strong>{i.nome}</strong> · {reais(i.preco, intlLocale)}
             </span>
-            <strong>{i.nome}</strong> · {reais(i.preco, intlLocale)}
-          </span>
+          </div>
           {i.estado === "reservado" && (
             <button
               type="button"

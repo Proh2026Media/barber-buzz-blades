@@ -2,10 +2,18 @@ import { acompanharCapa } from "@/lib/topo-da-capa";
 import { isStandalone } from "@/lib/standalone";
 import { Abertura } from "@/components/Abertura";
 import { Apresentacao } from "../site/Apresentacao";
-import { formatoInicial, linkAgenda, type Pagina, type Destino } from "../site/modelo";
+import { brandFontScopeClass } from "@/lib/shop/branding";
+import {
+  escopoDaFonte,
+  formatoInicial,
+  linkAgenda,
+  type Pagina,
+  type Destino,
+} from "../site/modelo";
 import { medir } from "../site/visita";
 import { Medicao } from "../site/medicao";
 import { orientar } from "../customer/booking/foco";
+import { useFontePublica } from "@/features/customer/booking/catalogo-publico";
 import { Expediente } from "./Expediente";
 import { assinaturaDaAgenda } from "./identidade-agenda";
 import { useRef, useState, type ReactNode } from "react";
@@ -81,6 +89,7 @@ export function VitrineAgenda({
       }
     },
   });
+  const escopo = useFontePublica(host, shop.slug, shop.id, escopoDaFonte(pagina.data, shop.id));
   const modelo = formatoInicial(pagina.data, shop.id, instalada);
   const mostrarAgenda = modelo !== "site" && (pagina.data?.agenda ?? true);
   function abrirAgenda(destino: Destino) {
@@ -174,11 +183,19 @@ export function VitrineAgenda({
   );
   const expediente =
     landing.enabled && landing.show_hours && data.hours.length > 0 ? (
-      <Expediente data={data} hora={hora} />
+      <Expediente
+        key={modelo}
+        data={data}
+        hora={hora}
+        janela={modelo !== "agenda" && pagina.data?.modelo === "scrooll"}
+      />
     ) : null;
   if (!demo && landing.enabled && pagina.isPending) return <Abertura />;
   return (
-    <div className="va" data-modelo={modelo}>
+    <div
+      className={"va " + brandFontScopeClass(demo?.settings.font_scope ?? escopo)}
+      data-modelo={modelo}
+    >
       <div className="va-pagina">
         {modelo === "agenda" && (
           <header className="va-cabeca">

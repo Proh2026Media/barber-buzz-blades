@@ -2988,6 +2988,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                     if (section === "produtos" && mostraProdutos)
                       return (
                         <Produtos
+                          equipe={staff}
+                          catalogo={services}
                           key={shop.id + viewerId}
                           loja={shop.id}
                           usuario={viewerId}

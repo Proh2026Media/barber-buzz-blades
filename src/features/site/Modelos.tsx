@@ -217,7 +217,7 @@ function PaginaFotografica({
                     }}
                   >
                     {s ? <FotoServico s={s} /> : <img src={capa!} alt={titulo} />}
-                    <span className="legenda-foto">
+                    <span className="legenda-foto brand-content-title">
                       {s?.nome || titulo}
                       <ArrowUpRight />
                     </span>
@@ -257,7 +257,7 @@ function PaginaFotografica({
                     <i />
                     {fixo ? titulo : nome}
                   </span>
-                  <p className="nome">{s.nome}</p>
+                  <p className="nome brand-content-title">{s.nome}</p>
                   <div className="dados">
                     <b>{preco(s)}</b>
                     <Clock3 />
@@ -275,7 +275,7 @@ function PaginaFotografica({
                   onClick={() => selecionar(i)}
                 >
                   <ArrowUpRight />
-                  <span>{s.nome}</span>
+                  <span className="brand-content-title">{s.nome}</span>
                 </button>
               </div>
             ))}
@@ -290,7 +290,7 @@ function PaginaFotografica({
                 onClick={() => selecionar(i)}
               >
                 <FotoServico s={s} />
-                <span>{s.nome}</span>
+                <span className="brand-content-title">{s.nome}</span>
               </button>
             ))}
           </div>
@@ -321,7 +321,7 @@ function PaginaFotografica({
                         <>
                           <FotoServico s={s} />
                           <span>
-                            <strong>{s.nome}</strong>
+                            <strong className="brand-content-title">{s.nome}</strong>
                             <small>
                               <Clock3 />
                               {duracao(s)}
@@ -351,7 +351,7 @@ function PaginaFotografica({
                     })}
                   </div>
                   <div className="reserva">
-                    <span data-parte="escolha" aria-live="polite">
+                    <span className="brand-content-title" data-parte="escolha" aria-live="polite">
                       {oferta.nome}
                     </span>
                     {reservar(oferta, "botao preto")}
@@ -370,7 +370,7 @@ function PaginaFotografica({
                       nomeServico(s),
                       <>
                         <FotoServico s={s} />
-                        <strong>{s.nome}</strong>
+                        <strong className="brand-content-title">{s.nome}</strong>
                         <ArrowUpRight />
                         <span>
                           {preco(s)} · {duracao(s)}

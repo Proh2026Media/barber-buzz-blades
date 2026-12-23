@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { modeloDaEntrada } from "./modelo";
+import { escopoDaFonte, modeloDaEntrada } from "./modelo";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthSession } from "@/lib/auth/use-auth-session";
 import { useDemo } from "@/features/demo/context";
@@ -215,7 +215,9 @@ export function useModeloCliente(loja: string | null, slug?: string) {
         const { data, error } = await supabase
           .rpc("site_publico", { p_host: location.hostname, p_slug: slug, p_agenda: true })
           .abortSignal(limite.signal);
-        return error ? null : modeloDaEntrada(data, loja);
+        return error
+          ? null
+          : ({ modelo: modeloDaEntrada(data, loja), escopo: escopoDaFonte(data, loja) } as const);
       } finally {
         clearTimeout(prazo);
         signal.removeEventListener("abort", cancelar);
@@ -223,7 +225,8 @@ export function useModeloCliente(loja: string | null, slug?: string) {
     },
   });
   return {
-    modelo: ativo ? (consulta.data ?? null) : null,
+    modelo: ativo ? (consulta.data?.modelo ?? null) : null,
+    escopo: ativo && consulta.data?.modelo ? consulta.data.escopo : ("header" as const),
     carregando: ativo && consulta.isLoading,
   };
 }

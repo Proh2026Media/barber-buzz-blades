@@ -1,6 +1,7 @@
 import { acompanharCapa } from "@/lib/topo-da-capa";
 import { PrazoNoAcesso } from "@/features/customer/booking/Contagem";
 import { useModeloCliente } from "@/features/site/visita";
+import { useFontePublica } from "@/features/customer/booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { Abertura } from "@/components/Abertura";
 import { AcessoRapido } from "@/features/auth/AcessoRapido";
@@ -62,6 +63,7 @@ import {
 } from "@/lib/auth/return-origin";
 import {
   brandCornerClass,
+  brandFontScopeClass,
   brandVariables,
   DEFAULT_ACCENT_COLOR,
   DEFAULT_CORNER_STYLE,
@@ -668,6 +670,12 @@ function AuthPage() {
     profissional && isValidBookingSlug(profissional) ? profissional : undefined,
   );
   const siteCliente = Boolean(site.modelo);
+  const escopoFonte = useFontePublica(
+    typeof window === "undefined" ? "" : location.hostname,
+    hostShopSlug,
+    brand.shopId,
+    site.escopo,
+  );
 
   // No apex (pop-up): grava destino da loja antes do Google.
   useEffect(() => {
@@ -1941,7 +1949,9 @@ function AuthPage() {
   return (
     <main
       className={`acesso ${
-        modoLoja ? `acesso-loja acesso-${brand.loginLayout}` : "acesso-aurset acesso-split"
+        modoLoja
+          ? `acesso-loja acesso-${brand.loginLayout} ${brandFontScopeClass(escopoFonte)}`
+          : "acesso-aurset acesso-split"
       } brand-page mb-page ${brandCornerClass(brand.cornerStyle)}`}
       style={
         modoLoja

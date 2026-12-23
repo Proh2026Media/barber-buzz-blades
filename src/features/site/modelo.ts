@@ -13,6 +13,14 @@ export function modeloDaEntrada(dados: unknown, loja: string | null): ModeloSite
   return modelosSite.find((item) => item === modelo) ?? "continua";
 }
 
+/** Só uma resposta antiga da mesma loja com agenda pública permite consultar o catálogo. */
+export function escopoDaFonte(dados: unknown, loja: string | null) {
+  if (!loja || !dados || typeof dados !== "object" || !("loja" in dados) || dados.loja !== loja)
+    return "header";
+  if ("font_scope" in dados) return dados.font_scope === "titles" ? "titles" : "header";
+  return "agenda" in dados && dados.agenda === true ? undefined : "header";
+}
+
 export type Abertura = "agenda" | "link";
 export type Nivel = "autonomia" | "aprovacao" | "gestao";
 export type Foto = { foto: string; legenda: string; servico?: string; autorizado: boolean };
@@ -30,6 +38,7 @@ export type Perfil = Omit<PerfilPublico["profissional"], "slug">;
 export type Pessoa = Perfil & { slug: string; extras: Extras; servicos: PerfilPublico["servicos"] };
 export type Oferta = Pessoa["servicos"][number] & { minutos_max?: number; centavos_max?: number };
 export type Pagina = {
+  font_scope?: "titles" | "header";
   modelo?: ModeloSite;
   abertura?: Abertura;
   catalogo?: Oferta[];
