@@ -169,7 +169,7 @@ export function Scrooll({
             )}
           </div>
           <div className="ex-oferta" aria-live="polite">
-            <h2>{oferta.nome}</h2>
+            <h2 className="ex-titulo">{oferta.nome}</h2>
             <div className="ex-valores">
               <b>{preco(oferta)}</b>
               <span>
@@ -216,7 +216,7 @@ export function Scrooll({
         <div className="ex-corpo">
           <div className="ex-apresenta">
             <div className="ex-rubrica brand-content-title">{nome}</div>
-            <h2>{t("site.equipe")}</h2>
+            <h2 className="ex-titulo">{t("site.equipe")}</h2>
           </div>
           <div className="ex-dupla">
             {equipe.map((p) => (
@@ -259,7 +259,7 @@ export function Scrooll({
       conteudo: (
         <div className="ex-corpo">
           <div className="ex-rubrica brand-content-title">{t("site.local")}</div>
-          <h2>{nome}</h2>
+          <h2 className="ex-titulo">{nome}</h2>
           <div className="ex-endereco">{cadastro.address}</div>
           <div className="ex-acoes">
             {reservar()}

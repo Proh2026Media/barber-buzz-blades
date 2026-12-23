@@ -291,7 +291,7 @@
   pointer-events: none;
 }
 .modelo-scrooll .ex-cena h1,
-.modelo-scrooll .ex-cena h2 {
+.modelo-scrooll h2.ex-titulo {
   font-size: clamp(28px, min(6.18cqw, 10.7cqh), 126px);
   font-weight: 700;
   letter-spacing: -0.033em;
@@ -304,7 +304,7 @@
   color: var(--acento);
   font-style: normal;
 }
-.modelo-scrooll .ex-cena h2 {
+.modelo-scrooll h2.ex-titulo {
   font-size: clamp(35px, min(7.3cqw, 12cqh), 150px);
 }
 .modelo-scrooll .ex-rubrica,
@@ -742,7 +742,7 @@
     line-height: 1.03;
     letter-spacing: -0.032em;
   }
-  .modelo-scrooll .ex-cena h2 {
+  .modelo-scrooll h2.ex-titulo {
     font-size: min(13.8cqw, 10.4cqh);
     line-height: 1.03;
   }

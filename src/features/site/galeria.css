@@ -512,7 +512,7 @@
   justify-content: center;
   align-items: flex-start;
 }
-.modelo-galeria .endereco h2 {
+.modelo-galeria .endereco > h2 {
   margin: 0.28em 0 0.6em;
   font-size: clamp(2rem, 3.62cqi, 5.6rem);
   font-weight: 400;

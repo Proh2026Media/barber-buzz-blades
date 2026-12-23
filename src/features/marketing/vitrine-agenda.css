@@ -256,7 +256,8 @@
   font: 500 0.94rem/1.4 var(--font-sans);
   text-shadow: none;
 }
-.va-semana .va-titulo-semana h2 {
+/* O tamanho do quadro independe dos títulos de capa e da ordem dos estilos. */
+.va-horas .va-semana .va-titulo-semana h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
