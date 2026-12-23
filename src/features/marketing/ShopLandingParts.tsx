@@ -30,7 +30,6 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
-  Instagram,
   UserRound,
   MapPin,
   MessageCircle,
@@ -40,6 +39,7 @@ import {
   SquareCheckBig,
   type LucideIcon,
 } from "lucide-react";
+import { Instagram } from "@/components/ui/Instagram";
 import { StatusBadge, Steps, Tag, type Tone } from "@/components/visual";
 import { FotoServico } from "@/components/ui/FotoServico";
 import { StaffPhoto } from "@/components/ui/staff-photo";

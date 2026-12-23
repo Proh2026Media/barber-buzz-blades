@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**23/12/2026 · Ícone do Instagram — feito.** O símbolo foi padronizado nos contatos públicos, nas páginas da loja e do profissional e na janela de perfis. Verificado em 96 combinações no navegador.
+
 **23/12/2026 · Fonte no site da barbearia e do profissional — feito.** O nome da loja acompanha a fonte configurada nos quatro modelos. A interface recupera a fonte quando o arquivo chega tarde. [Validação em conexão lenta](../implantacao-fonte-titulos-2026-12-22.md).
 
 **23/12/2026 · Fonte dos títulos em páginas sem agenda — feito.** A VPS devolve `font_scope` na consulta do site, inclusive para o perfil individual. [Resultados e roteiro de reversão](../implantacao-fonte-titulos-2026-12-22.md).

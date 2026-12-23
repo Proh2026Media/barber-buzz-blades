@@ -1,5 +1,9 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Ícone do Instagram nas páginas públicas (23/12/2026, Codex)
+
+A loja, o profissional, os contatos e a janela de perfis usam a mesma câmera em SVG, com lente central, ponto preenchido e margem interna. O formato do botão acompanha os cantos da loja. A conferência local cobriu os quatro modelos nas larguras de 320, 390, 768 e 1366 px com temas claro e escuro, as três opções de cantos e a abertura e o fechamento da janela. Os destinos dos links permanecem iguais.
+
 **23/12/2026 · Horários e fonte da barbearia.** O quadro semanal passou a compartilhar o movimento de expansão e recolhimento nos quatro modelos, nos perfis e na agenda. A opção “Cabeçalho e títulos” abrange a faixa de funcionamento, as chamadas das seções, os nomes da equipe e dos serviços, os títulos das fotos e as perguntas frequentes. [Escopo, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). A migração de leitura foi aplicada na VPS após backup e ensaio de reversão. A fonte foi conferida nas quatro lojas e em 32 telas sem agenda pública, com dados temporários de loja e profissional.
 
 **22/12/2026 · Scroll, fonte dos títulos e produtos.** [Ajustes, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). No Scroll, a própria faixa de funcionamento se expande e se recolhe dentro da capa. A revisão sobre `6ed6861` retirou a janela do expediente. As telas respeitam a opção da fonte e mantêm a identificação visual do produto. A migração de leitura ensaiada localmente foi instalada na VPS em 23/12.

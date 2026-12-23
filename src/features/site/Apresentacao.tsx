@@ -8,12 +8,12 @@ import {
   X,
   ArrowUpRight,
   Check,
-  Instagram,
   MapPin,
   MessageCircle,
   Plus,
   UserRound,
 } from "lucide-react";
+import { Instagram } from "@/components/ui/Instagram";
 import { useI18n } from "@/lib/i18n";
 import { StaffPhoto } from "@/components/ui/staff-photo";
 import { ServiceIcon } from "@/components/ui/service-icon";
