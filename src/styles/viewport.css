@@ -501,11 +501,6 @@
   z-index: 100;
   overflow: auto;
 }
-:is(.brand-page, .arena-workspace):has(> .tipografia-do-aparelho),
-:is(.brand-page, .arena-workspace):has(> .tipografia-do-aparelho)
-  :is(h1, h2, h3, h4, button, input, label, p, span, strong) {
-  font-family: system-ui, sans-serif !important;
-}
 .abertura-contexto:has(.abertura-marca) {
   background-color: var(--fundo-abertura-loja, #fafafa);
 }

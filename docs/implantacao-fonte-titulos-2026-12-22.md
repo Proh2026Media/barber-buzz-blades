@@ -8,6 +8,16 @@ Revisão de 23/12/2026, horário de Brasília. A alteração visual parte da ver
 - **Somente cabeçalho** reserva a fonte à assinatura da loja ou do profissional no topo. **Cabeçalho e títulos** também aplica a escolha à faixa de funcionamento, aos títulos das seções, aos nomes da equipe e dos serviços, às legendas que identificam trabalhos e às perguntas frequentes. Preços, linhas de dias e horas, descrições e ações de agendamento mantêm a fonte de leitura.
 - No cadastro, estoque, venda, movimentação e oferta ao cliente, o produto tem foto ou ilustração de embalagem. O formulário indica se o link da imagem falhar. O painel distingue saldo físico, reservado e disponível, mostra o efeito da quantidade antes de registrar e identifica o total e a comissão. As vendas históricas e retiradas sem foto no retorno usam ilustração. Nenhum recurso comercial é ativado por esta revisão.
 
+## Fonte no site e nos perfis
+
+Nos formatos de site e de site com agenda, o símbolo e o nome são elementos separados. A fonte do nome acompanha o cadastro em todos os modelos. Em Galeria, a identificação na foto acompanha a mesma preferência. A arte antiga da Externa com o nome incorporado à imagem só se aplica ao formato exclusivo de agenda.
+
+A espera visual de até 1,5 segundo independe da consulta de variantes. A página pode usar o arquivo principal enquanto aguarda o peso e o estilo escolhidos. Se o arquivo demorar, o navegador usa a fonte de leitura até o download terminar. Uma falha da consulta ou de todos os arquivos iniciais permite uma nova tentativa. A página do profissional usa a configuração atual da vitrine validada para a mesma loja.
+
+- No Chromium, conferir o nome no topo antes de rolar até o expediente. O cabeçalho da Galeria fica oculto durante a rolagem. Conferir a fonte efetivamente desenhada para nome, título, serviço e horas.
+- A validação local cobriu 64 combinações com agenda oculta. Foram quatro modelos, dois escopos, página da loja e do profissional e larguras de 320, 390, 768 e 1366 px. As telas usaram dados de ensaio e o arquivo da Externa.
+- Dez cenários de conexão cobriram a página e o perfil com atraso na consulta, atraso no arquivo, falha persistente da consulta, primeira requisição do arquivo interrompida e erro transitório da consulta. Conferir que o site permanece utilizável e que a fonte chega sem recarregar.
+
 ## Compatibilidade e estado do banco
 
 Em 23/12/2026, após conferir o backup completo do banco e testar a restauração da função anterior, aplicamos `20261223001000_fonte_titulos_site.sql` na VPS. A consulta `public.site_publico(text,text,boolean)` passou a devolver `barbershop_settings.font_scope` mesmo com a agenda oculta. Nos quatro domínios, o único campo acrescentado à resposta foi `font_scope`. As permissões e os cadastros permaneceram iguais. Não reaplicar a migração se a função já devolver o campo.

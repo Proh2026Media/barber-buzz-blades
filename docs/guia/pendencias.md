@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**23/12/2026 · Fonte no site da barbearia e do profissional — feito.** O nome da loja acompanha a fonte configurada nos quatro modelos. A interface recupera a fonte quando o arquivo chega tarde. [Validação em conexão lenta](../implantacao-fonte-titulos-2026-12-22.md).
+
 **23/12/2026 · Fonte dos títulos em páginas sem agenda — feito.** A VPS devolve `font_scope` na consulta do site, inclusive para o perfil individual. [Resultados e roteiro de reversão](../implantacao-fonte-titulos-2026-12-22.md).
 
 **22/12/2026 · Estoque híbrido e vendas · implementado.** [Piloto validado na Loja Teste B, comandos de distribuição e retorno](../implantacao-produtos-2026-12-22.md). Não reaplicar a migração. Cada unidade escolhe o que ativar em Ajustes → Produtos e vendas.

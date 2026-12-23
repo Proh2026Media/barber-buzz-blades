@@ -510,6 +510,13 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
 
+## Entrega — Fonte no site da barbearia e nos perfis (23/12, Codex)
+
+- Nos modelos Scroll, Contínua, Editorial e Galeria, o cabeçalho mostra o símbolo cadastrado e o nome escrito na fonte da loja. A assinatura em imagem da Externa continua restrita ao formato exclusivo de agenda. A Galeria também usa a fonte no nome do profissional.
+- `PerfilProfissional` usa a configuração de fonte atual da mesma loja consultada pela vitrine. Em `FontesDaPagina`, o limite da abertura visual é independente do carregamento dos arquivos. A consulta de variantes pode falhar sem impedir o uso do arquivo principal. Uma falha de carregamento permite nova tentativa.
+- Conferência no Chromium com a fonte da Externa, incluindo celular, tablet e computador. Passaram 64 combinações de página, escopo e modelo e dez ensaios de conexão. O caso de agenda oculta usa dados de ensaio. [Detalhes da verificação](implantacao-fonte-titulos-2026-12-22.md).
+- A correção da interface dispensa mudanças no banco e nos cadastros.
+
 ## Entrega — Fonte personalizada sem agenda pública (23/12, Codex) — **aplicado em produção**
 
 - A página da barbearia e o perfil do profissional recebem a preferência de fonte em `site_publico`, mesmo quando a agenda está oculta.

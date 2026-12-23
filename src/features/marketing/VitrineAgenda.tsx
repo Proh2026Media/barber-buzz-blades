@@ -135,7 +135,7 @@ export function VitrineAgenda({
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
   const [logoIndisponivel, marcarFalha] = useState<string | null>(null);
   const semCapa = !!pagina.data && (!foto || falhou === foto);
-  const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome);
+  const marcaTexto = assinaturaDaAgenda(shop.slug, shop.logo_url, nome, modelo);
   const assinatura = (
     <>
       <span

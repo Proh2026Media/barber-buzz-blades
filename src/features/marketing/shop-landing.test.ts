@@ -331,12 +331,15 @@ test("A assinatura da Externa só acompanha a identidade cadastrada corresponden
   const logo = "/a5c2b03b-1e30-4446-b013-8cb8a9d8c447/logo?v=1791047183369";
   const nome = "EXTERNA BARBEARIA";
   assert.equal(
-    assinaturaDaAgenda("externabarbearia", logo, nome),
+    assinaturaDaAgenda("externabarbearia", logo, nome, "agenda"),
     "/images/agenda-externa/marca.png",
   );
-  assert.equal(assinaturaDaAgenda("outra", logo, nome), null);
-  assert.equal(assinaturaDaAgenda("externabarbearia", "/nova.svg", nome), null);
-  assert.equal(assinaturaDaAgenda("externabarbearia", logo, "Outro nome"), null);
+  for (const formato of ["site", "integrado"] as const) {
+    assert.equal(assinaturaDaAgenda("externabarbearia", logo, nome, formato), null);
+  }
+  assert.equal(assinaturaDaAgenda("outra", logo, nome, "agenda"), null);
+  assert.equal(assinaturaDaAgenda("externabarbearia", "/nova.svg", nome, "agenda"), null);
+  assert.equal(assinaturaDaAgenda("externabarbearia", logo, "Outro nome", "agenda"), null);
 });
 
 test("contatos do perfil aceitam DDD, código de país, @ ou link de perfil sem parâmetros", () => {

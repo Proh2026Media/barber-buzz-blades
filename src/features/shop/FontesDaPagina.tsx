@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Abertura } from "@/components/Abertura";
 import { useDemo } from "@/features/demo/context";
@@ -14,100 +15,102 @@ type Fontes = {
   estilo?: string | null;
 };
 
-async function prepararFontes({ shopId, familia, url, faces, peso, estilo }: Fontes) {
-  if (!document.fonts) return "local";
-  const controlador = new AbortController();
-  let prazo: ReturnType<typeof setTimeout> | undefined;
-  const limite = new Promise<"local">((resolve) => {
-    prazo = setTimeout(() => {
-      controlador.abort();
-      resolve("local");
-    }, 5000);
-  });
-
-  async function carregarFamilia() {
-    const nome = customBrandFontFamily(url);
-    if (!url || !nome) return;
-    let lista = normalizeFontFaces(faces);
-    if (faces === undefined && shopId) {
+async function carregarFamilia({ shopId, url, faces, peso, estilo }: Fontes) {
+  const nome = customBrandFontFamily(url);
+  if (!url || !nome) return;
+  let lista = normalizeFontFaces(faces);
+  if (faces === undefined && shopId) {
+    const controlador = new AbortController();
+    const prazo = setTimeout(() => controlador.abort(), 12000);
+    try {
       const { data, error } = await supabase
-        .rpc("get_public_shop_font_faces", {
-          p_shop_id: shopId,
-          p_font_url: url,
-        })
+        .rpc("get_public_shop_font_faces", { p_shop_id: shopId, p_font_url: url })
         .abortSignal(controlador.signal);
-      if (error) return;
+      if (error) throw error;
       lista = normalizeFontFaces(data);
+    } finally {
+      clearTimeout(prazo);
     }
-    if (controlador.signal.aborted) return;
-    if (!lista.length)
-      lista = [{ url, weight: 400, style: "normal", file_name: "Fonte personalizada" }];
-    const preferidas = lista.filter((f) => f.style === (estilo === "italic" ? "italic" : "normal"));
-    const escolhida = (preferidas.length ? preferidas : lista)
-      .slice()
-      .sort((a, b) => Math.abs(a.weight - (peso ?? 700)) - Math.abs(b.weight - (peso ?? 700)))[0];
-    const principal = primaryFontFace(lista);
-    const fontes = lista.map(
-      (f) =>
-        new FontFace(nome, "url(" + JSON.stringify(f.url) + ")", {
-          display: "optional",
-          weight: inferFontFile({ name: f.file_name }).variable ? "100 900" : String(f.weight),
-          style: f.style,
-        }),
-    );
-    // Prepara os pesos usados na abertura. As variantes restantes só são pedidas quando usadas.
-    await Promise.all(
-      fontes
-        .filter((_, i) => lista[i] === escolhida || lista[i] === principal)
-        .map((f) => f.load()),
-    );
-    if (controlador.signal.aborted) return;
-    for (const face of fontes) document.fonts.add(face);
   }
-  try {
-    const familias = new Set([
-      '"Inter Variable"',
-      '"Instrument Sans Variable"',
-      brandFontStack(familia).split(",")[0],
-    ]);
-    const base = Array.from(familias, (f) =>
-      document.fonts.load("400 16px " + f, "Agendar horário"),
-    );
-    // Se a fonte enviada estiver indisponível, o próprio catálogo já tem uma alternativa pronta.
-    return await Promise.race([
-      Promise.all([...base, carregarFamilia().catch(() => undefined)]).then(
-        () => "pronta" as const,
-      ),
-      limite,
-    ]);
-  } catch {
-    return "local";
-  } finally {
-    clearTimeout(prazo);
-    controlador.abort();
+  if (!lista.length)
+    lista = [{ url, weight: 400, style: "normal", file_name: "Fonte personalizada" }];
+  const preferidas = lista.filter((f) => f.style === (estilo === "italic" ? "italic" : "normal"));
+  const escolhida = (preferidas.length ? preferidas : lista)
+    .slice()
+    .sort((a, b) => Math.abs(a.weight - (peso ?? 700)) - Math.abs(b.weight - (peso ?? 700)))[0];
+  const principal = primaryFontFace(lista);
+  const fontes = lista.map(
+    (f) =>
+      new FontFace(nome, "url(" + JSON.stringify(f.url) + ")", {
+        display: "swap",
+        weight: inferFontFile({ name: f.file_name }).variable ? "100 900" : String(f.weight),
+        style: f.style,
+      }),
+  );
+  // A falha de uma variante não deve descartar a outra.
+  const iniciais = fontes.filter((_, i) => lista[i] === escolhida || lista[i] === principal);
+  const resultados = await Promise.allSettled(iniciais.map((f) => f.load()));
+  if (resultados.every((r) => r.status === "rejected")) {
+    throw new Error("Falha ao carregar a fonte da loja");
+  }
+  for (const face of fontes) {
+    if (face.status !== "error") document.fonts.add(face);
   }
 }
 
-/** Conserva a geometria dos controles enquanto a marca carrega, inclusive para o menu que mede as abas. */
+async function prepararFontes(fontes: Fontes) {
+  if (!document.fonts) return true;
+  const familias = new Set([
+    '"Inter Variable"',
+    '"Instrument Sans Variable"',
+    brandFontStack(fontes.familia).split(",")[0],
+  ]);
+  const base = Array.from(familias, (f) => document.fonts.load("400 16px " + f, "Agendar horário"));
+  await Promise.all([Promise.allSettled(base), carregarFamilia(fontes)]);
+  return true;
+}
+
+/** A espera visual é curta e independente do carregamento da família. */
+function AberturaDasFontes() {
+  const [aguardando, aguardar] = useState(true);
+  useEffect(() => {
+    const prazo = setTimeout(() => aguardar(false), 1500);
+    return () => clearTimeout(prazo);
+  }, []);
+  return aguardando ? (
+    <div className="tipografia-em-preparo">
+      <Abertura />
+    </div>
+  ) : null;
+}
+
 export function FontesDaPagina(props: Fontes) {
   const demo = useDemo();
   const fontes = demo
     ? { ...props, url: demo.settings.custom_font_url, faces: demo.settings.custom_font_faces }
     : props;
-  const { data } = useQuery({
+  const { isPending, isSuccess } = useQuery({
     queryKey: ["tipografia-da-pagina", fontes],
     queryFn: () => prepararFontes(fontes),
     enabled: typeof document !== "undefined",
     staleTime: Infinity,
     gcTime: Infinity,
     networkMode: "always",
-    retry: false,
+    retry: 1,
   });
-  if (data === "pronta") return null;
-  if (data === "local") return <span hidden className="tipografia-do-aparelho" />;
-  return (
-    <div className="tipografia-em-preparo">
-      <Abertura />
-    </div>
-  );
+  // A consulta de variantes pode demorar ou falhar. Enquanto isso, o arquivo
+  // principal já publicado pela própria loja fica disponível para esta página.
+  const principal = !isSuccess && fontes.faces === undefined ? fontes.url : null;
+  useEffect(() => {
+    const nome = customBrandFontFamily(principal);
+    if (!principal || !nome || !document.fonts) return;
+    const provisoria = new FontFace(nome, "url(" + JSON.stringify(principal) + ")", {
+      display: "swap",
+    });
+    document.fonts.add(provisoria);
+    return () => {
+      document.fonts.delete(provisoria);
+    };
+  }, [principal]);
+  return isPending ? <AberturaDasFontes /> : null;
 }

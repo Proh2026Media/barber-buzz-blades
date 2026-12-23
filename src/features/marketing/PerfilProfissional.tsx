@@ -80,15 +80,6 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
     },
     refetchInterval: 60_000,
   });
-  const cores = brandVariables(
-    loja.primaria,
-    loja.destaque,
-    loja.fonte,
-    loja.arquivoFonte,
-    loja.peso,
-    loja.estilo,
-    loja.cantos,
-  );
   useShopFavicon(loja.logo);
   if (isPending) return <Abertura />;
   if (!data?.landing.enabled || !atual.data)
@@ -101,6 +92,18 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
         }}
       />
     );
+  // A vitrine é atualizada mesmo com o perfil aberto. Use a mesma fonte
+  // validada para a loja aqui e na página inicial, inclusive após trocar o arquivo.
+  const { shop } = data;
+  const cores = brandVariables(
+    loja.primaria,
+    loja.destaque,
+    shop.font_family,
+    shop.custom_font_url,
+    shop.header_font_weight,
+    shop.header_font_style,
+    loja.cantos,
+  );
   return (
     <div
       className={`vitrine-livre brand-page min-h-dvh ${brandCornerClass(loja.cantos)}`}
@@ -112,10 +115,10 @@ export function PerfilProfissional({ perfil }: { perfil: PerfilPublico }) {
       />
       <FontesDaPagina
         shopId={loja.id}
-        url={loja.arquivoFonte}
-        familia={loja.fonte}
-        peso={loja.peso}
-        estilo={loja.estilo}
+        url={shop.custom_font_url}
+        familia={shop.font_family}
+        peso={shop.header_font_weight}
+        estilo={shop.header_font_style}
       />
       <VitrineAgenda
         key={data.shop.id + profissional.slug}

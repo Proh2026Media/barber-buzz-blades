@@ -9,8 +9,9 @@
 .site-publico[data-fonte="true"]
   :is(.modelo-editorial, .modelo-galeria, .modelo-scrooll)
   .nome-da-barbearia,
+.site-publico[data-fonte="true"] .modelo-galeria .ident,
 .site-publico[data-fonte="true"][data-individual="true"]
-  :is(.modelo-editorial, .modelo-scrooll)
+  :is(.modelo-editorial .capa-texto, .modelo-scrooll .ex-inicio, .modelo-galeria .capa-texto)
   h1 {
   font-family: var(--brand-font, var(--lp-titulo));
   font-style: var(--brand-header-font-style, normal);
@@ -21,7 +22,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 0 1 210px;
+  flex: 0 1 clamp(220px, 25cqi, 330px);
   justify-content: flex-start;
   max-width: 42%;
 }
@@ -51,7 +52,9 @@
   object-fit: contain;
 }
 .site-publico .assinatura-modelo .nome-da-barbearia {
-  font-size: clamp(0.91rem, 1.75cqi, 1.5rem);
+  text-align: start;
+  text-wrap: balance;
+  font-size: clamp(1rem, 1.75cqi, 1.5rem);
   line-height: 1.02;
 }
 .site-publico .comandos-modelo {
