@@ -122,18 +122,22 @@ export function Scrooll({
         )}
         <div className="ex-corpo" onClickCapture={dispensar}>
           {expediente}
-          <h1>
-            {divisor > 0 ? (
-              <>
-                {titulo.slice(0, divisor + 1)}
-                <br />
-                <em>{titulo.slice(divisor + 2)}</em>
-              </>
-            ) : (
-              titulo
-            )}
-          </h1>
-          {intro && <p className="bio-modelo">{intro}</p>}
+          <div className="ex-chamada">
+            <div>
+              <h1>
+                {divisor > 0 ? (
+                  <>
+                    {titulo.slice(0, divisor + 1)}
+                    <br />
+                    <em>{titulo.slice(divisor + 2)}</em>
+                  </>
+                ) : (
+                  titulo
+                )}
+              </h1>
+              {intro && <p className="bio-modelo">{intro}</p>}
+            </div>
+          </div>
           <div className="ex-acoes">
             {reservar()}
             {!!oferta && (

@@ -4,7 +4,7 @@ Revisão de 22/12/2026, horário de Brasília. Base `f8cf505b`.
 
 ## O que mudou
 
-- A regra de título das cenas do Scroll ampliava também o título do expediente. Em telas estreitas o quadro estendia a cena. O botão de funcionamento agora abre um diálogo com a semana agrupada, destaque de hoje, fuso e fechamento por botão, toque fora ou Esc. A capa conserva a posição. Nos outros três modelos os horários continuam em linha.
+- No Scroll, a faixa de funcionamento expande os dias da semana na capa. O mesmo botão, o toque fora e a tecla Esc recolhem os horários. O título mantém o tamanho próprio do quadro e segue a preferência de fonte. Em telas baixas, o texto de apresentação cede espaço à semana durante a expansão e volta ao fechar. Com movimento reduzido, a troca de estado é imediata. Os outros três modelos mantêm a abertura em linha.
 - Em **Somente cabeçalho**, a fonte de marca fica na assinatura. Em **Cabeçalho e títulos**, a fonte também alcança títulos de seções e nomes de serviços. A preferência vale para os quatro modelos, perfis, agenda pública e entrada da loja. Preços, dias, horários, descrições e controles mantêm a fonte de leitura.
 - No cadastro, estoque, venda, movimentação e oferta ao cliente, o produto tem foto ou ilustração de embalagem. O formulário indica se o link da imagem falhar. O painel distingue saldo físico, reservado e disponível, mostra o efeito da quantidade antes de registrar e identifica o total e a comissão. As vendas históricas e retiradas sem foto no retorno usam ilustração. Nenhum recurso comercial é ativado por esta revisão.
 

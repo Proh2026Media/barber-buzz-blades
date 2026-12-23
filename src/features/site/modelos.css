@@ -129,92 +129,217 @@
   align-items: flex-start;
 }
 
-/* No Scroll, a semana ocupa uma camada própria. A altura e o encaixe da cena ficam estáveis. */
+/* A faixa da capa abre a semana em linha. Reservar o espaço das ações evita que
+   uma semana com sete horários diferentes desloque a cena seguinte do Scroll. */
+.modelo-scrooll .ex-inicio:has(.va-horas) {
+  --alto: max(env(safe-area-inset-top, 0px), var(--app-safe-top, 0px));
+  --expandir-semana: 440ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.modelo-scrooll .ex-inicio .ex-corpo:has(> .va-horas) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-height: 100%;
+}
+.modelo-scrooll .ex-inicio .ex-corpo > :not(.va-horas) {
+  flex: none;
+}
+.modelo-scrooll .ex-inicio .va-horas {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(25rem, 100%);
+  overflow: clip;
+  border-radius: var(--panel-radius);
+  color: var(--letra);
+}
+.modelo-scrooll .ex-inicio .va-horas:has(> button[aria-expanded="true"]) {
+  background: var(--painel);
+  box-shadow: 0 6px 24px var(--sombra);
+}
+.modelo-scrooll .va-horas > button {
+  flex: none;
+  justify-content: flex-start;
+  border-radius: var(--button-radius);
+}
 .modelo-scrooll .va-horas > button > span {
   color: var(--letra);
   background: var(--painel);
   padding: 0.45rem 0.8rem;
   font-weight: 600;
+  justify-content: space-between;
 }
-.modelo-scrooll .va-horas .va-janela-semana {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  width: min(26rem, calc(100% - 2rem));
-  max-width: none;
-  max-height: calc(
-    100dvh - 2 * max(var(--app-safe-top, var(--alto)), var(--app-safe-bottom, var(--baixo))) - 2rem
-  );
+.modelo-scrooll .va-horas > button[aria-expanded="true"] > span {
+  flex-grow: 1;
+  background: transparent;
+}
+.modelo-scrooll .va-horas > button:focus-visible {
+  outline-offset: -3px;
+}
+.modelo-scrooll .va-horas svg {
+  flex: none;
+}
+.modelo-scrooll .va-semana-scroll {
+  min-height: 0;
+}
+.modelo-scrooll .va-semana-scroll > div {
+  min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--painel);
-  color: var(--letra);
-  box-shadow: 0 16px 64px #0003;
-  border-radius: var(--panel-radius);
+  overscroll-behavior-y: contain;
+  border-radius: 0 0 var(--panel-radius) var(--panel-radius);
 }
-.va-janela-semana::backdrop {
-  background: rgb(0 0 0 / 54%);
-  backdrop-filter: blur(5px);
+.modelo-scrooll .va-semana-scroll[inert] > div {
+  overflow: hidden;
 }
-.modelo-scrooll .va-janela-semana .va-expediente {
+.modelo-scrooll .va-semana-scroll .va-expediente {
   margin: 0;
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 0 0.875rem 0.875rem;
   color: var(--letra);
   font: 500 0.94rem/1.4 var(--fonte);
   gap: 0;
+  border-radius: 0;
   box-shadow: none;
 }
-.va-janela-semana .va-titulo-semana {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-}
-.modelo-scrooll .va-janela-semana .va-titulo-semana h2 {
+.modelo-scrooll .va-semana-scroll .va-titulo-semana h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.17rem;
+  font-size: 1.1rem;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  margin: 0;
+  padding-block: 0.75rem 0.375rem;
+  border-top: 1px solid var(--regua);
   color: inherit;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.modelo-scrooll .va-horas .va-fechar-semana {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  color: var(--letra);
-  background: var(--muted);
-  border-radius: var(--control-radius);
-}
-.va-janela-semana .va-expediente > div:not(.va-titulo-semana) {
+.va-semana-scroll .va-expediente > div:not(.va-titulo-semana) {
   align-items: baseline;
-  padding-block: 0.8rem;
+  flex-wrap: nowrap;
+  padding-block: clamp(0.33rem, 1.1cqh, 0.68rem);
   border-bottom: 1px solid var(--regua);
 }
-.va-janela-semana .va-expediente > div[aria-current] {
+.va-semana-scroll .va-expediente > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.va-semana-scroll .va-expediente > div[aria-current] {
   color: var(--brand-accent-readable-page);
   font-weight: 700;
 }
-.dark .va-janela-semana .va-expediente > div[aria-current] {
+.dark .va-semana-scroll .va-expediente > div[aria-current] {
   color: var(--brand-accent-readable-dark);
 }
-.modelo-scrooll .va-janela-semana .va-expediente b {
+.modelo-scrooll .va-semana-scroll .va-expediente b {
   font-weight: 650;
   white-space: nowrap;
 }
-.va-janela-semana .va-expediente small {
-  padding-top: 0.8rem;
+.va-semana-scroll .va-expediente small {
+  padding-top: 0.625rem;
   color: var(--aux);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .va-janela-semana[open] {
-    animation: va-entrada 0.22s ease-out;
+  .modelo-scrooll .ex-inicio .va-horas {
+    transition:
+      background-color 240ms ease,
+      box-shadow 280ms ease;
+  }
+  .modelo-scrooll .va-horas > button > span {
+    transition:
+      flex-grow var(--expandir-semana),
+      background-color 240ms ease;
+  }
+  .modelo-scrooll .va-horas > .va-semana-scroll {
+    transition:
+      grid-template-rows var(--expandir-semana),
+      opacity 350ms ease-out;
+  }
+  .modelo-scrooll .va-horas > .va-semana-scroll[inert] {
+    transition:
+      grid-template-rows var(--expandir-semana),
+      opacity 350ms ease-in;
+  }
+}
+@container aurset-cenas (height <= 700px) or (width <= 420px) {
+  .modelo-scrooll .va-semana-scroll .va-expediente {
+    padding: 0 0.75rem 0.625rem;
+    font-size: 0.875rem;
+  }
+  .modelo-scrooll .va-semana-scroll .va-titulo-semana h2 {
+    font-size: 1rem;
+    padding-block: 0.55rem 0.2rem;
+  }
+  .modelo-scrooll .va-semana-scroll .va-expediente > div:not(.va-titulo-semana) {
+    padding-block: clamp(0.2rem, 0.65cqh, 0.4rem);
+  }
+  .modelo-scrooll .va-semana-scroll .va-expediente small {
+    padding-top: 0.35rem;
+  }
+}
+/* Em telas deitadas o texto da capa cede espaço à semana, mantendo a ação visível. */
+@container aurset-cenas (height < 525px) {
+  .modelo-scrooll .ex-inicio .ex-chamada {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--expandir-semana),
+      opacity 240ms ease;
+  }
+  .modelo-scrooll .ex-inicio .ex-chamada > div {
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.15rem;
+  }
+  .modelo-scrooll .ex-inicio .va-horas:has([aria-expanded="true"]) + .ex-chamada {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .modelo-scrooll .ex-inicio .ex-corpo .va-horas {
+    margin-bottom: 0.5rem;
+  }
+  .modelo-scrooll .ex-inicio .ex-corpo:has(> .va-horas) .ex-acoes {
+    margin-top: 0;
+  }
+  .modelo-scrooll .ex-chamada > div::after {
+    content: "";
+    display: block;
+    height: 0.75rem;
+  }
+}
+@container aurset-cenas (height < 420px) and (width >= 540px) {
+  .modelo-scrooll .ex-topo nav {
+    gap: 1.6cqw;
+    font-size: 0.875rem;
+  }
+  .modelo-scrooll
+    .va-semana-scroll
+    .va-expediente:has(> div:nth-of-type(6))
+    > div:not(.va-titulo-semana) {
+    padding-block: 0.12rem;
+    line-height: 1.2;
+  }
+  .modelo-scrooll .ex-inicio .va-horas {
+    width: min(33rem, 100%);
+  }
+  .modelo-scrooll .va-semana-scroll .va-expediente {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.4fr);
+    column-gap: 1rem;
+    padding-bottom: 0.35rem;
+    border-top: 1px solid var(--regua);
+  }
+  .modelo-scrooll .va-semana-scroll .va-titulo-semana {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .modelo-scrooll .va-semana-scroll .va-titulo-semana h2 {
+    border: 0;
+  }
+  .modelo-scrooll .va-semana-scroll .va-expediente small {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .modelo-scrooll .va-semana-scroll .va-expediente > div:not(.va-titulo-semana) {
+    grid-column: 2;
   }
 }
 

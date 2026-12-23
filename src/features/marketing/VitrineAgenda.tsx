@@ -187,7 +187,7 @@ export function VitrineAgenda({
         key={modelo}
         data={data}
         hora={hora}
-        janela={modelo !== "agenda" && pagina.data?.modelo === "scrooll"}
+        naCapaScroll={modelo !== "agenda" && pagina.data?.modelo === "scrooll"}
       />
     ) : null;
   if (!demo && landing.enabled && pagina.isPending) return <Abertura />;

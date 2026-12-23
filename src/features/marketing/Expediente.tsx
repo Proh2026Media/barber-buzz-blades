@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Clock3, X } from "lucide-react";
+import { ChevronDown, Clock3 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import {
   formatClock,
@@ -12,20 +12,27 @@ import {
 export function Expediente({
   data,
   hora,
-  janela = false,
+  naCapaScroll = false,
 }: {
   data: LandingData;
   hora: string;
-  janela?: boolean;
+  naCapaScroll?: boolean;
 }) {
   const { t, intlLocale } = useI18n();
   const [aberto, abrir] = useState(false);
-  const dialogo = useRef<HTMLDialogElement>(null);
   const painel = useId();
   const titulo = useId();
   const controle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!aberto || janela) return;
+    if (!aberto) return;
+    const fora = (evento: MouseEvent) => {
+      if (
+        evento.target instanceof Node &&
+        !controle.current?.parentElement?.contains(evento.target)
+      ) {
+        abrir(false);
+      }
+    };
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         abrir(false);
@@ -33,8 +40,12 @@ export function Expediente({
       }
     };
     document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
-  }, [aberto, janela]);
+    if (naCapaScroll) document.addEventListener("click", fora);
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      if (naCapaScroll) document.removeEventListener("click", fora);
+    };
+  }, [aberto, naCapaScroll]);
   const lista = new Intl.ListFormat(intlLocale);
   const fuso = data.shop.timezone.split("/").at(-1)?.replaceAll("_", " ");
   const { today, hours } = data;
@@ -58,22 +69,12 @@ export function Expediente({
               })
           : t("shopLanding.closedToday");
   const semana = (
-    <section className="va-expediente">
+    <section className="va-expediente" aria-labelledby={titulo}>
       <div className="va-titulo-semana">
         <h2 id={titulo}>
-          {janela && <Clock3 aria-hidden size={20} />}
+          {naCapaScroll && <Clock3 aria-hidden size={20} />}
           {t("shopLanding.hoursTitle")}
         </h2>
-        {janela && (
-          <button
-            className="va-fechar-semana"
-            type="button"
-            aria-label={t("common.close")}
-            onClick={() => dialogo.current?.close()}
-          >
-            <X size={20} aria-hidden />
-          </button>
-        )}
       </div>
       {groupHours(hours).map((g) => {
         const curto = (n: number) => dia(n).replace(/-feira$/, "");
@@ -111,52 +112,30 @@ export function Expediente({
         ref={controle}
         aria-expanded={aberto}
         aria-controls={painel}
-        aria-haspopup={janela ? "dialog" : undefined}
-        onClick={() => {
-          if (janela) {
-            dialogo.current?.showModal();
-            abrir(true);
-          } else abrir(!aberto);
-        }}
+        onClick={() => abrir((atual) => !atual)}
       >
         <span>
           {rotulo}
           <ChevronDown size={15} aria-hidden />
         </span>
       </button>
-      {janela ? (
-        <dialog
-          ref={dialogo}
-          id={painel}
-          className="va-janela-semana"
-          aria-labelledby={titulo}
-          onClose={() => {
-            abrir(false);
-            controle.current?.focus({ preventScroll: true });
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) e.currentTarget.close();
-          }}
-        >
-          {semana}
-        </dialog>
-      ) : (
-        <div
-          id={painel}
-          inert={!aberto}
-          onTransitionEnd={(e) => {
-            if (
-              aberto &&
-              e.target === e.currentTarget &&
-              e.propertyName === "grid-template-rows" &&
-              e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 8
-            )
-              controle.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-          }}
-        >
-          <div>{semana}</div>
-        </div>
-      )}
+      <div
+        id={painel}
+        inert={!aberto}
+        className={naCapaScroll ? "va-semana-scroll" : undefined}
+        onTransitionEnd={(e) => {
+          if (
+            aberto &&
+            !naCapaScroll &&
+            e.target === e.currentTarget &&
+            e.propertyName === "grid-template-rows" &&
+            e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 8
+          )
+            controle.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+        }}
+      >
+        <div>{semana}</div>
+      </div>
     </div>
   );
 }
