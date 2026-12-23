@@ -16,9 +16,9 @@ do $$ declare f record;begin select * into f from push_fixture;
  begin perform web_push_register(f.customer,f.customer_session,'https://fcm.googleapis.com/fcm/send/fake-customer',repeat('B',87),repeat('a',22),'https://app.example.invalid','pt-BR');raise exception 'FAIL: registrou desligado';exception when others then if sqlerrm<>'PUSH_UNAVAILABLE' then raise;end if;end;
 end $$;
 update web_push_settings set enabled=true;
-select web_push_register(customer,customer_session,'https://fcm.googleapis.com/fcm/send/fake-customer',repeat('B',87),repeat('a',22),'https://app.example.invalid','pt-BR') from push_fixture;
-select web_push_register(owner,owner_session,'https://fcm.googleapis.com/fcm/send/fake-owner',repeat('B',87),repeat('a',22),'https://app.example.invalid','pt-BR') from push_fixture;
-select web_push_register(outsider,outsider_session,'https://fcm.googleapis.com/fcm/send/fake-outsider',repeat('B',87),repeat('a',22),'https://app.example.invalid','pt-BR') from push_fixture;
+select web_push_register(customer,customer_session,'https://fcm.googleapis.com/fcm/send/fake-customer',repeat('B',87),repeat('a',22),'https://push-'||shop::text||'.'||public.app_platform_base_host(),'pt-BR') from push_fixture;
+select web_push_register(owner,owner_session,'https://fcm.googleapis.com/fcm/send/fake-owner',repeat('B',87),repeat('a',22),'https://push-'||shop::text||'.'||public.app_platform_base_host(),'pt-BR') from push_fixture;
+select web_push_register(outsider,outsider_session,'https://fcm.googleapis.com/fcm/send/fake-outsider',repeat('B',87),repeat('a',22),'https://push-'||shop::text||'.'||public.app_platform_base_host(),'pt-BR') from push_fixture;
 select pg_temp.push_check(web_push_status(customer,customer_session,'https://fcm.googleapis.com/fcm/send/fake-customer'),'Titular consulta inscrição desta sessão') from push_fixture;
 select pg_temp.push_check(not web_push_status(outsider,outsider_session,'https://fcm.googleapis.com/fcm/send/fake-customer'),'Outra conta não consulta inscrição alheia') from push_fixture;
 select web_push_revoke(outsider,'https://fcm.googleapis.com/fcm/send/fake-customer') from push_fixture;
@@ -64,9 +64,17 @@ select pg_temp.push_check((select count(*)=1 from web_push_queue where kind='tes
 create temporary table push_second_shop as select gen_random_uuid() shop,gen_random_uuid() staff,gen_random_uuid() service,gen_random_uuid() appointment;
 insert into barbershops(id,name,slug) select shop,'Segunda barbearia fictícia','push-second-'||shop from push_second_shop;
 insert into staff(id,barbershop_id,display_name,user_id) select s.staff,s.shop,'Outro profissional fictício',f.outsider from push_second_shop s,push_fixture f;
+select web_push_register(f.customer,f.customer_session,'https://fcm.googleapis.com/fcm/send/fake-customer-two',
+ repeat('C',87),repeat('b',22),'https://push-second-'||s.shop::text||'.'||public.app_platform_base_host(),'pt-BR')
+ from push_fixture f,push_second_shop s;
 insert into services(id,barbershop_id,name,duration_minutes,price_cents) select service,shop,'Outro corte fictício',30,1000 from push_second_shop;
 insert into appointments(id,barbershop_id,customer_id,service_id,staff_id,starts_at,ends_at,status)
  select s.appointment,s.shop,f.customer,s.service,s.staff,now()+interval '101 days',now()+interval '101 days 30 minutes','confirmed' from push_second_shop s,push_fixture f;
+select pg_temp.push_check((select count(*)=1 from web_push_queue q join web_push_subscriptions s on q.subscription_id=s.id
+ join push_second_shop p on q.appointment_id=p.appointment where s.shop_id=p.shop) and not exists(
+ select from web_push_queue q join web_push_subscriptions s on q.subscription_id=s.id
+ join push_second_shop p on q.appointment_id=p.appointment where s.shop_id is distinct from p.shop),
+ 'A reserva da segunda loja só chega à inscrição da própria loja');
 create temporary table push_third_claim as select * from web_push_claim();
 select pg_temp.push_check((select web_push_authorize(c.id,c.lease)->>'shop_name'='Segunda barbearia fictícia' from push_third_claim c join web_push_queue q on q.id=c.id where q.appointment_id=(select appointment from push_second_shop)),'Mesmo cliente recebe nome da segunda loja sem reutilizar a primeira');
 delete from auth.sessions where id=(select customer_session from push_fixture);

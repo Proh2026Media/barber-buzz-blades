@@ -11,7 +11,7 @@ declare
   titular uuid:=gen_random_uuid(); parceiro uuid:=gen_random_uuid(); externo uuid:=gen_random_uuid();
   servico uuid:=gen_random_uuid(); servico_b uuid:=gen_random_uuid(); reserva uuid:=gen_random_uuid();
   conexao uuid; alheia uuid; la uuid; lb uuid; lc uuid; j record; k record;
-  instante timestamptz:=now()+interval '4 days'; recurso jsonb; res jsonb; negado boolean;
+  instante timestamptz:=((current_date+2+((10-extract(isodow from current_date+2)::int)%7))::timestamp+interval '10 hours') at time zone 'America/Sao_Paulo'; recurso jsonb; res jsonb; negado boolean;
 begin
   insert into auth.users(id,email,raw_user_meta_data)
     select u,u||'@example.invalid','{}'::jsonb from unnest(array[admin_id,outro,cliente]) u;
@@ -25,7 +25,7 @@ begin
     values (admin_id,'teste','agenda-a',now()) returning id into conexao;
   insert into public.google_connections(user_id,access_token) values(outro,'teste') returning id into alheia;
   insert into public.google_calendar_events(user_id,calendar_id,google_event_id,title,starts_at,ends_at)
-    values (admin_id,'agenda-a','mesmo-id','Agenda A',instante,instante+interval '30 minutes'),
+    values (admin_id,'agenda-a','mesmo-id','Agenda A',instante+interval '3 hours',instante+interval '210 minutes'),
            (admin_id,'agenda-b','ignorar','Outra agenda',instante,instante+interval '30 minutes');
   perform pg_temp.confere_agenda(not has_table_privilege('authenticated','public.google_staff_events','select')
     and not has_function_privilege('authenticated','public.google_staff_snapshot(uuid,uuid,uuid)','execute')
@@ -60,6 +60,7 @@ begin
   perform pg_temp.confere_agenda(negado,'troca de conta não transfere os vínculos da anterior');
   lb:=public.google_staff_configure(admin_id,conexao,loja,parceiro,null,'agenda-b','B',true);
   lc:=public.google_staff_configure(admin_id,conexao,filial,externo,null,'agenda-c','C',true);
+  perform public.google_staff_import(admin_id,filial,externo,lc,clock_timestamp(),'[]'::jsonb);
   perform public.google_staff_import(admin_id,loja,parceiro,lb,now(),
     jsonb_build_array(jsonb_build_object('id','mesmo-id','title','Agenda B','starts_at',instante,
       'ends_at',instante+interval '1 hour','all_day',false)));

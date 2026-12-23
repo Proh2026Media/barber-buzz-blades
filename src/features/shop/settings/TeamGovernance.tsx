@@ -205,6 +205,7 @@ function ChangeSummary({ view }: { view: ChangeView }) {
 }
 
 export function TeamGovernance({
+  somenteMarca = false,
   shopId,
   profile,
   onChanged,
@@ -218,6 +219,7 @@ export function TeamGovernance({
 }: {
   shopId: string;
   profile: SessionProfile;
+  somenteMarca?: boolean;
   onChanged?: () => void;
   /** Dados que o painel já tem, para mostrar o "antes" de cada pedido. */
   services?: Tables<"services">[];
@@ -244,7 +246,9 @@ export function TeamGovernance({
   const [now, setNow] = useState(() => Date.now());
   const timers = useRef<number[]>([]);
   const actor = profile.activeShopActor;
-  const canReview = actor?.role === "owner" || actor?.role === "partner";
+  const canReview = somenteMarca
+    ? profile.primaryRole === "platform_admin"
+    : actor?.role === "owner" || actor?.role === "partner";
   const me = profile.user.id;
 
   // Demonstração: a sociedade fictícia da visão (quem tem quanto e o modo), sem pedidos reais.
@@ -266,12 +270,21 @@ export function TeamGovernance({
     if (team) setMembers(team);
     if ("error" in queue) setLoadError(friendlyAuthError(queue.error));
     else {
-      setRequests(queue.requests);
+      setRequests(
+        somenteMarca
+          ? queue.requests.filter(
+              (item) =>
+                item.source === "account_manager" &&
+                item.kind === "identity.update" &&
+                item.requested_by !== me,
+            )
+          : queue.requests,
+      );
       setApprovals(queue.approvals);
     }
     setNow(Date.now());
     setLoaded(true);
-  }, [canReview, shopId, me, demoTeam]);
+  }, [canReview, shopId, me, demoTeam, somenteMarca]);
 
   useEffect(() => {
     void load();
@@ -416,7 +429,7 @@ export function TeamGovernance({
     await load();
   }
 
-  if (!canReview) return null;
+  if (!canReview || (somenteMarca && !loadError && !visible.length)) return null;
 
   const renderRequest = (request: ChangeRequest) => {
     const own = request.requested_by === me;
@@ -654,7 +667,7 @@ export function TeamGovernance({
       <SectionHeader
         icon={Scale}
         id="governance-title"
-        title={t("eq.gov.title")}
+        title={t(somenteMarca ? "eq.gov.assisted" : "eq.gov.title")}
         aside={
           waitingCount > 0 ? (
             <StatusBadge
@@ -671,41 +684,43 @@ export function TeamGovernance({
       />
 
       {/* Como as decisões funcionam aqui: quem tem quanto e o efeito para quem está vendo. */}
-      <div className="space-y-3 rounded-2xl bg-background/70 p-3">
-        <GovernanceModeBadge
-          mode={mode}
-          leader={leader}
-          youDecideAlone={mode === "single" && (!leader || leader.user_id === me)}
-        />
-        {shares.length > 1 && <OwnershipBar owners={shares} />}
-        <IconList
-          size="md"
-          items={[
-            profile.capabilities?.minorityReadOnly
-              ? { icon: Hourglass, tone: "muted", text: t("access.minority") }
-              : profile.capabilities?.routineDirect
-                ? { icon: CheckCircle2, tone: "success", text: t("access.routine") }
-                : canApply
-                  ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
-                  : {
-                      icon: Hourglass,
-                      tone: "pending",
-                      text: t("eq.gov.effectWait", { names: decidersText }),
-                    },
-          ]}
-        />
-        {mode !== "single" && (
-          <MoreDetails>
-            <IconList
-              items={[
-                { icon: Check, text: t("eq.gov.rule.approve") },
-                { icon: X, tone: "muted", text: t("eq.gov.rule.decline") },
-                { icon: TimerOff, tone: "muted", text: t("eq.gov.rule.manager") },
-              ]}
-            />
-          </MoreDetails>
-        )}
-      </div>
+      {!somenteMarca && (
+        <div className="space-y-3 rounded-2xl bg-background/70 p-3">
+          <GovernanceModeBadge
+            mode={mode}
+            leader={leader}
+            youDecideAlone={mode === "single" && (!leader || leader.user_id === me)}
+          />
+          {shares.length > 1 && <OwnershipBar owners={shares} />}
+          <IconList
+            size="md"
+            items={[
+              profile.capabilities?.minorityReadOnly
+                ? { icon: Hourglass, tone: "muted", text: t("access.minority") }
+                : profile.capabilities?.routineDirect
+                  ? { icon: CheckCircle2, tone: "success", text: t("access.routine") }
+                  : canApply
+                    ? { icon: CheckCircle2, tone: "success", text: t("eq.gov.effectNow") }
+                    : {
+                        icon: Hourglass,
+                        tone: "pending",
+                        text: t("eq.gov.effectWait", { names: decidersText }),
+                      },
+            ]}
+          />
+          {mode !== "single" && (
+            <MoreDetails>
+              <IconList
+                items={[
+                  { icon: Check, text: t("eq.gov.rule.approve") },
+                  { icon: X, tone: "muted", text: t("eq.gov.rule.decline") },
+                  { icon: TimerOff, tone: "muted", text: t("eq.gov.rule.manager") },
+                ]}
+              />
+            </MoreDetails>
+          )}
+        </div>
+      )}
 
       {!loaded && !loadError ? (
         <LoadingState variant="list" count={2} label={t("eq.gov.loading")} />

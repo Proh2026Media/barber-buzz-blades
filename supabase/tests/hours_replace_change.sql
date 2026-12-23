@@ -68,7 +68,7 @@ select pg_temp.check_hours(
    where barbershop_id = (select shop_id from hours_ctx) and weekday in (0, 1)),
   'Domingo e segunda ficam fechados (is_open respeitado)');
 
--- 2) Socio minoritario abre pedido; dono aprova e o horario e gravado.
+-- 2) Sócio igualitário edita a rotina e avisa a outra parte.
 update public.shop_members set ownership_percent = 50
 where barbershop_id = (select shop_id from hours_ctx) and role in ('owner', 'partner');
 create temporary table hours_payload2 as
@@ -79,27 +79,26 @@ grant select on hours_payload2 to authenticated;
 select set_config('request.jwt.claim.sub', partner_id::text, true) from hours_ctx;
 set local role authenticated;
 select pg_temp.check_hours(
-  (select request_shop_change(shop_id, 'hours.replace', (select payload from hours_payload2)) ->> 'status' = 'pending' from hours_ctx),
-  'Socio com partes iguais abre pedido pendente');
+  (select request_shop_change(shop_id, 'hours.replace', (select payload from hours_payload2)) ->> 'status' = 'applied' from hours_ctx),
+  'Sócio igualitário altera a rotina sem espera');
 reset role;
 select pg_temp.check_hours(
-  (select opens_at = '10:00' from public.business_hours where barbershop_id = (select shop_id from hours_ctx) and weekday = 2),
-  'Pedido pendente nao altera o horario');
+  exists(select from public.shop_change_requests r join hours_ctx c on c.shop_id=r.barbershop_id
+   where r.kind='hours.replace' and r.requested_by=c.partner_id and r.status='approved' and r.applied_at is not null),
+  'Edição de rotina tem registro de aplicação e autoria');
 select set_config('request.jwt.claim.sub', owner_id::text, true) from hours_ctx;
 set local role authenticated;
-select pg_temp.check_hours(
-  (select decide_shop_change(
-     (select id from public.shop_change_requests where barbershop_id = (select shop_id from hours_ctx)
-        and kind = 'hours.replace' and status = 'pending' order by created_at desc limit 1), true) ->> 'status' = 'approved'),
-  'Aprovacao do pedido de horario nao da erro');
+select pg_temp.check_hours((select count(*)=1 from hours_ctx c,
+ jsonb_array_elements(public.shop_admin_inbox(c.shop_id)) n where n->>'area'='hours'),
+ 'O outro dono recebe um aviso de horário');
 reset role;
 select pg_temp.check_hours(
   (select bool_and(opens_at = '11:00' and closes_at = '21:00') from public.business_hours
    where barbershop_id = (select shop_id from hours_ctx) and weekday <> 0),
-  'Horario aprovado foi gravado em opens_at/closes_at');
+  'Horário alterado e gravado em opens_at/closes_at');
 select pg_temp.check_hours(
   (select not is_open from public.business_hours where barbershop_id = (select shop_id from hours_ctx) and weekday = 0),
-  'Domingo continua fechado apos aprovacao');
+  'Domingo continua fechado após a edição');
 
 -- 3) Colaborador comum nao muda o horario.
 select set_config('request.jwt.claim.sub', employee_id::text, true) from hours_ctx;

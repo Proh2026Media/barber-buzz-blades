@@ -3085,20 +3085,35 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                     }
                     if (section === "equipe" && managedShop) {
                       return (
-                        <TeamInviteContext.Provider value={teamInviteContext}>
-                          <ShopTeamAccessCard
+                        <div className="space-y-4">
+                          <TeamGovernance
+                            key={shop.id}
+                            somenteMarca
+                            revision={governanceRevision}
                             shopId={shop.id}
-                            canApplyProtected
-                            canEditSociety
-                            staff={staff}
-                            currentUserId={viewerId}
+                            profile={effectiveProfile}
+                            settings={settings}
                             timeZone={shopTimeZone}
                             onChanged={() => {
                               setGovernanceRevision((v) => v + 1);
                               void loadCatalog();
                             }}
                           />
-                        </TeamInviteContext.Provider>
+                          <TeamInviteContext.Provider value={teamInviteContext}>
+                            <ShopTeamAccessCard
+                              shopId={shop.id}
+                              canApplyProtected
+                              canEditSociety
+                              staff={staff}
+                              currentUserId={viewerId}
+                              timeZone={shopTimeZone}
+                              onChanged={() => {
+                                setGovernanceRevision((v) => v + 1);
+                                void loadCatalog();
+                              }}
+                            />
+                          </TeamInviteContext.Provider>
+                        </div>
                       );
                     }
                     if (section === "equipe" && actor) {

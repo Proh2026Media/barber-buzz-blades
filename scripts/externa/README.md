@@ -1,5 +1,7 @@
 # Espelho da Externa Barbearia
 
+**Atualização de 23/12/2026.** [Ativação e retorno](../../docs/implantacao-prontidao-2026-12-23.md). A verificação de gatilhos inclui as funções de produtos, conversão e agendas delegadas. O monitor compara a agenda com as leituras atuais do Google, sem divulgar títulos. Uma linha em revisão não autoriza mudar a reserva vinculada.
+
 A VPS lê a planilha de reservas da Externa a cada cinco minutos. Na ficha do estabelecimento no painel global, o monitor mostra a última leitura, o total de linhas, os vínculos com a agenda e as linhas que precisam de revisão. Uma falha conserva o último retrato válido. Sem uma leitura bem-sucedida por quinze minutos, o painel sinaliza o atraso.
 
 O leitor consulta o arquivo indicado pelo estabelecimento em modo de leitura. A aba de reservas é identificada por `gid=0`. Cada linha conserva todas as colunas de origem, inclusive o e-mail informado e a página de reserva. Colunas extras e outras abas listadas pelo Google ficam no espelho privado. A criação de reservas usa o modelo conhecido da aba principal. [Planilha de origem](https://docs.google.com/spreadsheets/d/1fqb5vW5Y1vJ7-OCbK6vs8LN2SolXsjjbU5bRt3ESqUc/edit?gid=0)

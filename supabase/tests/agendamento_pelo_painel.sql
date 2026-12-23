@@ -131,11 +131,9 @@ select pg_temp.check_ap(
             and a.booked_price_cents = 5000),
   'Atendimento do balcão: sem conta, com a ficha, quem marcou, fim e preço certos');
 select pg_temp.check_ap(
-  exists (select 1 from public.whatsapp_outbox o, ap_ctx c
-          where o.barbershop_id = c.shop_id and o.to_e164 = c.manual_phone
-            and o.template_key = 'booking.confirmed'
-            and o.body like '%/auth?cadastro=1%'),
-  'Cliente do balcão recebe a confirmação no WhatsApp, com o link de cadastro');
+  not exists (select from public.whatsapp_outbox o, ap_ctx c where o.barbershop_id=c.shop_id)
+  and not exists (select from public.email_outbox o, ap_manual m where o.payload->>'appointment_id'=m.r->>'appointment_id'),
+  'Sem conta e sem e-mail, o cadastro manual não dispara aviso para terceiros');
 
 -- Mesmo número de novo: reaproveita a ficha (não duplica).
 select pg_temp.as_user(:'owner_id');
@@ -176,10 +174,11 @@ select pg_temp.check_ap(
      and (r->>'name') = 'Cliente Cadastrado' and (r->>'nickname') = 'Alemão' from ap_account),
   'WhatsApp de cliente com conta: vai para a conta, vale o nome cadastrado e o apelido');
 select pg_temp.check_ap(
-  exists (select 1 from public.whatsapp_outbox o, ap_ctx c, ap_account m
-          where o.to_e164 = c.cust_phone and o.payload->>'appointment_id' = m.r->>'appointment_id'
-            and o.template_key = 'booking.confirmed'),
-  'Cliente com conta recebe a confirmação pelas regras de sempre');
+  not exists (select from public.whatsapp_outbox o, ap_ctx c where o.barbershop_id=c.shop_id)
+  and (select count(*)=1 from public.email_outbox o, ap_ctx c, ap_account m
+       where o.barbershop_id=c.shop_id and o.payload->>'appointment_id'=m.r->>'appointment_id'
+         and o.template_key='booking.confirmed' and o.to_email=c.cust_id||'@example.invalid'),
+  'A reserva da conta gera uma única confirmação por e-mail para o titular');
 select pg_temp.check_ap(
   not exists (select 1 from public.shop_clients sc, ap_ctx c
               where sc.barbershop_id = c.shop_id and sc.whatsapp_e164 = c.cust_phone),
@@ -279,12 +278,10 @@ select pg_temp.check_ap(
 select pg_temp.as_user(:'colleague_id');
 set local role authenticated;
 select pg_temp.check_ap(
-  (select s.e->>'visibility' = 'busy' and s.e->>'customer_name' is null
-     and s.e->>'customer_nickname' is null and s.e->>'shop_client_id' is null
-   from jsonb_array_elements(public.get_team_schedule(:'shop_id',
-     pg_temp.at(:'day', interval '0 hours'), pg_temp.at(:'day', interval '24 hours'))) s(e), ap_manual m
-   where s.e->>'id' = m.r->>'appointment_id'),
-  'Colega sem visão geral vê só "ocupado", sem nome nem apelido');
+  not exists(select from jsonb_array_elements(public.get_team_schedule(:'shop_id',
+    pg_temp.at(:'day',interval '0 hours'),pg_temp.at(:'day',interval '24 hours'))) s(e)
+    where s.e->>'staff_id'=:'owner_staff' or s.e->>'id'=(select r->>'appointment_id' from ap_manual)),
+  'Contratado sem acesso à agenda não vê sequer a reserva do colega');
 select pg_temp.check_ap(
   (select count(*) from public.shop_clients) = 0,
   'Colega não lê fichas de clientes que não atende');
@@ -292,6 +289,8 @@ reset role;
 
 -- ---------------------------------------------------------------------------------------------
 -- Apelido, correção da ficha e ficha do balcão
+select id as employee_client from public.shop_clients where barbershop_id=:'shop_id'
+ and whatsapp_e164=:'employee_manual_phone' \gset
 -- ---------------------------------------------------------------------------------------------
 select pg_temp.as_user(:'employee_id');
 set local role authenticated;
@@ -299,8 +298,10 @@ select pg_temp.check_ap(
   public.set_client_nickname(:'shop_id', :'cust_id', null, '  Alemão   do Corte  ') = 'Alemão do Corte',
   'Profissional que atende o cliente muda o apelido (espaços limpos)');
 select pg_temp.check_ap(
-  (select count(*) from public.shop_clients) = 2,
-  'Profissional lê as fichas dos clientes da própria agenda');
+  (public.get_shop_client(:'shop_id', :'employee_client')->>'whatsapp') = :'employee_manual_phone'
+  and (public.get_client_profile(:'shop_id', :'cust_id')->>'nickname') = 'Alemão do Corte'
+  and not exists (select 1 from public.shop_clients where id<>:'employee_client' and profile_id is distinct from :'cust_id'),
+  'Contratado lê as duas fichas próprias pelas consultas autorizadas sem alcançar as demais');
 reset role;
 select pg_temp.as_user(:'colleague_id');
 set local role authenticated;
@@ -338,13 +339,9 @@ reset role;
 select pg_temp.as_user(:'colleague_id');
 set local role authenticated;
 select pg_temp.check_ap(
-  (select f->>'kind' = 'manual' and f->>'name' = 'José da Padaria' and f->>'nickname' is null
-     and (f->>'limited')::boolean
-   from (select public.find_shop_client(:'shop_id', :'manual_phone') as f) x)
-  and (select f->>'kind' = 'account' and f->>'name' = 'Cliente Cadastrado' and f->>'nickname' is null
-     and (f->>'recurring')::boolean = false and (f->>'limited')::boolean
-   from (select public.find_shop_client(:'shop_id', :'cust_phone') as f) x),
-  'Colega acha o cliente pelo número (com o nome), sem apelido nem recorrência de quem não atende');
+  public.find_shop_client(:'shop_id', :'manual_phone')=jsonb_build_object('kind','none','whatsapp',:'manual_phone'::text)
+  and public.find_shop_client(:'shop_id', :'cust_phone')=jsonb_build_object('kind','none','whatsapp',:'cust_phone'::text),
+  'Busca por telefone não revela fichas nem contas que o profissional nunca atendeu');
 create temporary table ap_colleague as
 select public.book_for_client(
   :'shop_id', :'colleague_staff', :'corte', pg_temp.at(:'day', interval '9 hours'),
@@ -391,10 +388,10 @@ select public.book_for_client(
 reset role;
 select public.process_whatsapp_reminders();
 select pg_temp.check_ap(
-  exists (select 1 from public.whatsapp_outbox o, ap_reminder m, ap_ctx c
+  not exists (select 1 from public.whatsapp_outbox o, ap_reminder m, ap_ctx c
           where o.template_key = 'booking.reminder' and o.to_e164 = c.manual_phone
             and o.payload->>'appointment_id' = m.r->>'appointment_id'),
-  'Cliente do balcão recebe o lembrete como os demais');
+  'O lembrete do balcão não usa o canal desativado');
 
 -- ---------------------------------------------------------------------------------------------
 -- Cadastro e WhatsApp confirmado: a ficha do balcão passa para a conta
@@ -501,13 +498,25 @@ select (r->>'shop_client_id') as ze_id from ap_manual \gset
 select (r->>'appointment_id') as acc_appt from ap_account \gset
 select pg_temp.as_user(:'employee_id');
 set local role authenticated;
-select pg_temp.expect_ap_error(
-  format('update public.appointments set shop_client_id = %L where id = %L', :'ze_id', :'acc_appt'),
-  'Profissional não aponta o próprio atendimento para a ficha de outro pela API', '42501');
-select pg_temp.expect_ap_error(
-  format('update public.appointments set booked_by = %L where id = %L', :'employee_id', :'acc_appt'),
-  'Ninguém muda "quem marcou" pela API', '42501');
+do $$
+declare n int;
+begin
+  begin
+    update public.appointments set shop_client_id=(select (r->>'shop_client_id')::uuid from ap_manual)
+      where id=(select (r->>'appointment_id')::uuid from ap_account);
+    get diagnostics n=row_count;
+    perform pg_temp.check_ap(n=0,'RLS impede trocar a ficha diretamente');
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.appointments set booked_by=auth.uid()
+      where id=(select (r->>'appointment_id')::uuid from ap_account);
+    get diagnostics n=row_count;
+    perform pg_temp.check_ap(n=0,'RLS impede mudar o autor diretamente');
+  exception when insufficient_privilege then null; end;
+end $$;
 reset role;
+select pg_temp.check_ap((select booked_by=:'owner_id' and shop_client_id is distinct from :'ze_id'
+  from public.appointments where id=:'acc_appt'),'Reserva e autor preservados após as duas tentativas');
 select pg_temp.as_user(:'cust_id');
 set local role authenticated;
 insert into public.appointments(barbershop_id, customer_id, service_id, staff_id, starts_at, ends_at,
@@ -550,15 +559,16 @@ select pg_temp.check_ap(
           where e->>'customer_name' = 'Cliente do Contratado'),
   'Saída da equipe mostra o nome do cliente do balcão');
 reset role;
+select count(distinct coalesce(a.customer_id, a.shop_client_id)) as total_proprio from public.appointments a, ap_ctx c
+     where a.barbershop_id = c.shop_id and a.staff_id = c.employee_staff
+       and a.starts_at >= pg_temp.at(c.day, interval '0 hours')
+       and a.starts_at < pg_temp.at(c.day, interval '24 hours') \gset
 select pg_temp.as_user(:'employee_id');
 set local role authenticated;
 select pg_temp.check_ap(
   (public.get_professional_insights(:'shop_id', pg_temp.at(:'day', interval '0 hours'),
      pg_temp.at(:'day', interval '24 hours'))->'own'->>'customers')::int
-  = (select count(distinct coalesce(a.customer_id, a.shop_client_id)) from public.appointments a, ap_ctx c
-     where a.barbershop_id = c.shop_id and a.staff_id = c.employee_staff
-       and a.starts_at >= pg_temp.at(c.day, interval '0 hours')
-       and a.starts_at < pg_temp.at(c.day, interval '24 hours')),
+  = :'total_proprio'::int and :'total_proprio'::int>=2,
   'Números do profissional contam o cliente do balcão');
 reset role;
 

@@ -31,6 +31,7 @@ begin
   insert into public.shop_members(barbershop_id,user_id,staff_id,role,ownership_percent) values(loja,pessoa,titular,'owner',100);
   insert into public.google_connections(user_id,access_token) values(adm,'teste') returning id into conexao;
   vinculo:=public.google_staff_configure(adm,conexao,loja,titular,null,'agenda-a','A',false);
+  perform public.google_staff_import(adm,loja,titular,vinculo,clock_timestamp(),'[]'::jsonb);
   insert into public.appointments(id,barbershop_id,staff_id,customer_id,service_id,status,starts_at,ends_at)
     values(reserva,loja,titular,cliente,servico,'confirmed',hora,hora+interval '30 minutes'),
       (outra,loja,colega,cliente,servico,'confirmed',hora+interval '2h',hora+interval '150 minutes');

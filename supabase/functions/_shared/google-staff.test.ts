@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calendarsOf,
   readProfessionalEvents,
+  refreshStaffCalendars,
   staffRequest,
   dispatchStaff,
   professionalEventDetails,
@@ -316,4 +317,72 @@ test("só o resumo da chave chega ao banco e cada evento recebe uma chave nova",
   assert.equal(Buffer.from(digest).toString("hex"), fingerprint);
   assert.equal(JSON.stringify(result).includes(fingerprint), false);
   assert.notEqual((await prepare()).description, result.description);
+});
+
+test("leitura automática isola falhas, expande recorrências e ignora horários livres", async (t) => {
+  const jobs = ["boa", "incompleta", "outra"].map((calendar_id) => ({
+    actor,
+    connection_id: account,
+    shop_id,
+    staff_id: crypto.randomUUID(),
+    link_id: crypto.randomUUID(),
+    calendar_id,
+  }));
+  const saved: Record<string, unknown>[] = [];
+  const get = t.mock.fn(async () => "teste");
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, opts: RequestInit) => {
+    requests.push(opts.method ?? "GET");
+    const params = new URL(url).searchParams;
+    if (params.get("singleEvents") !== "true" || !params.get("fields")?.includes("transparency"))
+      throw new Error("Campos");
+    if (url.includes("/incompleta/"))
+      return Response.json({
+        items: [{ id: "acaba antes", start: { date: "2026-12-12" }, end: { date: "2026-12-11" } }],
+      });
+    if (!params.get("pageToken"))
+      return Response.json({
+        items: [
+          { id: "livre", transparency: "transparent" },
+          { id: "cancelado", status: "cancelled" },
+        ],
+        nextPageToken: "mais",
+      });
+    return Response.json({
+      items: [
+        {
+          id: "repeticao",
+          start: { dateTime: "2026-12-15T08:00:00-03:00" },
+          end: { dateTime: "2026-12-15T08:30:00-03:00" },
+        },
+      ],
+    });
+  });
+  const calls: string[] = [];
+  const result = await refreshStaffCalendars(async (fn, args) => {
+    calls.push(fn);
+    if (fn === "google_staff_due_reads") return jobs;
+    saved.push(args);
+    return 1;
+  }, get);
+  assert.deepEqual(result, { claimed: 3, done: 2, failed: 1 });
+  assert.equal(get.mock.callCount(), 1);
+  assert.deepEqual(requests, Array(5).fill("GET"));
+  assert.deepEqual(calls, ["google_staff_due_reads", "google_staff_import", "google_staff_import"]);
+  assert.deepEqual(
+    new Set(saved.map((x) => x.p_link)),
+    new Set([jobs[0].link_id, jobs[2].link_id]),
+  );
+  for (const entry of saved) {
+    assert.equal(entry.p_staff, jobs.find((x) => x.link_id === entry.p_link)?.staff_id);
+    assert.deepEqual(entry.p_events, [
+      {
+        id: "repeticao",
+        title: null,
+        starts_at: "2026-12-15T11:00:00.000Z",
+        ends_at: "2026-12-15T11:30:00.000Z",
+        all_day: false,
+      },
+    ]);
+  }
 });

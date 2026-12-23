@@ -200,3 +200,28 @@ select set_config('request.jwt.claim.sub', :'dono', true);
 select pg_temp.exigir_recusa(format('select public.decide_shop_change(%L,true)', :'pedido_revogado'),
   'A aprovação também confere se o vínculo do gerente ainda está ativo');
 reset role;
+
+-- Sem sócio local, o administrador delega sem transferir propriedade.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'admin', true);
+select public.assign_account_manager_shop(:'gerente',:'outra',false);
+select set_config('request.jwt.claim.sub', :'gerente', true);
+select pg_temp.conferir(count(*)=1 and bool_and(id=:'outra'),'Delegação restrita à loja designada')
+ from public.list_managed_brand_shops();
+select public.request_shop_change(:'outra','identity.update',
+ '{"changes":{"tagline":"Proposta assistida"}}')->>'request_id' as pedido_admin \gset
+select pg_temp.exigir_recusa(format('select public.decide_shop_change(%L,true)', :'pedido_admin'),
+ 'Gerente não aprova a própria proposta');
+select set_config('request.jwt.claim.sub', :'admin', true);
+select pg_temp.conferir(exists(select from jsonb_array_elements(public.list_pending_shop_changes(:'outra')) x
+ where x->>'id'=:'pedido_admin' and x->>'source'='account_manager' and x->>'kind'='identity.update'),
+ 'Painel do administrador recebe o pedido da loja sem dono');
+select public.decide_shop_change(:'pedido_admin',true);
+select public.unassign_account_manager_shop(:'gerente',:'outra');
+select set_config('request.jwt.claim.sub', :'gerente', true);
+select pg_temp.exigir_recusa(format('select public.get_managed_brand_settings(%L)', :'outra'),
+ 'Remoção da delegação vale imediatamente');
+reset role;
+select pg_temp.conferir((select tagline='Proposta assistida' from public.barbershop_settings where barbershop_id=:'outra')
+ and not exists(select from public.shop_members where barbershop_id=:'outra'),
+ 'Administrador decide sem criar sócio');

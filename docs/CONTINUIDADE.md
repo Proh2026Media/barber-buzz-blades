@@ -1,5 +1,9 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Prontidão e proteção da agenda (23/12/2026, Codex)
+
+[Registro operacional](implantacao-prontidao-2026-12-23.md). A planilha voltou a atualizar e os dois vínculos do Google permanecem em leitura. O banco protege os horários nos fluxos públicos, no aplicativo e no balcão. O administrador pode analisar propostas dos gerentes em lojas sem dono cadastrado. A entrada da loja também corrige a identidade em /auth. A operação segue acompanhada até reconciliar divergências. Nenhuma atribuição de conta ou envio de convite.
+
 ## Entrega — Ícone do Instagram nas páginas públicas (23/12/2026, Codex)
 
 A loja, o profissional, os contatos e a janela de perfis usam a mesma câmera em SVG, com lente central, ponto preenchido e margem interna. O formato do botão acompanha os cantos da loja. A conferência local cobriu os quatro modelos nas larguras de 320, 390, 768 e 1366 px com temas claro e escuro, as três opções de cantos e a abertura e o fechamento da janela. Os destinos dos links permanecem iguais.

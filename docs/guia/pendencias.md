@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**23/12/2026 · Disponibilidade, gestão e leitor corrigidos.** [Resultados e limites](../implantacao-prontidao-2026-12-23.md). Conferir na ficha da Externa as 15 linhas em revisão e um histórico com contato compartilhado. Conferir separadamente as 12 coincidências entre as agendas antes de concluir que são duplicações. O administrador mantém a operação e pode delegar por loja.
+
 **23/12/2026 · Ícone do Instagram — feito.** O símbolo foi padronizado nos contatos públicos, nas páginas da loja e do profissional e na janela de perfis. Verificado em 96 combinações no navegador.
 
 **23/12/2026 · Fonte no site da barbearia e do profissional — feito.** O nome da loja acompanha a fonte configurada nos quatro modelos. A interface recupera a fonte quando o arquivo chega tarde. [Validação em conexão lenta](../implantacao-fonte-titulos-2026-12-22.md).

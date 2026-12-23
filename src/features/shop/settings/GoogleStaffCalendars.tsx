@@ -69,6 +69,7 @@ export function GoogleStaffCalendars({
   const [data, setData] = useState<StaffSnapshot>();
   const [selection, setSelection] = useState<Selection>(empty);
   const [busy, setBusy] = useState(false);
+  const [agora, setAgora] = useState(Date.now);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState<"unlink" | "change" | null>(null);
@@ -147,6 +148,38 @@ export function GoogleStaffCalendars({
     return cancelLoading;
   }, [load, cancelLoading]);
 
+  // Atualiza apenas a cópia local. Nunca refaz uma escolha que está sendo editada.
+  const temVinculo = data?.links.some((item) => !!item.id);
+  useEffect(() => {
+    if (!temVinculo || blocked) return;
+    let vigente = true;
+    let buscando = false;
+    const atualizar = async () => {
+      if (document.hidden || buscando) return;
+      setAgora(Date.now());
+      if (person && changed) return;
+      const seq = sequence.current;
+      buscando = true;
+      try {
+        const proximo = await send({ operation: "list", link_id: link?.id ?? null });
+        if (vigente && seq === sequence.current) setData(proximo);
+      } catch {
+        // Preserva a última leitura e deixa o relógio indicar que ela venceu.
+      } finally {
+        buscando = false;
+      }
+    };
+    const timer = window.setInterval(atualizar, 60_000);
+    document.addEventListener("visibilitychange", atualizar);
+    return () => {
+      vigente = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", atualizar);
+    };
+  }, [temVinculo, blocked, person, changed, link?.id, send]);
+  const atrasada = (item?: Link) =>
+    !!item?.id && (!item.synced_at || !(Date.parse(item.synced_at) >= agora - 15 * 60_000));
+
   async function update(operation: "save" | "sync" | "unlink") {
     if (!person || blocked || link?.locked) return;
     const seq = ++sequence.current;
@@ -207,6 +240,7 @@ export function GoogleStaffCalendars({
       {!data && busy && (
         <LoadingState variant="list" count={2} label={t("integr.google.loadingCalendars")} />
       )}
+      {data?.links.some(atrasada) && <Notice tone="warning" title={t("gstaff.overdue")} />}
       {data && staff.length === 0 && <Notice tone="info" title={t("gstaff.empty")} />}
       {data && (
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
@@ -235,7 +269,14 @@ export function GoogleStaffCalendars({
                     {row?.locked ? t("gstaff.locked") : row?.calendar_name || t("gstaff.free")}
                   </span>
                 </span>
-                <Icon className="size-4 shrink-0" aria-hidden />
+                {atrasada(row) ? (
+                  <RefreshCw
+                    className="size-4 shrink-0 text-gold"
+                    aria-label={t("gstaff.overdue")}
+                  />
+                ) : (
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                )}
               </button>
             );
           })}
@@ -327,6 +368,7 @@ export function GoogleStaffCalendars({
                 <p className="text-muted-foreground">
                   {link.copy ? t("gstaff.enabled") : t("integr.google.readOnly")}
                 </p>
+                <p className="text-xs text-muted-foreground">{t("gstaff.automatic")}</p>
                 {link.synced_at && (
                   <p className="text-xs">
                     {t("integr.google.lastSync", {

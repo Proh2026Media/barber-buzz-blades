@@ -11,7 +11,8 @@ declare
   meta jsonb;
   n integer;
 begin
-  if session_user <> 'postgres' or current_user <> 'postgres' or to_regclass('pg_temp.espelho_resultado') is null then
+  if session_user <> 'postgres' or current_user <> 'postgres' or auth.uid() is not null
+     or nullif(current_setting('aurset.produtos',true),'') is not null or to_regclass('pg_temp.espelho_resultado') is null then
     raise exception 'O espelho exige uma única transação administrativa';
   end if;
   if not pg_try_advisory_xact_lock(hashtextextended('espelho-externa-elfsight',0)) then
@@ -210,6 +211,12 @@ begin
           end if;
         end loop;
         if cardinality(alteracoes)>0 then
+          if greatest(a.ends_at,fim)>statement_timestamp()
+            or exists(select from estoque_aurset.itens i where i.agendamento=a.id)
+            or exists(select from public.google_cancel_keys k where k.appointment_id=a.id)
+            or exists(select from public.google_staff_jobs j where j.appointment_id=a.id) then
+            raise exception using errcode='P1201',message='revisar_reserva_protegida';
+          end if;
           if alteracoes && array['shop_client_id','service_id','staff_id','starts_at','ends_at'] and
             (a.customer_id is not null or a.booked_by is not null or a.series_id is not null or a.status not in ('confirmed','completed','pending')
              or (base ? 'status' and base->>'status' <> a.status::text)) then

@@ -134,8 +134,7 @@ select pg_temp.expect_prep_error(format(
   'insert into public.appointments(barbershop_id, customer_id, service_id, staff_id, starts_at, ends_at)
    values (%L, %L, %L, %L, pg_temp.pmat(''10:30''), pg_temp.pmat(''11:00''))', :'shop_id', :'cust_id', :'corte', :'staff_s'),
   '23P01', 'Cliente: Corte às 10:30 deixaria o preparo dele em cima do Corte das 11:00');
-insert into public.appointments(barbershop_id, customer_id, service_id, staff_id, starts_at, ends_at)
-values (:'shop_id', :'cust_id', :'corte', :'staff_s', pg_temp.pmat('09:45'), pg_temp.pmat('10:15'));
+select public.create_direct_appointment(:'slug','s',:'corte',pg_temp.pmat('09:45'),pg_temp.pmat('10:15'));
 select pg_temp.check_prep(
   exists (select 1 from public.appointments where staff_id = :'staff_s' and starts_at = pg_temp.pmat('09:45')),
   'Cliente: Corte às 9:45 (depois do preparo) é aceito');
@@ -144,8 +143,8 @@ select set_config('request.jwt.claim.sub', '', true);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'owner_id', true);
-insert into public.appointments(barbershop_id, customer_id, service_id, staff_id, starts_at, ends_at)
-values (:'shop_id', :'owner_id', :'corte', :'staff_s', pg_temp.pmat('11:30'), pg_temp.pmat('12:00'));
+select public.book_for_client(:'shop_id',:'staff_s',:'corte',pg_temp.pmat('11:30'),
+  :'cust_id',null,null,null,null,null);
 select pg_temp.check_prep(
   exists (select 1 from public.appointments where staff_id = :'staff_s' and starts_at = pg_temp.pmat('11:30')),
   'Painel: dono encaixa às 11:30 mesmo dentro do preparo');

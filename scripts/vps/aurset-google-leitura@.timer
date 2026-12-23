@@ -1,0 +1,10 @@
+[Unit]
+Description=Aurset • ler agendas profissionais a cada minuto (%i)
+
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

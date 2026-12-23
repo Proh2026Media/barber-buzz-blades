@@ -238,6 +238,10 @@ export const enUS: Record<MessageKey, string> = {
   "site.loja": "Shop link",
   "site.pwa": "Installed app",
   "site.web": "Browser",
+  "gstaff.overdue":
+    "The calendar is out of date. New bookings for this professional are paused until the next sync. Tap Sync calendar.",
+  "gstaff.automatic":
+    "Busy times from Google automatically block slots for this professional only.",
   "gstaff.accountInUse":
     "This account has linked calendars. Reconnect the same account or unlink its calendars before switching.",
   "gstaff.title": "Calendars by professional",
@@ -260,7 +264,7 @@ export const enUS: Record<MessageKey, string> = {
   "gstaff.previous": "Previously selected",
   "gstaff.copy": "Send appointments for {name} at this shop to Google",
   "gstaff.hint":
-    "Includes upcoming appointments, changes and cancellations. Client names stay in Aurset.",
+    "If enabled, the calendar receives client names, services and a cancellation link that works without signing in. Check who has access.",
   "gstaff.save": "Save and sync",
   "gstaff.enabled": "Automatic updates are on",
   "gstaff.pending": "Pending updates to Google ({count})",
@@ -2094,6 +2098,7 @@ export const enUS: Record<MessageKey, string> = {
   "eq.diff.newPhoto": "New photo",
   "eq.diff.noPhoto": "No photo",
   "eq.diff.link": "Booking link",
+  "eq.gov.assisted": "Branding approvals",
   "eq.gov.title": "Owner approvals",
   "eq.gov.loading": "Looking for requests…",
   "eq.gov.allClear": "All caught up: no change is waiting for a decision.",
@@ -3005,6 +3010,11 @@ export const enUS: Record<MessageKey, string> = {
   "plat.appearance.submit": "Submit for approval",
   "plat.appearance.submitted": "Request submitted for approval.",
   "plat.shops.customize": "Customize",
+  "externaSync.protected": "Booking preserved. Check the spreadsheet change.",
+  "externaSync.overlap": "Bookings overlapping Google events ({total})",
+  "externaSync.sameTime":
+    "Of these, {exact} have the same start and end times. Check if they represent the same appointment before making changes.",
+  "externaSync.googleLate": "Calendars due for an update ({total}). Check the Google connection.",
   "externaSync.titulo": "Spreadsheet sync",
   "externaSync.linha": "Row {linha}",
   "externaSync.telefone": "Check the phone number",

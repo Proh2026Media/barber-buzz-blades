@@ -52,7 +52,8 @@ begin
     select x.oid,x.tgname,x.tgqual,x.tgtype from pg_trigger x
     where x.tgrelid='public.appointments'::regclass and not x.tgisinternal and x.tgname in
       ('appointments_google_push_trg','appointments_web_push_notify_trg','appointments_whatsapp_notify_trg',
-       'appointments_availability_signal','appointments_award_points','wake_care_cycle_appointment','appointments_validate_booking_trg')
+       'appointments_availability_signal','appointments_award_points','wake_care_cycle_appointment','appointments_validate_booking_trg',
+       'google_staff_appointment','site_conferir')
   loop
     original := pg_get_triggerdef(t.oid);
     select g.definicao_instalada into guardada from manutencao.espelho_externa_gatilhos g where g.nome=t.tgname;
@@ -89,6 +90,30 @@ begin
     insert into manutencao.espelho_externa_gatilhos
       select t.tgname,original,pg_get_triggerdef(x.oid) from pg_trigger x
       where x.tgrelid='public.appointments'::regclass and x.tgname=t.tgname;
+  end loop;
+
+  -- Permanecem ativos. Uma troca de função, eventos ou WHEN exige nova revisão.
+  -- Não há exclusão, separação de itens nem troca de reserva com produtos no leitor.
+  for t in
+    select x.oid,x.tgname,x.tgenabled,x.tgfoid,x.tgtype,x.tgqual is not null as tem_condicao,
+           esperado.funcao,esperado.tipo,esperado.condicional
+    from (values
+      ('google_discard_cancel_key','public.google_discard_cancel_key()',17,true),
+      ('reservar_produtos','estoque_aurset.separar()',5,true),
+      ('devolver_produtos','estoque_aurset.devolver()',17,true),
+      ('apagar_produtos','estoque_aurset.devolver()',9,false)
+    ) esperado(nome,funcao,tipo,condicional)
+    join pg_trigger x on x.tgname=esperado.nome and x.tgrelid='public.appointments'::regclass
+  loop
+    original:=pg_get_triggerdef(t.oid);
+    select g.definicao_instalada into guardada from manutencao.espelho_externa_gatilhos g where g.nome=t.tgname;
+    if t.tgenabled<>'O' or t.tgfoid is distinct from to_regprocedure(t.funcao)
+       or t.tgtype<>t.tipo or t.tem_condicao<>t.condicional
+       or (guardada is not null and original<>guardada) then
+      raise exception 'Revisar gatilho ativo %',t.tgname;
+    end if;
+    insert into manutencao.espelho_externa_gatilhos values(t.tgname,original,original)
+      on conflict(nome) do nothing;
   end loop;
 end $$;
 

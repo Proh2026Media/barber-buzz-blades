@@ -154,6 +154,13 @@ select pg_temp.p70_error($s$select public.decide_shop_change((select (result->>'
  '40001','P70: nova participação não aproveita autorização antiga');
 select public.decide_shop_change((select (result->>'request_id')::uuid from p70_results where label='sociedade'),false);
 select set_config('request.jwt.claim.sub',:'owner_id',true);
+select pg_temp.p70_error(format($s$select public.request_weekly_break_change(%L,'create',pg_temp.p70_payload())$s$,:'shop_id'),
+ '42501','P70: participação minoritária não administra a pausa da loja');
+reset role;
+select set_config('app.approved_shop_change','on',true);
+update public.shop_members set ownership_percent=50 where barbershop_id=:'shop_id' and role in ('owner','partner');
+select set_config('app.approved_shop_change','',true);
+set local role authenticated;
 insert into p70_results(label,payload) values('permissoes',pg_temp.p70_payload());
 update p70_results set result=public.request_weekly_break_change(:'shop_id','create',payload) where label='permissoes';
 reset role;
@@ -166,6 +173,12 @@ select set_config('request.jwt.claim.sub',:'owner_id',true);
 select pg_temp.p70_error(format($s$select public.request_weekly_break_change(%L,'create',(select payload from p70_results where label='permissoes'))$s$,:'shop_id'),
  '42501','P70: perder gerência bloqueia novos pedidos apesar de shop_admin legado');
 select set_config('request.jwt.claim.sub',:'partner_id',true);
+reset role;
+select set_config('app.approved_shop_change','on',true);
+update public.shop_members set ownership_percent=case when role='owner' then 40 else 60 end
+ where barbershop_id=:'shop_id' and role in ('owner','partner');
+select set_config('app.approved_shop_change','',true);
+set local role authenticated;
 select pg_temp.p70_check(public.request_weekly_break_change(:'shop_id','create',pg_temp.p70_payload())->>'status'='applied',
  'P70: sócio majoritário aplica diretamente com registro');
 

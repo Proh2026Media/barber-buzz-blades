@@ -257,7 +257,7 @@ function RootComponent() {
   const rota = useRouterState({ select: (estado) => estado.matches.at(-1)?.routeId });
   const corrigindo = useRef(false);
   useEffect(() => {
-    if (rota !== "/" && rota !== "/app" && rota !== "/$barberSlug") return;
+    if (rota !== "/" && rota !== "/app" && rota !== "/auth" && rota !== "/$barberSlug") return;
     if (corrigindo.current || identidade?.dominio === window.location.hostname) return;
     corrigindo.current = true;
     // O proxy pode devolver a identidade da plataforma. Aguarde os dados do

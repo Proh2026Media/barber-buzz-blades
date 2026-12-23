@@ -92,6 +92,18 @@ update espelho_meta set registro=registro || '{"total_linhas":5}';
 select pg_temp.conferir(resumo @> '{"criadas":1,"atualizadas":0,"pendencias_por_motivo":{"regra_de_agenda_ou_cadastro":1}}'
   and (select status='confirmed' from public.appointments a join manutencao.espelho_externa_linhas l on l.agendamento_id=a.id where l.chave=repeat('e',64)),
   'futuro disponível é confirmado e expediente continua protegido') from espelho_resultado;
+savepoint proteger_futuro;
+select pg_temp.proximo();
+update espelho_linhas set registro=registro || '{"inicio":"2099-02-03T11:00:00","fim":"2099-02-03T11:30:00"}'
+  where registro->>'linha'='6';
+\ir sincronizar.sql
+select pg_temp.conferir(resumo @> '{"criadas":0,"atualizadas":0,"pendencias_por_motivo":{"revisar_reserva_protegida":1}}'
+ and exists(select from public.appointments where starts_at='2099-02-03 09:00-03')
+ and not exists(select from public.google_staff_jobs j join manutencao.espelho_externa_linhas l on j.appointment_id=l.agendamento_id)
+ and not exists(select from estoque_aurset.itens where loja='a5c2b03b-1e30-4446-b013-8cb8a9d8c447')
+ and not exists(select from public.email_outbox where barbershop_id='a5c2b03b-1e30-4446-b013-8cb8a9d8c447'),
+ 'divergência não altera a reserva, não dispara avisos e não separa produtos') from espelho_resultado;
+rollback to proteger_futuro;
 do $$
 declare b uuid; st uuid; sv uuid;
 begin
@@ -104,5 +116,34 @@ begin
     raise exception 'Uma outra unidade perdeu a validação';
   exception when sqlstate '22023' then null; end;
 end $$;
+-- Conferência agregada sem enviar nada ao Google.
+savepoint monitor_ensaio;
+\ir monitor.sql
+insert into externa_monitor.estado(loja,sucesso,totais)
+  select 'a5c2b03b-1e30-4446-b013-8cb8a9d8c447',now(),resumo from espelho_resultado;
+do $monitor$
+declare
+  admin_id uuid:=gen_random_uuid(); loja uuid:='a5c2b03b-1e30-4446-b013-8cb8a9d8c447';
+  profissional uuid; c uuid; link uuid; dados jsonb;
+begin
+  begin perform public.platform_externa_sync_status(loja);
+    raise exception 'Acesso indevido ao monitor'; exception when insufficient_privilege then null; end;
+  insert into auth.users(id,email,raw_user_meta_data) values(admin_id,admin_id||'@example.invalid','{}');
+  insert into public.memberships(user_id,role) values(admin_id,'platform_admin');
+  insert into public.google_connections(user_id,access_token) values(admin_id,'teste') returning id into c;
+  select id into strict profissional from public.staff where barbershop_id=loja and booking_slug='ezequiel';
+  link:=public.google_staff_configure(admin_id,c,loja,profissional,null,'agenda-simulada','Ensaio',false);
+  perform set_config('request.jwt.claim.sub',admin_id::text,true);
+  if public.platform_externa_sync_status(gen_random_uuid()) is not null or
+     (public.platform_externa_sync_status(loja)->>'agendasAtrasadas')::int is distinct from 1
+     then raise exception 'Falhou o aviso da primeira leitura ou o isolamento'; end if;
+  perform public.google_staff_import(admin_id,loja,profissional,link,clock_timestamp(),
+    '[{"id":"dia","starts_at":"2099-02-03T00:00:00Z","ends_at":"2099-02-04T00:00:00Z","title":"privado","all_day":true},
+      {"id":"hora","starts_at":"2099-02-03T12:00:00Z","ends_at":"2099-02-03T12:30:00Z","title":"privado","all_day":false}]');
+  dados:=public.platform_externa_sync_status(loja);
+  if not (dados @> '{"agendasAtrasadas":0,"coincidencias":1,"intervalosIguais":1}'::jsonb)
+    or dados::text like '%privado%' or dados::text like '%agenda-simulada%' then raise exception 'Conferir totais e sigilo'; end if;
+end $monitor$;
+rollback to monitor_ensaio;
 \ir teste-contatos.sql
 rollback;

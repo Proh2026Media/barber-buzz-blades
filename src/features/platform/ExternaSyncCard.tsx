@@ -110,6 +110,17 @@ export function ExternaSyncCard({ shopId, timezone }: { shopId: string; timezone
               </div>
             ))}
           </dl>
+          {!falha && dados.agendasAtrasadas > 0 && (
+            <Notice
+              tone="warning"
+              title={t("externaSync.googleLate", { total: dados.agendasAtrasadas })}
+            />
+          )}
+          {!falha && dados.coincidencias > 0 && (
+            <Notice tone="info" title={t("externaSync.overlap", { total: dados.coincidencias })}>
+              {t("externaSync.sameTime", { exact: dados.intervalosIguais })}
+            </Notice>
+          )}
           {dados.revisao.length > 0 && (
             <ul className="divide-y divide-border border-t border-border">
               {dados.revisao.map(({ linha, motivo }) => (

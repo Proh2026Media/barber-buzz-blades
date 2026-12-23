@@ -240,6 +240,10 @@ export const ptBR = {
   "site.loja": "Link da barbearia",
   "site.pwa": "Aplicativo instalado",
   "site.web": "Navegador",
+  "gstaff.overdue":
+    "A leitura está atrasada. Novas reservas deste profissional ficam pausadas até a próxima sincronização. Toque em Sincronizar agenda.",
+  "gstaff.automatic":
+    "Lemos os horários ocupados do Google automaticamente. Só a agenda deste profissional é bloqueada.",
   "gstaff.accountInUse":
     "Esta conta já tem agendas vinculadas. Reconecte a mesma conta ou desvincule as agendas antes de trocar.",
   "gstaff.title": "Agenda por profissional",
@@ -262,7 +266,7 @@ export const ptBR = {
   "gstaff.previous": "Escolha anterior",
   "gstaff.copy": "Enviar ao Google os horários de {name} nesta loja",
   "gstaff.hint":
-    "Inclui horários futuros, remarcações e cancelamentos. Os nomes dos clientes ficam na Aurset.",
+    "Ao ativar o envio, a agenda escolhida recebe o nome do cliente, o serviço e um link que permite cancelar sem login. Confira com quem ela é compartilhada.",
   "gstaff.save": "Salvar e sincronizar",
   "gstaff.enabled": "Envio automático ativado",
   "gstaff.pending": "Cópias pendentes no Google ({count})",
@@ -2111,6 +2115,7 @@ export const ptBR = {
   "eq.diff.newPhoto": "Foto nova",
   "eq.diff.noPhoto": "Sem foto",
   "eq.diff.link": "Link de agendamento",
+  "eq.gov.assisted": "Aprovações de identidade visual",
   "eq.gov.title": "Aprovações entre donos",
   "eq.gov.loading": "Buscando pedidos…",
   "eq.gov.allClear": "Tudo em dia: nenhuma mudança esperando decisão.",
@@ -3019,6 +3024,12 @@ export const ptBR = {
   "plat.appearance.submit": "Enviar para aprovação",
   "plat.appearance.submitted": "Pedido enviado para aprovação.",
   "plat.shops.customize": "Personalizar",
+  "externaSync.protected": "Reserva preservada. Confira a alteração da planilha.",
+  "externaSync.overlap": "Reservas com horário em comum com o Google ({total})",
+  "externaSync.sameTime":
+    "Em {exact} delas, o início e o fim são iguais. Confira se é o mesmo atendimento antes de alterar a reserva.",
+  "externaSync.googleLate":
+    "Agendas sem leitura atualizada ({total}). Confira a conexão com o Google.",
   "externaSync.titulo": "Sincronização da planilha",
   "externaSync.linha": "Linha {linha}",
   "externaSync.telefone": "Conferir telefone",

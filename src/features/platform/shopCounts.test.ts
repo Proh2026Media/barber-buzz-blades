@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { lerSituacaoPlanilha, motivoDaRevisao } from "./externa-sync-status.ts";
 import { countByShop, countsFor, uniqueAdmins, type MembershipRow } from "./shopCounts.ts";
 
 const memberships: MembershipRow[] = [
@@ -33,4 +34,28 @@ test("lista vazia do banco não volta ao papel antigo", () => {
   const counts = countByShop(memberships, []);
   assert.equal(countsFor(counts, "a").admins, 0);
   assert.equal(uniqueAdmins(memberships, []), 0);
+});
+
+test("o monitor distingue pendências de importação das reservas já existentes", () => {
+  const dados = {
+    estado: "revisar",
+    tentativa: null,
+    sucesso: null,
+    mudanca: null,
+    linhas: 8,
+    vinculadas: 6,
+    pendentes: 1,
+    ausentes: 0,
+    excluidas: 1,
+    revisao: [{ linha: 3, motivo: "revisar_reserva_protegida" }],
+    agendasAtrasadas: 1,
+    coincidencias: 2,
+    intervalosIguais: 1,
+  };
+  const atual = lerSituacaoPlanilha(dados);
+  assert.equal(atual?.pendentes, 1);
+  assert.equal(atual?.coincidencias, 2);
+  assert.equal(motivoDaRevisao(dados.revisao[0].motivo), "externaSync.protected");
+  assert.throws(() => lerSituacaoPlanilha({ ...dados, intervalosIguais: 3 }), TypeError);
+  assert.throws(() => lerSituacaoPlanilha({ ...dados, agendasAtrasadas: -1 }), TypeError);
 });

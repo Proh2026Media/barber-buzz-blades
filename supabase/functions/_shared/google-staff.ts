@@ -14,6 +14,7 @@ type GoogleEvent = {
   id?: string;
   summary?: string;
   status?: string;
+  transparency?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
   extendedProperties?: { private?: Record<string, string> };
@@ -68,21 +69,29 @@ export async function readProfessionalEvents(token: string, calendar: string, no
       timeMax: new Date(now + 60 * 86400000).toISOString(),
       singleEvents: "true",
       orderBy: "startTime",
-      fields: "nextPageToken,items(id,status,summary,start,end,extendedProperties/private)",
+      fields:
+        "nextPageToken,items(id,status,transparency,summary,start,end,extendedProperties/private)",
     },
     token,
   );
   const events = new Map<string, object>();
   for (const item of items) {
     if (
-      !item.id ||
+      item.transparency === "transparent" ||
       item.status === "cancelled" ||
       item.extendedProperties?.private?.barbaCabeloAppointmentId
     )
       continue;
     const start = item.start?.dateTime ?? item.start?.date;
     const end = item.end?.dateTime ?? item.end?.date;
-    if (!start || !end) continue;
+    if (
+      !item.id ||
+      !start ||
+      !end ||
+      !!item.start?.date !== !!item.end?.date ||
+      !(Date.parse(end) > Date.parse(start))
+    )
+      throw new Error("GOOGLE_INCOMPLETE");
     events.set(item.id, {
       id: item.id,
       title: item.summary ?? null,
@@ -92,6 +101,51 @@ export async function readProfessionalEvents(token: string, calendar: string, no
     });
   }
   return [...events.values()];
+}
+
+type ReadJob = {
+  actor: string;
+  connection_id: string;
+  calendar_id: string;
+  shop_id: string;
+  staff_id: string;
+  link_id: string;
+};
+
+// Somente a fila privada fornece os destinos. Uma agenda com erro mantém a última
+// cópia e não interrompe a leitura de outros profissionais da mesma conta.
+export async function refreshStaffCalendars(
+  rpc: RPC,
+  access: (connection: string, actor: string) => Promise<string>,
+) {
+  const jobs = (await rpc("google_staff_due_reads", {})) as ReadJob[];
+  const tokens = new Map<string, Promise<string>>();
+  let done = 0;
+  for (let i = 0; i < jobs.length; i += 4) {
+    await Promise.all(
+      jobs.slice(i, i + 4).map(async (job) => {
+        try {
+          const key = job.actor + "/" + job.connection_id;
+          const token = tokens.get(key) ?? access(job.connection_id, job.actor);
+          tokens.set(key, token);
+          const started = Date.now();
+          const events = await readProfessionalEvents(await token, job.calendar_id, started);
+          await rpc("google_staff_import", {
+            p_actor: job.actor,
+            p_shop: job.shop_id,
+            p_staff: job.staff_id,
+            p_link: job.link_id,
+            p_started: new Date(started).toISOString(),
+            p_events: events,
+          });
+          done++;
+        } catch {
+          // Não registrar o conteúdo do evento, o endereço ou o erro do provedor.
+        }
+      }),
+    );
+  }
+  return { claimed: jobs.length, done, failed: jobs.length - done };
 }
 
 export type StaffRequest = {

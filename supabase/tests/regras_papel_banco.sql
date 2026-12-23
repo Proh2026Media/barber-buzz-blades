@@ -111,10 +111,8 @@ reset role;
 select set_config('request.jwt.claim.sub', employee_id::text, true) from rp_ctx;
 set local role authenticated;
 select pg_temp.check_rp(
-  exists (
-    select 1 from rp_ctx c, public.list_shop_blocks(c.shop_id, now()) l
-    where l.id = c.assoc_block and l.reason is null and l.staff_display_name is null),
-  'Contratado também não recebe nome nem motivo do colega');
+  not exists(select 1 from rp_ctx c, public.list_shop_blocks(c.shop_id,now()) l where l.id=c.assoc_block),
+  'Contratado sem permissão não recebe sequer a linha do colega');
 reset role;
 
 select set_config('request.jwt.claim.sub', owner_id::text, true) from rp_ctx;

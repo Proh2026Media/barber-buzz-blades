@@ -243,6 +243,10 @@ export const es: Record<MessageKey, string> = {
   "site.loja": "Enlace de la barbería",
   "site.pwa": "Aplicación instalada",
   "site.web": "Navegador",
+  "gstaff.overdue":
+    "La agenda está desactualizada. Las nuevas reservas de este profesional se pausan hasta la próxima sincronización. Pulsa Sincronizar agenda.",
+  "gstaff.automatic":
+    "Los horarios ocupados de Google se leen automáticamente y solo bloquean la agenda de este profesional.",
   "gstaff.accountInUse":
     "Esta cuenta ya tiene calendarios vinculados. Vuelve a conectar la misma cuenta o desvincula sus calendarios antes de cambiar.",
   "gstaff.title": "Calendario por profesional",
@@ -265,7 +269,7 @@ export const es: Record<MessageKey, string> = {
   "gstaff.previous": "Selección anterior",
   "gstaff.copy": "Enviar a Google las citas de {name} en este local",
   "gstaff.hint":
-    "Incluye citas futuras, cambios y cancelaciones. Los nombres de clientes se quedan en Aurset.",
+    "Si activas el envío, la agenda recibe el nombre del cliente, el servicio y un enlace para cancelar sin iniciar sesión. Comprueba con quién se comparte.",
   "gstaff.save": "Guardar y sincronizar",
   "gstaff.enabled": "Envío automático activado",
   "gstaff.pending": "Copias pendientes en Google ({count})",
@@ -2123,6 +2127,7 @@ export const es: Record<MessageKey, string> = {
   "eq.diff.newPhoto": "Foto nueva",
   "eq.diff.noPhoto": "Sin foto",
   "eq.diff.link": "Enlace de reservas",
+  "eq.gov.assisted": "Aprobaciones de identidad visual",
   "eq.gov.title": "Aprobaciones entre dueños",
   "eq.gov.loading": "Buscando solicitudes…",
   "eq.gov.allClear": "Todo al día: ningún cambio espera decisión.",
@@ -3040,6 +3045,11 @@ export const es: Record<MessageKey, string> = {
   "plat.appearance.submit": "Enviar para aprobación",
   "plat.appearance.submitted": "Solicitud enviada para aprobación.",
   "plat.shops.customize": "Personalizar",
+  "externaSync.protected": "Reserva conservada. Revisa el cambio en la hoja de cálculo.",
+  "externaSync.overlap": "Reservas que coinciden con Google ({total})",
+  "externaSync.sameTime":
+    "En {exact} de ellas coinciden el inicio y el fin. Comprueba si es la misma cita antes de cambiarla.",
+  "externaSync.googleLate": "Agendas sin actualizar ({total}). Revisa la conexión con Google.",
   "externaSync.titulo": "Sincronización de la hoja de cálculo",
   "externaSync.linha": "Fila {linha}",
   "externaSync.telefone": "Revisar teléfono",

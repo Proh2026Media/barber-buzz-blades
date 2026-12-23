@@ -242,6 +242,10 @@ export const ptPT: Record<MessageKey, string> = {
   "site.loja": "Endereço da barbearia",
   "site.pwa": "Aplicação instalada",
   "site.web": "Navegador",
+  "gstaff.overdue":
+    "A leitura está atrasada. As novas marcações deste profissional estão suspensas até à próxima sincronização. Toque em Sincronizar agenda.",
+  "gstaff.automatic":
+    "Os horários ocupados do Google são lidos automaticamente. Apenas a agenda deste profissional fica bloqueada.",
   "gstaff.accountInUse":
     "Esta conta já tem calendários associados. Volte a ligar a mesma conta ou remova as associações antes de mudar.",
   "gstaff.title": "Agenda por profissional",
@@ -264,7 +268,7 @@ export const ptPT: Record<MessageKey, string> = {
   "gstaff.previous": "Escolha anterior",
   "gstaff.copy": "Enviar para o Google as marcações de {name} nesta loja",
   "gstaff.hint":
-    "Inclui marcações futuras, alterações e cancelamentos. Os nomes dos clientes ficam na Aurset.",
+    "Ao ativar o envio, a agenda escolhida recebe o nome do cliente, o serviço e uma ligação para cancelar sem iniciar sessão. Verifique com quem é partilhada.",
   "gstaff.save": "Guardar e sincronizar",
   "gstaff.enabled": "Envio automático ativado",
   "gstaff.pending": "Cópias pendentes no Google ({count})",
@@ -2117,6 +2121,7 @@ export const ptPT: Record<MessageKey, string> = {
   "eq.diff.newPhoto": "Fotografia nova",
   "eq.diff.noPhoto": "Sem fotografia",
   "eq.diff.link": "Link de marcação",
+  "eq.gov.assisted": "Aprovações de identidade visual",
   "eq.gov.title": "Aprovações entre donos",
   "eq.gov.loading": "A procurar pedidos…",
   "eq.gov.allClear": "Tudo em dia: nenhuma alteração à espera de decisão.",
@@ -3028,6 +3033,12 @@ export const ptPT: Record<MessageKey, string> = {
   "plat.appearance.submit": "Enviar para aprovação",
   "plat.appearance.submitted": "Pedido enviado para aprovação.",
   "plat.shops.customize": "Personalizar",
+  "externaSync.protected": "Marcação preservada. Confira a alteração da folha de cálculo.",
+  "externaSync.overlap": "Marcações que coincidem com o Google ({total})",
+  "externaSync.sameTime":
+    "Em {exact} delas, o início e o fim são iguais. Confirme se é a mesma marcação antes de a alterar.",
+  "externaSync.googleLate":
+    "Agendas sem leitura atualizada ({total}). Verifique a ligação ao Google.",
   "externaSync.titulo": "Sincronização da folha de cálculo",
   "externaSync.linha": "Linha {linha}",
   "externaSync.telefone": "Verificar telefone",

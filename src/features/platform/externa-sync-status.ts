@@ -14,6 +14,9 @@ const estados = ["ok", "erro", "atrasado", "revisar"] as const;
 
 export type SituacaoPlanilha = {
   estado: (typeof estados)[number];
+  agendasAtrasadas: number;
+  coincidencias: number;
+  intervalosIguais: number;
   revisao: { linha: number; motivo: string }[];
 } & Record<(typeof CONTAGENS)[number], number | null> &
   Record<(typeof HORARIOS)[number], string | null>;
@@ -23,6 +26,9 @@ export function lerSituacaoPlanilha(valor: unknown): SituacaoPlanilha | null {
   if (valor === null) return null;
   if (!valor || typeof valor !== "object" || Array.isArray(valor)) throw new TypeError();
   const obj: Record<string, unknown> = {
+    agendasAtrasadas: 0,
+    coincidencias: 0,
+    intervalosIguais: 0,
     historicoVinculado: null,
     historicoRevisao: null,
     ...valor,
@@ -39,6 +45,12 @@ export function lerSituacaoPlanilha(valor: unknown): SituacaoPlanilha | null {
     if (typeof numero !== "number" || !Number.isSafeInteger(numero) || numero < 0)
       throw new TypeError();
   }
+  for (const campo of ["agendasAtrasadas", "coincidencias", "intervalosIguais"]) {
+    const total = obj[campo];
+    if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0)
+      throw new TypeError();
+  }
+  if (Number(obj.intervalosIguais) > Number(obj.coincidencias)) throw new TypeError();
   for (const campo of HORARIOS) {
     const data = obj[campo];
     if (data !== null && (typeof data !== "string" || !Number.isFinite(Date.parse(data)))) {
@@ -92,6 +104,8 @@ export function motivoDaRevisao(motivo: string) {
     case "prova_insuficiente":
     case "ficha_em_revisao":
       return "externaSync.revisarTitular";
+    case "revisar_reserva_protegida":
+      return "externaSync.protected";
     case "horario_ocupado":
       return "externaSync.ocupado";
     case "catalogo_inativo":

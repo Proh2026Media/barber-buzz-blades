@@ -179,6 +179,8 @@ Versões atuais das funções:
 
 ### 5.3 Gerente de conta
 
+**23/12/2026.** O administrador da plataforma pode acompanhar em **Ajustes → Equipe** as propostas de identidade visual de outro gerente na loja gerenciada. A lista é limitada às solicitações de identidade enviadas pelo gerente. O vínculo precisa continuar ativo no momento da aprovação. Isso também vale para uma loja sem dono local e não atribui participação societária. [Ensaio e operação](../implantacao-prontidao-2026-12-23.md).
+
 - Em **Plataforma → Acessos → Gerentes de conta → Vincular gerente**, o administrador escolhe a conta e o estabelecimento. Também pode abrir a ficha do estabelecimento e atribuir o gerente ali. O vínculo permite gerenciar equipe e permissões. A visualização de números é opcional. O convite usa a função `invite-shop-admin`, cuja publicação foi registrada em 13/10/2026. [Registro de implantação](../implantacao-convite-papeis-2026-10-13.md).
 - No domínio principal, o gerente abre **Minhas áreas → Estabelecimentos atribuídos**, escolhe a loja e entra em **Identidade visual** ou **Página do estabelecimento**. Ao tocar em **Enviar para aprovação**, a proposta entra nas decisões dos donos da loja. A configuração passa a valer após a aprovação. O acesso usa a sessão do próprio gerente. [Rota da gerência](../../src/routes/gerencia.estabelecimentos.tsx).
 - A lista inclui somente lojas ativas atribuídas. A leitura, a solicitação e a aplicação verificam o vínculo no banco. O administrador usa o editor direto na lista de estabelecimentos da plataforma, inclusive quando acumula o papel de gerente. [Migração de personalização assistida](../../supabase/migrations/20261126010000_personalizacao_assistida.sql).
