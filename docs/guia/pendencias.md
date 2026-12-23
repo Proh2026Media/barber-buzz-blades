@@ -1,6 +1,6 @@
 # Pendências — lista única e priorizada
 
-**22/12/2026 · Fonte dos títulos em páginas sem agenda.** [Migração e roteiro de reversão](../implantacao-fonte-titulos-2026-12-22.md). Após autorização, instalar a leitura de `font_scope` na VPS com backup e ensaio revertido. O site com agenda pública já consulta a preferência na própria loja.
+**23/12/2026 · Fonte dos títulos em páginas sem agenda — feito.** A VPS devolve `font_scope` na consulta do site, inclusive para o perfil individual. [Resultados e roteiro de reversão](../implantacao-fonte-titulos-2026-12-22.md).
 
 **22/12/2026 · Estoque híbrido e vendas · implementado.** [Piloto validado na Loja Teste B, comandos de distribuição e retorno](../implantacao-produtos-2026-12-22.md). Não reaplicar a migração. Cada unidade escolhe o que ativar em Ajustes → Produtos e vendas.
 

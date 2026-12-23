@@ -10,9 +10,13 @@ Revisão de 23/12/2026, horário de Brasília. A alteração visual parte da ver
 
 ## Compatibilidade e estado do banco
 
-A publicação do site funciona com a consulta antiga. Se `site_publico` devolver uma página da loja sem `font_scope` e com agendamento público, a vitrine e a entrada consultam o catálogo já disponível no mesmo domínio e validam o identificador da loja. Para páginas sem agenda, permanece a preferência de somente cabeçalho até a instalação da migração. Uma resposta ausente ou de outra loja nunca fornece a preferência.
+Em 23/12/2026, após conferir o backup completo do banco e testar a restauração da função anterior, aplicamos `20261223001000_fonte_titulos_site.sql` na VPS. A consulta `public.site_publico(text,text,boolean)` passou a devolver `barbershop_settings.font_scope` mesmo com a agenda oculta. Nos quatro domínios, o único campo acrescentado à resposta foi `font_scope`. As permissões e os cadastros permaneceram iguais. Não reaplicar a migração se a função já devolver o campo.
 
-A migração está ensaiada em banco local. Sua aplicação na VPS é separada da publicação do site e depende de autorização. Ela acrescenta o campo existente `barbershop_settings.font_scope` à resposta de `public.site_publico(text,text,boolean)`. Não altera cadastros, papéis ou permissões. Se a definição divergir da esperada, a migração falha. Não reaplicar se a função já devolver o campo.
+A Externa e os dois perfis públicos exibiram Benguiat nos títulos. As outras três lojas retornaram a preferência “Somente cabeçalho”. Todas têm agenda pública ativa. Para testar a agenda oculta, usamos lojas e profissionais temporários em transações revertidas antes e depois da instalação. A consulta de agenda permaneceu bloqueada para visitantes e nenhum registro de teste ficou no banco.
+
+Com as respostas desse ensaio, conferimos a fonte desenhada pelo navegador em 32 telas dos quatro modelos, combinando loja e perfil, os dois escopos e larguras de 390 e 1366 px. Os horários mantiveram a fonte de leitura e as páginas fizeram zero consultas à agenda.
+
+Se houver reversão da função, a vitrine e a entrada ainda consultam o catálogo do mesmo domínio em lojas com agenda pública e validam o identificador da loja. Em páginas sem agenda nem `font_scope`, o padrão é “Somente cabeçalho”.
 
 ## Verificação local
 
@@ -36,7 +40,7 @@ rodar() { docker exec -i "$DB" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgre
 docker exec "$DB" pg_dump -U postgres -d postgres -Fc > "$PASTA/banco.dump"
 docker exec -i "$DB" pg_restore --list < "$PASTA/banco.dump" > "$PASTA/indice"
 docker exec -i "$DB" pg_restore --file=/dev/null < "$PASTA/banco.dump"
-rodar -Atc "select pg_get_functiondef('public.site_publico(text,text,boolean)'::regprocedure) || ';'" > "$PASTA/anterior.sql"
+rodar -Atc "select pg_get_functiondef('public.site_publico(text,text,boolean)'::regprocedure) || ';'" < /dev/null > "$PASTA/anterior.sql"
 test -s "$PASTA/anterior.sql"
 { echo 'begin;'; cat "$SQL" "$TESTE"; echo 'rollback;'; } | rodar
 ```
@@ -45,7 +49,7 @@ Conferir o aviso de sucesso e o `ROLLBACK`. Se todos os testes passarem e a apli
 
 ```bash
 rodar --single-transaction < "$SQL"
-rodar -Atc "select public.site_publico('externabarbearia.aurset.app')->>'font_scope'"
+rodar -Atc "select public.site_publico('externabarbearia.aurset.app')->>'font_scope'" < /dev/null
 ```
 
 Comparar o resultado com a opção salva. Testar também uma página com a agenda oculta. Para reverter, confirmar que a função não recebeu outra alteração desde a instalação e executar `rodar --single-transaction < "$PASTA/anterior.sql"`. Não é necessário reiniciar serviços.

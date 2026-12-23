@@ -1,8 +1,8 @@
 # Transição para a próxima IA — Barba & Cabelo
 
-**23/12/2026 · Horários e fonte da barbearia.** O quadro semanal passou a compartilhar o movimento de expansão e recolhimento nos quatro modelos, nos perfis e na agenda. A opção “Cabeçalho e títulos” abrange a faixa de funcionamento, as chamadas das seções, os nomes da equipe e dos serviços, os títulos das fotos e as perguntas frequentes. [Escopo, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). A migração de leitura continua pendente para páginas sem agenda pública.
+**23/12/2026 · Horários e fonte da barbearia.** O quadro semanal passou a compartilhar o movimento de expansão e recolhimento nos quatro modelos, nos perfis e na agenda. A opção “Cabeçalho e títulos” abrange a faixa de funcionamento, as chamadas das seções, os nomes da equipe e dos serviços, os títulos das fotos e as perguntas frequentes. [Escopo, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). A migração de leitura foi aplicada na VPS após backup e ensaio de reversão. A fonte foi conferida nas quatro lojas e em 32 telas sem agenda pública, com dados temporários de loja e profissional.
 
-**22/12/2026 · Scroll, fonte dos títulos e produtos.** [Ajustes, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). No Scroll, a própria faixa de funcionamento se expande e se recolhe dentro da capa. A revisão sobre `6ed6861` retirou a janela do expediente. As telas respeitam a opção da fonte e mantêm a identificação visual do produto. Migração de leitura ensaiada localmente, pendente na VPS para páginas sem agenda pública.
+**22/12/2026 · Scroll, fonte dos títulos e produtos.** [Ajustes, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). No Scroll, a própria faixa de funcionamento se expande e se recolhe dentro da capa. A revisão sobre `6ed6861` retirou a janela do expediente. As telas respeitam a opção da fonte e mantêm a identificação visual do produto. A migração de leitura ensaiada localmente foi instalada na VPS em 23/12.
 
 **22/12/2026 · Produtos e vendas.** Estoque compartilhado e de parceiros, balcão, sugestões no agendamento e comissões por vendedor. [Operação, teste e controle de distribuição](implantacao-produtos-2026-12-22.md). Migração instalada e piloto da Loja Teste B aprovado com reversão dos dados fictícios. Ativação comercial por estabelecimento, sem cobrança automática.
 
@@ -304,7 +304,7 @@ Somente local; flags desligadas e nº 105–109 não instaladas. [Pacote TI de r
 
 Nº 105–108 não instaladas. Sem publicação, mensagens/grupos reais, VPS ou Flow. Preservados `.env` e `.vscode/`. Próximo: preparar confirmação inicial no grupo a partir de sessão autenticada, depois contrato da extensão/isolamento e ensaio integral; não passar esta etapa incompleta à TI para instalar.
 
-Atualizado em **22/12/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
+Atualizado em **23/12/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
 
 ## 11/11/2026 — P-120, preparação do código no grupo exclusivo
 
@@ -509,6 +509,13 @@ Novos testes em `src/features/shop/{agenda,catalog,hours,settings}/*.test.ts` (1
   - Esportes sempre visível;
   - bônus de check-in em dia de jogo: o texto foi retirado porque a regra não existe.
   - ~~criar barbearia e adicionar pessoa no modo demonstração da Plataforma ainda chamam o servidor real~~ — já resolvido no código: os dois ficam bloqueados na demo ("Fora da demonstração, … seria criada/entraria"), assim como gerentes de conta, WhatsApp, termos e gravação da marca. Desde 09/10 a demonstração também tem ids fictícios e uma trava de rede (`src/lib/demo-guard.ts`).
+
+## Entrega — Fonte personalizada sem agenda pública (23/12, Codex) — **aplicado em produção**
+
+- A página da barbearia e o perfil do profissional recebem a preferência de fonte em `site_publico`, mesmo quando a agenda está oculta.
+- Aplicamos `supabase/migrations/20261223001000_fonte_titulos_site.sql` após conferir o backup e ensaiar a reversão. A função preservou os parâmetros e as permissões.
+- O teste `supabase/tests/fonte_titulos_site.sql` passou antes e depois da instalação. Conferimos as quatro lojas, os dois perfis da Externa e 32 telas com dados temporários de páginas sem agenda. A verificação do projeto passou nos 869 testes e na montagem.
+- A implantação está concluída. [Conferência e reversão](implantacao-fonte-titulos-2026-12-22.md).
 
 ## Entrega — Cancelamento pelo Início do cliente (22/12, Codex)
 
