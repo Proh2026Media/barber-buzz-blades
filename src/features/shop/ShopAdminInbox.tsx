@@ -8,6 +8,7 @@ const areas = {
   hours: "access.area.hours",
   team: "access.area.team",
   services: "access.area.services",
+  produtos: "access.area.produtos",
   settings: "access.area.settings",
   brand: "access.area.brand",
   members: "access.area.members",

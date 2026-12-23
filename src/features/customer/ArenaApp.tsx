@@ -1,3 +1,5 @@
+import { useOfertas } from "@/features/produtos/useOfertas";
+import { Ofertas, MeusProdutos } from "@/features/produtos/Ofertas";
 import { useAtualizacao } from "@/features/refresh/registro";
 import { useGravarReserva } from "./booking/gravar-reserva";
 import {
@@ -1688,42 +1690,50 @@ function ArenaApp({
         );
         if (error) throw error;
       } else if (sugerirEquipe && turno) {
-        await gravarReserva(booking, prazoValido?.id, {
-          tipo: "rodizio",
-          turno: turno.turno,
-          direto: Boolean(escolhaPublica),
-          serie: !escolhaPublica && repeatEnabled ? repeatKind : undefined,
-          intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
-        });
+        await gravarReserva(
+          booking,
+          prazoValido?.id,
+          {
+            tipo: "rodizio",
+            turno: turno.turno,
+            direto: Boolean(escolhaPublica),
+            serie: !escolhaPublica && repeatEnabled ? repeatKind : undefined,
+            intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
+          },
+          produtos.itens,
+        );
         repeatApplied = !escolhaPublica && repeatEnabled;
         setAceite(null);
         setStaffIdx(-1);
         setStaffChosen(false);
         void rodizio.refetch();
       } else if (directLinkActive && directBarberSlug && directShopSlug) {
-        await gravarReserva(booking, prazoValido?.id, {
-          tipo: "direto",
-          loja: directShopSlug,
-          profissional: directBarberSlug,
-        });
+        await gravarReserva(
+          booking,
+          prazoValido?.id,
+          {
+            tipo: "direto",
+            loja: directShopSlug,
+            profissional: directBarberSlug,
+          },
+          produtos.itens,
+        );
       } else if (repeatEnabled) {
         repeatApplied = true;
-        const { error } = await comVisita(
-          supabase.rpc("create_booking_series", {
-            p_shop_id: shopId,
-            p_service_id: booking.service_id,
-            p_staff_id: booking.staff_id,
-            p_starts_at: booking.starts_at,
-            p_kind: repeatKind,
-            p_interval_days: repeatKind === "interval_days" ? repeatInterval : null,
-          }),
-          shopId,
+        await gravarReserva(
+          booking,
           prazoValido?.id,
+          {
+            tipo: "serie",
+            serie: repeatKind,
+            intervalo: repeatKind === "interval_days" ? repeatInterval : undefined,
+          },
+          produtos.itens,
         );
-        if (error) throw error;
       } else {
-        await gravarReserva(booking, prazoValido?.id, { tipo: "equipe" });
+        await gravarReserva(booking, prazoValido?.id, { tipo: "equipe" }, produtos.itens);
       }
+      produtos.limpar();
       recordUsage("booking_succeeded");
       finishBooking(repeatApplied);
     } catch (err) {
@@ -1731,6 +1741,11 @@ function ArenaApp({
       const code = err && typeof err === "object" && "code" in err ? err.code : null;
       const message = err && typeof err === "object" && "message" in err ? String(err.message) : "";
       if (!rescheduleId) medir(shopId, code === "23P01" || code === "22023" ? "perdido" : "erro");
+      if (message.includes("PRODUTO_INDISPONIVEL")) {
+        produtos.limpar();
+        setBookingError(t("prod.revisar"));
+        return;
+      }
       if (message.includes("PRAZO_ENCERRADO")) {
         encerrarPrazo(true);
         return;
@@ -2105,6 +2120,13 @@ function ArenaApp({
     mesmoHorario(prazoAtual, shopId, selectedServiceId, selectedSlotAt, selectedStaffId)
       ? prazoAtual
       : null;
+  const produtos = useOfertas({
+    loja: shopId,
+    usuario: !demo && tab === "agenda" && revisaoPronta && !rescheduleId ? userId : null,
+    servico: selectedServiceId,
+    profissional: selectedStaffId ?? prazoValido?.profissional,
+    inicio: selectedSlotAt,
+  });
   function encerrarPrazo(expirou = false) {
     if (prazoAtual) void liberarPrazo(prazoAtual);
     definirPrazo(null);
@@ -2538,6 +2560,9 @@ function ArenaApp({
               >
                 {t("bookings.shopRemovedConfirmation")}
               </Notice>
+            )}
+            {!demo && shopId && userId && (
+              <MeusProdutos loja={shopId} usuario={userId} agendamento={row.id} />
             )}
             {cancelled && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -3725,6 +3750,9 @@ function ArenaApp({
                     }
                   />
                 )}
+                {!demo && shopId && userId && nextAppointment && (
+                  <MeusProdutos loja={shopId} usuario={userId} agendamento={nextAppointment.id} />
+                )}
                 <SurveyCard
                   enabled={shopSettings.survey_program_enabled}
                   appointments={appointmentContext}
@@ -4068,6 +4096,12 @@ function ArenaApp({
                             ) : (
                               <p role="status">{t("prazo.validando")}</p>
                             ))}
+                          <Ofertas
+                            selecao={produtos}
+                            preco={reviewPriceCents ?? bookingService.price_cents}
+                            ocupado={bookingBusy}
+                            serie={repeatEnabled}
+                          />
                           {repeatPicker}
                           {shopNote}
                           {avisosDaReserva}

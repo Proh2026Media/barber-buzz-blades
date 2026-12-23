@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**22/12/2026 · Estoque híbrido e vendas · implementado.** [Piloto validado na Loja Teste B, comandos de distribuição e retorno](../implantacao-produtos-2026-12-22.md). Não reaplicar a migração. Cada unidade escolhe o que ativar em Ajustes → Produtos e vendas.
+
 **22/12/2026 · Cancelar no próximo horário · feito.** A ação no Início do cliente abre a mesma confirmação da ficha e preserva as outras datas de uma repetição.
 
 **P-123 · 22/12/2026 · Convites e Google Agenda · feito.** [Banco e funções ativados e validados](../implantacao-convites-e-agenda-2026-12-22.md). A agenda pessoal de teste recebeu e retirou o evento. Os dois vínculos dos profissionais continuam em leitura. Nenhum convite foi enviado.

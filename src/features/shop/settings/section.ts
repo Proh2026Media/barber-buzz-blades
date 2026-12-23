@@ -6,6 +6,7 @@ export const SETTINGS_SECTIONS = [
   "agendamento",
   "pontos",
   "pagamentos",
+  "produtos",
   "avisos",
   "enderecos",
   "perfil",

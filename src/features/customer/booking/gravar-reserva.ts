@@ -1,3 +1,4 @@
+import type { SelecaoProduto } from "@/features/produtos/useOfertas";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
 import { DemoNetworkBlockedError, isDemoGuardArmed } from "@/lib/demo-guard";
@@ -16,6 +17,7 @@ export type DadosDaReserva = {
 
 type Origem =
   | { tipo: "equipe" }
+  | { tipo: "serie"; serie: "weekday" | "interval_days"; intervalo?: number }
   | { tipo: "direto"; loja: string; profissional: string }
   | {
       tipo: "rodizio";
@@ -29,11 +31,37 @@ type Origem =
  * O banco valida e consome o prazo junto com a reserva, inclusive nos links e no rodízio. */
 export function useGravarReserva() {
   const demo = useDemo();
-  return async (dados: DadosDaReserva, prazo: string | undefined, origem: Origem) => {
+  return async (
+    dados: DadosDaReserva,
+    prazo: string | undefined,
+    origem: Origem,
+    itens: SelecaoProduto[] = [],
+  ) => {
     if (demo || isDemoGuardArmed()) throw new DemoNetworkBlockedError("/rest/v1/appointments");
     if (!prazo) throw new Error("PRAZO_ENCERRADO");
     const loja = dados.barbershop_id;
-    if (origem.tipo === "rodizio") {
+    if (itens.length) {
+      const { error } = await comVisita(
+        supabase.rpc("agendar_com_produtos", { p_dados: dados, p_origem: origem, p_itens: itens }),
+        loja,
+        prazo,
+      );
+      if (error) throw error;
+    } else if (origem.tipo === "serie") {
+      const { error } = await comVisita(
+        supabase.rpc("create_booking_series", {
+          p_shop_id: loja,
+          p_service_id: dados.service_id,
+          p_staff_id: dados.staff_id,
+          p_starts_at: dados.starts_at,
+          p_kind: origem.serie,
+          p_interval_days: origem.intervalo ?? null,
+        }),
+        loja,
+        prazo,
+      );
+      if (error) throw error;
+    } else if (origem.tipo === "rodizio") {
       const { error } = await comVisita(
         supabase.rpc("reservar_sugestao_agenda", {
           p_loja: loja,

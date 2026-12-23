@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**22/12/2026 · Produtos e vendas.** Estoque compartilhado e de parceiros, balcão, sugestões no agendamento e comissões por vendedor. [Operação, teste e controle de distribuição](implantacao-produtos-2026-12-22.md). Migração instalada e piloto da Loja Teste B aprovado com reversão dos dados fictícios. Ativação comercial por estabelecimento, sem cobrança automática.
+
 **22/12/2026 · Cancelar no Início do cliente.** O cartão **Seu próximo horário** oferece **Ver detalhes**, **Remarcar** e **Cancelar** antes do início. Cancelar abre a confirmação da reserva.
 
 **22/12/2026 · Convite opcional e cancelamento pelo Google Agenda.** Os dois painéis permitem decidir o momento do convite. Só a descrição da cópia do profissional no Google recebe o link de cancelamento. Banco e funções ativados após backup e ensaio com reversão. Cancelamento confirmado sem login em evento real na agenda pessoal de teste. [Registro da ativação](implantacao-convites-e-agenda-2026-12-22.md).

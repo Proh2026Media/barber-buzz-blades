@@ -1,3 +1,5 @@
+import { useAcessoProdutos } from "@/features/produtos/dados";
+import { Produtos } from "@/features/produtos/Produtos";
 import { AreaSite } from "@/features/site/EditorSite";
 import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
@@ -1933,7 +1935,9 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const ownStaffRow = actor?.staff_id
     ? (staff.find((member) => member.id === actor.staff_id) ?? actor.staff ?? null)
     : null;
+  const mostraProdutos = useAcessoProdutos(!demo ? shop?.id : undefined, viewerId);
   const settingsSections: SettingsSection[] = [
+    ...(mostraProdutos ? (["produtos"] as const) : []),
     ...(canManageBranding ? (["aparencia"] as const) : []),
     ...(canManageShopSettings ? (["agendamento"] as const) : []),
     ...(!demo && generalSettings ? (["pontos"] as const) : []),
@@ -2294,6 +2298,12 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                   : undefined,
             }}
             actions={{
+              produtos: mostraProdutos
+                ? () => {
+                    setTab("configuracoes");
+                    setSettingsSection("produtos");
+                  }
+                : undefined,
               services: canChangeGlobalCatalog ? () => setTab("servicos") : undefined,
               hours: canEditBusinessHours ? () => setTab("horarios") : undefined,
               team: canManageTeam ? () => setTab("equipe") : undefined,
@@ -2975,6 +2985,15 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
                         <LoyaltySettingsSummary enabled={settings.loyalty_enabled} />
                       );
                     }
+                    if (section === "produtos" && mostraProdutos)
+                      return (
+                        <Produtos
+                          key={shop.id + viewerId}
+                          loja={shop.id}
+                          usuario={viewerId}
+                          fuso={shopTimeZone}
+                        />
+                      );
                     if (section === "pagamentos")
                       return (
                         <MercadoPagoConnectionCard

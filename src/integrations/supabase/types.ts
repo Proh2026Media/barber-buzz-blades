@@ -1378,6 +1378,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      produtos_loja: { Args: { p_loja: string; p_acao?: string; p_dados?: Json }; Returns: Json };
+      produtos_ofertas: {
+        Args: { p_loja: string; p_servico: string; p_profissional: string };
+        Returns: Json;
+      };
+      minhas_retiradas: { Args: { p_loja: string; p_desistir?: string }; Returns: Json };
+      agendar_com_produtos: {
+        Args: { p_dados: Json; p_origem: Json; p_itens: Json };
+        Returns: undefined;
+      };
       site_publico: {
         Args: { p_host: string; p_slug?: string | null; p_agenda?: boolean };
         Returns: Json;

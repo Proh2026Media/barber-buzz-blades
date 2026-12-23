@@ -1,3 +1,5 @@
+import { useOfertas } from "@/features/produtos/useOfertas";
+import { Ofertas } from "@/features/produtos/Ofertas";
 import { useAvailabilitySignal } from "@/lib/shop/availability-signal";
 import { garantirPrazo, motivoPrazo } from "./booking/reserva-temporaria";
 import { medir } from "../site/visita";
@@ -426,6 +428,13 @@ function AgendaDaLoja({
     revisando: Boolean(horario && escolha && !resultado),
   });
   const podeConfirmar = Boolean(cliente && vinculo.data?.acao === "confirmar" && !vinculo.isError);
+  const produtos = useOfertas({
+    loja: marca.id,
+    usuario: podeConfirmar && !resultado ? cliente : null,
+    servico: escolha?.servico,
+    profissional: escolha?.profissional,
+    inicio: horario?.toISOString(),
+  });
   const aguardando =
     entrando ||
     conta.loading ||
@@ -526,6 +535,7 @@ function AgendaDaLoja({
           horario.toISOString(),
           Boolean(direto),
           turnoAtual,
+          produtos.itens,
         );
         if (conta.currentSession.current?.user.id !== cliente) return;
         if ("falha" in resposta) {
@@ -533,12 +543,17 @@ function AgendaDaLoja({
             concluir({ cliente, loja: marca.id, revisao: revisaoEscolha, ticket: null });
           } else {
             avisarPrazo(resposta.falha);
+            if (resposta.falha === "prod.revisar") {
+              produtos.limpar();
+              return;
+            }
             if (resposta.falha === "rodizio.mudou") escolherProfissional(null);
             definirHora(undefined);
             void grade.refetch();
           }
           return;
         }
+        produtos.limpar();
         concluir({
           cliente,
           loja: marca.id,
@@ -806,6 +821,7 @@ function AgendaDaLoja({
       onConfirm={() => void continuar()}
     >
       {recado}
+      <Ofertas selecao={produtos} preco={escolha.preco} ocupado={aguardando} />
     </BookingReview>
   );
 
@@ -971,6 +987,7 @@ function AgendaDaLoja({
               duracao={escolha.duracao}
             />
             {recado}
+            <Ofertas selecao={produtos} preco={escolha.preco} ocupado={aguardando} />
             <button
               type="button"
               className="principal"

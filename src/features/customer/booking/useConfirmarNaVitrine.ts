@@ -25,6 +25,7 @@ type Contexto = {
 export type FalhaPublica =
   | ReturnType<typeof motivoPrazo>
   | ReturnType<typeof erroDaConfirmacao>
+  | "prod.revisar"
   | "booking.offerChanged"
   | "cust.sessionInvalid";
 
@@ -79,6 +80,7 @@ export function useConfirmarNaVitrine({ host, loja, slug, conta, revisando }: Co
     inicio: string,
     direto: boolean,
     turno?: string,
+    itens?: import("@/features/produtos/useOfertas").SelecaoProduto[],
   ): Promise<{ falha: FalhaPublica } | { reserva: DadosDaReserva }> {
     if (demo || !cliente || !mesmaConta() || vinculo.data?.acao !== "confirmar")
       return { falha: "cust.sessionInvalid" };
@@ -133,8 +135,11 @@ export function useConfirmarNaVitrine({ host, loja, slug, conta, revisando }: Co
           : direto
             ? { tipo: "direto", loja: slug, profissional: oferta.profissional }
             : { tipo: "equipe" },
+        itens,
       );
     } catch (e) {
+      if ((e as { message?: string })?.message === "PRODUTO_INDISPONIVEL")
+        return { falha: "prod.revisar" };
       const falha = erroDaConfirmacao(e);
       const incerto = falha === "booking.uncertainTitle";
       // Se a resposta se perdeu, só reconheça uma reserva do próprio cliente,
