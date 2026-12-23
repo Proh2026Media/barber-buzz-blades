@@ -23,18 +23,6 @@
   letter-spacing: -0.018em;
   line-height: 1.14;
 }
-.site-publico[data-visual="continua"] .lp-texto .va-horas button {
-  min-height: 44px;
-}
-.site-publico[data-visual="continua"] .lp-texto .va-horas button span {
-  font-size: clamp(0.95rem, 1.15cqi, 1.105rem);
-  font-weight: 580;
-  text-wrap: balance;
-  text-shadow: 0 1px 6px #000;
-}
-.site-publico[data-visual="continua"] .lp-texto .va-horas {
-  margin-bottom: 0.48rem;
-}
 .site-publico[data-visual="continua"] .lp-topo {
   gap: clamp(10px, 2.7cqi, 46px);
   padding-top: calc(clamp(0.85rem, 2cqi, 2rem) + env(safe-area-inset-top, 0px));
@@ -367,12 +355,6 @@
     font-size: clamp(2.85rem, 11.6cqi, 4rem);
     letter-spacing: -0.02em;
   }
-  .site-publico[data-visual="continua"] .lp-capa .lp-texto .va-horas button span {
-    font-size: clamp(0.9rem, 3.8cqi, 1.04rem);
-  }
-  .site-publico[data-visual="continua"] .lp-capa .lp-texto .va-horas {
-    margin-bottom: 5px;
-  }
   .site-publico[data-visual="continua"] .lp-acoes {
     margin-top: clamp(18px, 5.1cqi, 28px);
     gap: clamp(15px, 5cqi, 26px);
@@ -467,10 +449,6 @@
     font-size: 0.91rem;
     gap: 5px;
   }
-  .site-publico[data-visual="continua"] .lp-capa .lp-texto .va-horas button span {
-    font-size: 0.89rem;
-    gap: 0.4rem;
-  }
   .site-publico[data-visual="continua"] .lp-setas {
     gap: 3px;
   }
@@ -553,9 +531,6 @@
 .site-publico[data-visual="continua"] :is(.lp-controles button, .lp-setas button) {
   border-radius: var(--control-radius);
 }
-.site-publico[data-visual="continua"] .lp-texto .va-expediente {
-  border-radius: var(--window-radius);
-}
 html:not(.dark) .site-publico[data-visual="continua"] {
   --lp-tinta: #f8f7f2;
   --texto: #1d1c18;
@@ -579,7 +554,7 @@ html:not(.dark) .site-publico[data-visual="continua"] .lp-manchete h1 {
 }
 html:not(.dark)
   .site-publico[data-visual="continua"]
-  :is(.lp-texto .va-horas button span, .lp-manchete p, .lp-acoes .lp-mais, .lp-filme button) {
+  :is(.lp-manchete p, .lp-acoes .lp-mais, .lp-filme button) {
   color: var(--texto);
   text-shadow: none;
 }
@@ -613,8 +588,7 @@ html:not(.dark) .site-publico[data-visual="continua"] .lp-filme button:after {
 html:not(.dark) .site-publico[data-visual="continua"] .lp-filme button[aria-pressed="true"] img {
   outline-color: var(--mostarda);
 }
-html:not(.dark) .site-publico[data-visual="continua"] .lp-avanco,
-html:not(.dark) .site-publico[data-visual="continua"] .lp-texto .va-horas button span::before {
+html:not(.dark) .site-publico[data-visual="continua"] .lp-avanco {
   background: var(--mostarda);
 }
 html:not(.dark) .site-publico[data-visual="continua"] :is(.lp-setas button, .lp-filtro) {

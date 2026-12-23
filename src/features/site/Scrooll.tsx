@@ -115,7 +115,7 @@ export function Scrooll({
           <button className="ex-boas" type="button" data-entrada={guia} onClick={() => ir(1)}>
             <Gesto />
             <span className="instrucao">
-              <strong>{texto}</strong>
+              <strong className="brand-content-title">{texto}</strong>
               <small>{t("site.verServicos")}</small>
             </span>
           </button>
@@ -160,7 +160,7 @@ export function Scrooll({
       conteudo: (
         <div className="ex-corpo">
           <div className="ex-rubrica">
-            {t("shopLanding.servicesTitle")}
+            <span className="brand-content-title">{t("shopLanding.servicesTitle")}</span>
             {profissional && (
               <button type="button" className="ex-filtro" onClick={() => filtrar("")}>
                 <span>{profissional.nome}</span>
@@ -215,7 +215,7 @@ export function Scrooll({
       conteudo: (
         <div className="ex-corpo">
           <div className="ex-apresenta">
-            <div className="ex-rubrica">{nome}</div>
+            <div className="ex-rubrica brand-content-title">{nome}</div>
             <h2>{t("site.equipe")}</h2>
           </div>
           <div className="ex-dupla">
@@ -233,7 +233,7 @@ export function Scrooll({
                       }}
                     >
                       <Retrato p={p} />
-                      <strong>{p.nome}</strong>
+                      <strong className="brand-content-title">{p.nome}</strong>
                       <ArrowUpRight className="ex-i" />
                     </button>
                     {reservar(p.slug, undefined, "ex-reservar")}
@@ -241,7 +241,7 @@ export function Scrooll({
                 ) : (
                   <a href={previa ? undefined : "/" + p.slug} className="ex-rosto">
                     <Retrato p={p} />
-                    <strong>{p.nome}</strong>
+                    <strong className="brand-content-title">{p.nome}</strong>
                   </a>
                 )}
               </div>
@@ -258,7 +258,7 @@ export function Scrooll({
       imagem: foto,
       conteudo: (
         <div className="ex-corpo">
-          <div className="ex-rubrica">{t("site.local")}</div>
+          <div className="ex-rubrica brand-content-title">{t("site.local")}</div>
           <h2>{nome}</h2>
           <div className="ex-endereco">{cadastro.address}</div>
           <div className="ex-acoes">
@@ -351,8 +351,8 @@ export function Scrooll({
               </span>
               <Mouse className="ex-mouse" />
               <span className="ex-convite">
-                <strong>{t("site.mais")}</strong>
-                <small>{cenas[1].rotulo}</small>
+                <strong className="brand-content-title">{t("site.mais")}</strong>
+                <small className="brand-content-title">{cenas[1].rotulo}</small>
               </span>
             </button>
           )}

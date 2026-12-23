@@ -1,5 +1,7 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+**23/12/2026 · Horários e fonte da barbearia.** O quadro semanal passou a compartilhar o movimento de expansão e recolhimento nos quatro modelos, nos perfis e na agenda. A opção “Cabeçalho e títulos” abrange a faixa de funcionamento, as chamadas das seções, os nomes da equipe e dos serviços, os títulos das fotos e as perguntas frequentes. [Escopo, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). A migração de leitura continua pendente para páginas sem agenda pública.
+
 **22/12/2026 · Scroll, fonte dos títulos e produtos.** [Ajustes, compatibilidade e validação](implantacao-fonte-titulos-2026-12-22.md). No Scroll, a própria faixa de funcionamento se expande e se recolhe dentro da capa. A revisão sobre `6ed6861` retirou a janela do expediente. As telas respeitam a opção da fonte e mantêm a identificação visual do produto. Migração de leitura ensaiada localmente, pendente na VPS para páginas sem agenda pública.
 
 **22/12/2026 · Produtos e vendas.** Estoque compartilhado e de parceiros, balcão, sugestões no agendamento e comissões por vendedor. [Operação, teste e controle de distribuição](implantacao-produtos-2026-12-22.md). Migração instalada e piloto da Loja Teste B aprovado com reversão dos dados fictícios. Ativação comercial por estabelecimento, sem cobrança automática.

@@ -9,15 +9,7 @@ import {
   openStateAt,
   type LandingData,
 } from "./shop-landing";
-export function Expediente({
-  data,
-  hora,
-  naCapaScroll = false,
-}: {
-  data: LandingData;
-  hora: string;
-  naCapaScroll?: boolean;
-}) {
+export function Expediente({ data, hora }: { data: LandingData; hora: string }) {
   const { t, intlLocale } = useI18n();
   const [aberto, abrir] = useState(false);
   const painel = useId();
@@ -40,12 +32,12 @@ export function Expediente({
       }
     };
     document.addEventListener("keydown", tecla);
-    if (naCapaScroll) document.addEventListener("click", fora);
+    document.addEventListener("click", fora);
     return () => {
       document.removeEventListener("keydown", tecla);
-      if (naCapaScroll) document.removeEventListener("click", fora);
+      document.removeEventListener("click", fora);
     };
-  }, [aberto, naCapaScroll]);
+  }, [aberto]);
   const lista = new Intl.ListFormat(intlLocale);
   const fuso = data.shop.timezone.split("/").at(-1)?.replaceAll("_", " ");
   const { today, hours } = data;
@@ -72,7 +64,7 @@ export function Expediente({
     <section className="va-expediente" aria-labelledby={titulo}>
       <div className="va-titulo-semana">
         <h2 id={titulo}>
-          {naCapaScroll && <Clock3 aria-hidden size={20} />}
+          <Clock3 aria-hidden size={20} />
           {t("shopLanding.hoursTitle")}
         </h2>
       </div>
@@ -114,26 +106,12 @@ export function Expediente({
         aria-controls={painel}
         onClick={() => abrir((atual) => !atual)}
       >
-        <span>
+        <span className="brand-content-title">
           {rotulo}
           <ChevronDown size={15} aria-hidden />
         </span>
       </button>
-      <div
-        id={painel}
-        inert={!aberto}
-        className={naCapaScroll ? "va-semana-scroll" : undefined}
-        onTransitionEnd={(e) => {
-          if (
-            aberto &&
-            !naCapaScroll &&
-            e.target === e.currentTarget &&
-            e.propertyName === "grid-template-rows" &&
-            e.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 8
-          )
-            controle.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-        }}
-      >
+      <div id={painel} inert={!aberto} className="va-semana">
         <div>{semana}</div>
       </div>
     </div>

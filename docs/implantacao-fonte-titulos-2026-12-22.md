@@ -1,11 +1,11 @@
-# Horários do Scroll, fonte da barbearia e produtos
+# Horários nos quatro modelos, fonte da barbearia e produtos
 
-Revisão de 22/12/2026, horário de Brasília. Base `f8cf505b`.
+Revisão de 23/12/2026, horário de Brasília. A alteração visual parte da versão `2b07cb6`.
 
 ## O que mudou
 
-- No Scroll, a faixa de funcionamento expande os dias da semana na capa. O mesmo botão, o toque fora e a tecla Esc recolhem os horários. O título mantém o tamanho próprio do quadro e segue a preferência de fonte. Em telas baixas, o texto de apresentação cede espaço à semana durante a expansão e volta ao fechar. Com movimento reduzido, a troca de estado é imediata. Os outros três modelos mantêm a abertura em linha.
-- Em **Somente cabeçalho**, a fonte de marca fica na assinatura. Em **Cabeçalho e títulos**, a fonte também alcança títulos de seções e nomes de serviços. A preferência vale para os quatro modelos, perfis, agenda pública e entrada da loja. Preços, dias, horários, descrições e controles mantêm a fonte de leitura.
+- Scroll, Contínua, Editorial, Galeria e a agenda usam o mesmo quadro da semana. O botão de funcionamento abre e recolhe o quadro em 640 ms. Um segundo toque inverte o movimento. Tocar fora ou pressionar Esc também fecha. A página conserva a posição de rolagem e a seta acompanha a transição. Na capa do Scroll em telas baixas, a chamada cede espaço à semana. Com a preferência por movimento reduzido, a mudança é imediata.
+- **Somente cabeçalho** reserva a fonte à assinatura da loja ou do profissional no topo. **Cabeçalho e títulos** também aplica a escolha à faixa de funcionamento, aos títulos das seções, aos nomes da equipe e dos serviços, às legendas que identificam trabalhos e às perguntas frequentes. Preços, linhas de dias e horas, descrições e ações de agendamento mantêm a fonte de leitura.
 - No cadastro, estoque, venda, movimentação e oferta ao cliente, o produto tem foto ou ilustração de embalagem. O formulário indica se o link da imagem falhar. O painel distingue saldo físico, reservado e disponível, mostra o efeito da quantidade antes de registrar e identifica o total e a comissão. As vendas históricas e retiradas sem foto no retorno usam ilustração. Nenhum recurso comercial é ativado por esta revisão.
 
 ## Compatibilidade e estado do banco
@@ -17,7 +17,7 @@ A migração está ensaiada em banco local. Sua aplicação na VPS é separada d
 ## Verificação local
 
 - `bash scripts/verificar.sh` passou em tipos, 869 testes, lint, formatação e montagem.
-- Navegador sem janelas, com dados de demonstração e imagens locais. Abertura, fechamento, posição da capa e foco em 320 × 568, 390 × 844, 430 × 932, 768 × 1024, 844 × 390 e 1366 × 768. Verificados os temas claro e escuro, os três estilos de canto, o modelo de cada loja, os perfis e a prévia do acesso.
+- Navegador sem janelas, com dados locais e a fonte da Externa. A conferência inclui a fonte efetivamente renderizada nos quatro modelos, os dois escopos de personalização, os temas claro e escuro, os três modos de canto, perfis e login. Para os horários, verificar a altura do quadro durante a abertura e o recolhimento em larguras de 320, 390, 768 e 1280 px, os toques rápidos, o foco ao usar Esc e a posição da rolagem. Conferir também a capa do Scroll em telas deitadas e com movimento reduzido.
 - Loja Teste B em banco local, com venda, comissão, foto válida, indisponível e ausente, total opcional e largura de 320, 390, 768 e 1320 px. Sem alteração em estoque real.
 - Banco local com 181 migrações. Ensaios de fonte, site institucional e produtos em transações revertidas. Incluem isolamento, perfil, página pausada e sem agenda.
 

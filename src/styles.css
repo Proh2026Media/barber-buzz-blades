@@ -1865,7 +1865,9 @@ body:has(.arena-workspace) :is(input, textarea, select):focus-visible {
   :is(h1, h2, h3, .brand-content-title),
 :is(.va, .arena-workspace).brand-font-titles
   :is(.agenda-publica h2, .agenda-publica .servico strong, .va-expediente h2),
-.va.brand-font-titles .agenda-publica .brand-content-title,
+.va.brand-font-titles
+  :is(.va-cabeca, .va-conteudo, .va-horas, .agenda-publica)
+  .brand-content-title,
 .acesso-loja.brand-font-titles .acesso-cartao :is(h1, h2, .acesso-titulo) {
   font-family: var(--brand-font, var(--font-sans));
   font-weight: var(--brand-header-font-weight, 700);

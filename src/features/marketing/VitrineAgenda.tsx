@@ -183,12 +183,7 @@ export function VitrineAgenda({
   );
   const expediente =
     landing.enabled && landing.show_hours && data.hours.length > 0 ? (
-      <Expediente
-        key={modelo}
-        data={data}
-        hora={hora}
-        naCapaScroll={modelo !== "agenda" && pagina.data?.modelo === "scrooll"}
-      />
+      <Expediente key={modelo} data={data} hora={hora} />
     ) : null;
   if (!demo && landing.enabled && pagina.isPending) return <Abertura />;
   return (
@@ -264,7 +259,9 @@ export function VitrineAgenda({
                 assinatura
               )}
             </h1>
-            {slogan && <p className="va-lema">{slogan}</p>}
+            {slogan && (
+              <p className={pessoa?.bio ? "va-lema" : "va-lema brand-content-title"}>{slogan}</p>
+            )}
             {semCapa && landing.enabled && landing.show_hours && data.hours.length === 7 && (
               <ul className="site-semana" aria-label={t("shopLanding.hoursTitle")}>
                 {[1, 2, 3, 4, 5, 6, 0].map((n) => {
@@ -332,7 +329,7 @@ export function VitrineAgenda({
           ) : null}
           {modelo === "agenda" && landing.enabled && landing.about && !pessoa && (
             <section>
-              <h2 className="font-bold">{t("shopLanding.about")}</h2>
+              <h2 className="font-bold brand-content-title">{t("shopLanding.about")}</h2>
               <p className="whitespace-pre-line">{landing.about}</p>
             </section>
           )}

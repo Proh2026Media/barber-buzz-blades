@@ -402,14 +402,14 @@ function PaginaFotografica({
                         <Retrato p={p} />
                         {ed ? (
                           <>
-                            <span>{p.nome}</span>
+                            <span className="brand-content-title">{p.nome}</span>
                             <b>
                               {t("site.agendar")} <ArrowUpRight />
                             </b>
                           </>
                         ) : (
                           <div>
-                            <strong>{p.nome}</strong>
+                            <strong className="brand-content-title">{p.nome}</strong>
                             <span>
                               {t("site.agendar")} <ArrowUpRight />
                             </span>
@@ -424,7 +424,7 @@ function PaginaFotografica({
                       className={ed ? "ed-artista" : "retrato"}
                     >
                       <Retrato p={p} />
-                      <span>{p.nome}</span>
+                      <span className="brand-content-title">{p.nome}</span>
                     </a>
                   )}
                   {p.bio && <p className="bio-modelo">{p.bio}</p>}

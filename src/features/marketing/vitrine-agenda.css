@@ -172,80 +172,172 @@
   color: var(--muted-foreground);
   white-space: pre-line;
 }
-.va-horas button {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+/* A semana abre no fluxo da página. A capa do Scroll usa a mesma curva
+   para ceder espaço aos horários em telas baixas. */
+.va {
+  --expandir-semana: 640ms cubic-bezier(0.35, 0, 0.2, 1);
 }
-.va-horas button span {
-  display: inline-flex;
-  align-items: center;
+.va-cabeca > .va-horas {
+  margin-inline: auto;
+}
+.va .va-cabeca .va-horas > button,
+.va.va-cliente .va-horas > button {
   justify-content: center;
-  gap: 5px;
-  border-radius: var(--button-radius);
-  background: var(--muted);
-  font-weight: 620;
-  min-height: 28.6px;
-  padding: 4px 11px;
-  font-size: 0.8125rem;
 }
-.va-horas button[aria-expanded="true"] svg {
+.va .va-horas {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(25rem, 100%);
+  overflow: clip;
+  border-radius: var(--panel-radius);
+  color: var(--letra);
+  text-align: left;
+}
+.va .va-horas:has(> button[aria-expanded="true"]) {
+  background: var(--painel);
+  box-shadow: 0 6px 24px var(--sombra);
+}
+.va .va-horas > button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  white-space: normal;
+  flex: none;
+  justify-content: flex-start;
+  border-radius: var(--button-radius);
+}
+.va .va-horas > button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: var(--button-radius);
+  font-size: 0.96rem;
+  line-height: 1.25;
+  text-wrap: pretty;
+  color: var(--letra);
+  background: var(--painel);
+  padding: 0.45rem 0.8rem;
+  font-weight: 600;
+  justify-content: space-between;
+}
+.va .va-horas > button[aria-expanded="true"] > span {
+  flex-grow: 1;
+}
+.va .va-horas > button:focus-visible {
+  outline-offset: -3px;
+}
+.va .va-horas svg {
+  flex: none;
+}
+.va .va-horas > button[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
-.va-horas > div {
+.va-semana {
   display: grid;
   grid-template-rows: 1fr;
+  min-height: 0;
 }
-.va-horas > div[inert] {
+.va-semana[inert] {
   grid-template-rows: 0fr;
   opacity: 0;
 }
-.va-horas > div > div {
+.va-semana > div {
+  min-height: 0;
   overflow: hidden;
+  border-radius: 0 0 var(--panel-radius) var(--panel-radius);
 }
-.va-horas .va-titulo-semana h2 {
-  margin: 0;
-  font: 700 1.23rem/1.22 var(--font-heading, sans-serif);
-  letter-spacing: -0.025em;
-}
-.va-expediente {
-  margin: 10px 14px 0;
-  padding: 18px;
+.va-semana .va-expediente {
   display: grid;
-  gap: 12px;
-  font-size: 0.91rem;
   text-align: left;
-  background: var(--painel);
+  padding: 0 0.875rem 0.875rem;
   color: var(--letra);
-  border-radius: var(--panel-radius);
-  box-shadow: 0 5px 20px var(--sombra);
+  font: 500 0.94rem/1.4 var(--font-sans);
+  text-shadow: none;
 }
-.va-expediente > div:not(.va-titulo-semana) {
+.va-semana .va-titulo-semana h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-heading, sans-serif);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  padding-block: 0.75rem 0.375rem;
+  border-top: 1px solid var(--regua);
+  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.va-semana .va-expediente > div:not(.va-titulo-semana) {
   display: flex;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 4px 10px;
+  align-items: baseline;
+  padding-block: clamp(0.33rem, 1.1cqh, 0.68rem);
+  border-bottom: 1px solid var(--regua);
 }
-.va-expediente b {
-  font-size: 0.88rem;
-  font-weight: 680;
+.va-semana .va-expediente > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.va-semana .va-expediente > div[aria-current] {
+  color: var(--brand-accent-readable-page);
+  font-weight: 700;
+}
+.dark .va-semana .va-expediente > div[aria-current] {
+  color: var(--brand-accent-readable-dark);
+}
+.va-semana .va-expediente b {
   font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
 }
-.va-expediente small {
+.va-semana .va-expediente small {
   font-size: 0.83rem;
-  line-height: 1.36;
+  padding-top: 0.625rem;
   color: var(--aux);
 }
-@media (min-width: 1000px) {
-  .va-expediente {
-    margin: 12px 0 0;
+@media (height <= 700px) or (width <= 420px) {
+  .va-horas .va-semana .va-expediente {
+    padding: 0 0.75rem 0.625rem;
+    font-size: 0.875rem;
+  }
+  .va-horas .va-semana .va-titulo-semana h2 {
+    font-size: 1rem;
+    padding-block: 0.55rem 0.2rem;
+  }
+  .va-horas .va-semana .va-expediente > div:not(.va-titulo-semana) {
+    padding-block: clamp(0.2rem, 0.65cqh, 0.4rem);
+  }
+  .va-horas .va-semana .va-expediente small {
+    padding-top: 0.35rem;
   }
 }
-@container (width < 18rem) {
-  .va-expediente h2 {
-    font-size: 1rem;
-    line-height: 1.28;
-    text-wrap: balance;
+@media (prefers-reduced-motion: no-preference) {
+  .va .va-horas {
+    transition:
+      background-color 360ms ease,
+      box-shadow 420ms ease;
+  }
+  .va .va-horas > button > span {
+    transition: flex-grow var(--expandir-semana);
+  }
+  .va .va-horas > button svg {
+    transition: transform var(--expandir-semana);
+  }
+  .va .va-horas > .va-semana {
+    transition:
+      grid-template-rows var(--expandir-semana),
+      opacity 420ms ease-out 70ms;
+  }
+  .va .va-horas > .va-semana[inert] {
+    transition:
+      grid-template-rows var(--expandir-semana),
+      opacity 360ms ease-in;
   }
 }
 .va-conteudo {
@@ -395,7 +487,7 @@
   .va-controles button,
   .va-assinatura,
   .va-lema,
-  .va-horas,
+  .va-cabeca > .va-horas,
   .va-conteudo {
     animation: va-entrada 0.68s cubic-bezier(0.32, 0, 0.22, 1) 0.42s backwards;
   }
@@ -405,7 +497,7 @@
   .va-lema {
     animation-delay: 0.6s;
   }
-  .va-horas {
+  .va-cabeca > .va-horas {
     animation-delay: 0.67s;
   }
   .va-conteudo {
@@ -413,13 +505,6 @@
   }
   .va :focus-within:is(.va-controles button, .va-assinatura, .va-horas, .va-conteudo) {
     animation: none;
-  }
-  .va-horas > div,
-  .va-horas svg {
-    transition:
-      grid-template-rows 0.32s,
-      opacity 0.3s,
-      transform 0.28s;
   }
   .va-icone rect,
   .va-icone path {

@@ -203,7 +203,7 @@ export function FichaAgenda({
           <StaffPhoto src={foto} fallback={icone ? <ServiceIcon icon={icone} /> : <Scissors />} />
         </span>
         <div className="fichaNome">
-          <strong>{servico}</strong>
+          <strong className="brand-content-title">{servico}</strong>
           <span>{profissional}</span>
         </div>
         {preco && (

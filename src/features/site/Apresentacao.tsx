@@ -312,7 +312,7 @@ export function Apresentacao({
                         <span className="lp-foto">
                           <img loading="lazy" src={foto} alt="" />
                         </span>
-                        <strong>{texto}</strong>
+                        <strong className="brand-content-title">{texto}</strong>
                         <small>
                           {!fixo && p.nome + " · "}
                           {preco}
@@ -529,7 +529,7 @@ export function Apresentacao({
           <div>
             {extra.perguntas.map(({ pergunta, resposta }, i) => (
               <details key={i}>
-                <summary>
+                <summary className="brand-content-title">
                   {pergunta}
                   <Plus size={19} aria-hidden />
                 </summary>
@@ -544,7 +544,7 @@ export function Apresentacao({
           <a href={previa ? undefined : mapa} target="_blank" rel="noreferrer">
             <MapPin size={23} aria-hidden />
             <span>
-              <strong>{t("shopLanding.directions")}</strong>
+              <strong className="brand-content-title">{t("shopLanding.directions")}</strong>
               {cadastro.address}
             </span>
             <ArrowUpRight size={19} aria-hidden />
