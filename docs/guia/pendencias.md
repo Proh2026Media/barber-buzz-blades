@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**24/12/2026 · Abertura da vitrine.** Conferida no iPhone simulado e em navegador com atraso de mídia. Para validar a tela nativa anterior ao carregamento do site, ainda é útil conferir o ícone já instalado no iPhone físico, cujo instantâneo pertence ao iOS.
+
 **24/12/2026 · Confirmação da vitrine e disponibilidade.** Safari e atalho local no simulador chegaram à revisão e mostraram a alternativa de data no dia sem vagas. Falta a conferência opcional no iPhone físico com o atalho do domínio da Externa.
 
 **24/12/2026 · Ancoragem no celular.** Fluxo de profissional até revisão verificado em navegador com toque simulado. A conferência em iPhone físico fica como validação complementar.

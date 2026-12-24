@@ -556,9 +556,68 @@
 [data-resolver-entrada] .entrada-pendente > .entrada-publica {
   display: none;
 }
-[data-corrigir-dominio] .entrada-pendente > .entrada-espera .abertura-marca img {
+html.dark {
+  --fundo-neutro-inicial: #191919;
+}
+/* O domínio do proxy não pode pintar a marca da plataforma nem as faixas do Safari. */
+:root[data-corrigir-dominio],
+:root[data-corrigir-dominio] body,
+:root[data-corrigir-dominio] .abertura-contexto,
+.entrada-espera .abertura-contexto:has(.abertura-marca) {
+  background-color: var(--fundo-neutro-inicial, #fafafa) !important;
+}
+[data-corrigir-dominio] .abertura-marca,
+[data-corrigir-dominio] .abertura-marca img {
   visibility: hidden;
+  animation: none;
 }
 [data-resolver-entrada] .entrada-pendente > .entrada-espera {
   display: block;
+}
+
+/* Uma só camada sobre a área visível. A página é medida por baixo, inclusive
+   durante a troca entre a espera dos dados, da tipografia e das imagens. */
+@supports selector(:has(*)) {
+  .entrada-vitrine > .entrada-espera {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    --estado-pulso: paused;
+  }
+  .entrada-espera .abertura-marca,
+  .entrada-espera .abertura-marca img {
+    animation-play-state: var(--estado-pulso);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .entrada-vitrine:has(.va) > .entrada-espera {
+      transition:
+        opacity 280ms ease-out,
+        visibility 0s 280ms;
+    }
+  }
+  :is(
+    [data-resolver-entrada] .entrada-vitrine.entrada-pendente,
+    .entrada-vitrine:has(
+      > .entrada-publica > .abertura-contexto .abertura-marca,
+      > .entrada-publica
+        > .vitrine-livre
+        > :is(.tipografia-em-preparo, .abertura-contexto, .va[data-preparando])
+    )
+  ) {
+    & > .entrada-espera {
+      --estado-pulso: running;
+      visibility: visible;
+      opacity: 1;
+      transition: none;
+      pointer-events: auto;
+    }
+    & > .entrada-publica,
+    & > .entrada-publica .tipografia-em-preparo {
+      visibility: hidden;
+    }
+  }
 }

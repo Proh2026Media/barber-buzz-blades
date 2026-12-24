@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { currentHostname, isPlatformApexHost } from "@/lib/shop/host";
+import { EntradaDaVitrine } from "@/components/Abertura";
 import { ShopLanding } from "@/features/marketing/ShopLanding";
 import { SignedInBar } from "@/features/marketing/SignedInBar";
 
@@ -13,6 +14,12 @@ function ShopLandingRoute() {
   return (
     // "Ver como cliente" do painel abre aqui: a barra leva de volta ao painel. Ela fica dentro
     // da página para seguir o modo de canto da loja.
-    <ShopLanding key={shopSlug} shopRef={isPlatformApexHost() ? shopSlug : undefined} host={isPlatformApexHost() ? undefined : currentHostname()} topBar={<SignedInBar />} />
+    <EntradaDaVitrine key={shopSlug}>
+      <ShopLanding
+        shopRef={isPlatformApexHost() ? shopSlug : undefined}
+        host={isPlatformApexHost() ? undefined : currentHostname()}
+        topBar={<SignedInBar />}
+      />
+    </EntradaDaVitrine>
   );
 }

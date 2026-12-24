@@ -15,6 +15,24 @@ export function IdentidadeDeAbertura({
   return <MarcaDeAbertura.Provider value={marca}>{children}</MarcaDeAbertura.Provider>;
 }
 
+/** Mantém uma única marca montada enquanto se resolvem a rota, a loja, as fontes e a capa. */
+export function EntradaDaVitrine({
+  pendente,
+  children,
+}: {
+  pendente?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={pendente ? "entrada-vitrine entrada-pendente" : "entrada-vitrine"}>
+      <div className="entrada-espera">
+        <Abertura />
+      </div>
+      <div className="entrada-publica">{children}</div>
+    </div>
+  );
+}
+
 /** A identidade é resolvida pelo domínio que serviu o documento, inclusive antes da hidratação. */
 export function Abertura({ erro, tentar }: { erro?: string; tentar?: () => void }) {
   const { t } = useI18n();

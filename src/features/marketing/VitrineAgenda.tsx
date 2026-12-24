@@ -19,7 +19,7 @@ import { orientar } from "../customer/booking/foco";
 import { useFontePublica } from "@/features/customer/booking/catalogo-publico";
 import { Expediente } from "./Expediente";
 import { assinaturaDaAgenda } from "./identidade-agenda";
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDemo } from "@/features/demo/context";
@@ -33,6 +33,7 @@ import { useI18n } from "@/lib/i18n";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
 
+import { prepararCapa } from "./preparar-capa";
 import { useHoraNaLoja } from "./useHoraNaLoja";
 import { contatosDaVitrine, instagramPublico, mapsUrl, type LandingData } from "./shop-landing";
 import type { PerfilPublico } from "./PerfilProfissional";
@@ -125,7 +126,10 @@ export function VitrineAgenda({
   const hora = useHoraNaLoja(shop.timezone);
   const social = useRef<HTMLDialogElement>(null);
   const foto = pessoa?.capa || pessoa?.foto || shop.hero_image_url;
-  const [pronta, mostrar] = useState<string | null>(null);
+  const [pronta, mostrar] = useState(false);
+  const preparar = useCallback((raiz: HTMLDivElement | null) => {
+    if (raiz) return prepararCapa(raiz, () => mostrar(true));
+  }, []);
   const [falhou, falhar] = useState<string | null>(null);
   const nome = shop.display_name || shop.name;
   const slugContato = pessoa?.slug ?? escolha;
@@ -235,6 +239,8 @@ export function VitrineAgenda({
   return (
     <div
       className={"va " + brandFontScopeClass(demo?.settings.font_scope ?? escopo)}
+      ref={preparar}
+      data-preparando={pronta ? undefined : ""}
       data-modelo={modelo}
       data-vitrine={modelo === "agenda" ? undefined : pagina.data?.modelo}
     >
@@ -243,13 +249,12 @@ export function VitrineAgenda({
           <header className="va-cabeca">
             <div className="va-topo">
               {foto && falhou !== foto && (
-                <div className="va-recorte" data-pronta={pronta === foto}>
+                <div className="va-recorte">
                   <img
                     key={foto}
                     src={foto}
                     alt=""
                     fetchPriority="high"
-                    onLoad={() => mostrar(foto)}
                     onError={() => falhar(foto)}
                   />
                 </div>

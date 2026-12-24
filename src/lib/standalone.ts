@@ -45,10 +45,12 @@ export function prepararEntradaInstalada(
   const instalada = raiz.getAttribute("data-instalado") === "sim";
   const plataforma = [dominioDaPlataforma, "localhost", "127.0.0.1"].includes(hostname);
 
+  if (!plataforma) raiz.setAttribute("data-dominio-loja", "");
+
   // O proxy pode servir o HTML do domínio principal no primeiro acesso da loja.
   // Não mostre a vitrine nem o logotipo de outro domínio durante a hidratação.
-  if (pathname === "/" && dominioDoDocumento && hostname !== dominioDoDocumento) {
-    raiz.setAttribute("data-resolver-entrada", "");
+  if (dominioDoDocumento && hostname !== dominioDoDocumento) {
+    if (pathname === "/") raiz.setAttribute("data-resolver-entrada", "");
     raiz.setAttribute("data-corrigir-dominio", "");
   }
 

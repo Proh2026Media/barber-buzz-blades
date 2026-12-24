@@ -74,7 +74,9 @@ export function Apresentacao({
   const nome = marca.display_name || marca.name;
   // Não priorizar profissionais. Só um toque explícito filtra a vitrine da loja.
   // O link individual nunca oferece esse seletor.
-  const [destaque, destacar] = useState<{ loja: string; slug: string } | null>(null);
+  // Antes do primeiro toque, a entrada é da página inteira. Depois as trocas de
+  // destaque voltam a animar apenas a foto e o título, inclusive ao voltar à loja.
+  const [destaque, destacar] = useState<{ loja: string; slug: string } | null>();
   const retratos = fixo ? [] : equipe.filter((p) => p.foto || p.capa);
   const escolhido =
     !fixo && destaque?.loja === pagina.loja
@@ -264,6 +266,7 @@ export function Apresentacao({
           <>
             <div
               className="lp-capa"
+              data-inicial={destaque === undefined ? "" : undefined}
               data-imagem={temCapa}
               data-perfil={!!foco}
               data-retrato={!!foco?.capa && capa === foco.capa}

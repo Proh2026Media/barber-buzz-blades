@@ -16,6 +16,7 @@ test("a instalação só usa o profissional resolvido pela rota pública, mesmo 
 });
 
 type Opcoes = {
+  aoMarcar?: (chave: string) => void;
   instalada?: boolean;
   dominio?: string;
   servidor?: string;
@@ -51,6 +52,7 @@ function abrir(caminho: string, opcoes: Opcoes = {}) {
         documentElement: {
           getAttribute: () => (opcoes.instalada === false ? null : "sim"),
           setAttribute: (chave: string) => {
+            opcoes.aoMarcar?.(chave);
             if (chave === "data-resolver-entrada") espera = true;
           },
         },
@@ -79,6 +81,19 @@ test("oculta a página recebida de outro domínio até resolver a loja certa, se
       assert.equal(abrir("/tiago", { dominio, instalada, servidor: "aurset.app" }).espera, false);
     }
   }
+});
+
+test("a marca recebida de outro domínio fica oculta também no link do profissional", () => {
+  const marcadores = new Set<string>();
+  const aoMarcar = (chave: string) => marcadores.add(chave);
+  abrir("/tiago", { servidor: "aurset.app", aoMarcar });
+  assert.ok(marcadores.has("data-dominio-loja"));
+  assert.ok(marcadores.has("data-corrigir-dominio"));
+  assert.ok(!marcadores.has("data-resolver-entrada"));
+  marcadores.clear();
+  abrir("/", { dominio: "aurset.app", servidor: "aurset.app", aoMarcar });
+  assert.ok(!marcadores.has("data-dominio-loja"));
+  assert.ok(!marcadores.has("data-corrigir-dominio"));
 });
 
 test("ícone antigo abre a vitrine no subdomínio e no domínio próprio da loja", () => {

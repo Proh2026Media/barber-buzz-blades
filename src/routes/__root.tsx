@@ -8,7 +8,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { NotFoundPage } from "../components/NotFoundPage";
 import { IdentidadeDeAbertura } from "../components/Abertura";
 import { marcaDaPagina, type MarcaDaPagina } from "../lib/shop/marca-da-pagina";
@@ -255,9 +255,21 @@ function RootComponent() {
   const identidade = Route.useLoaderData();
   const router = useRouter();
   const rota = useRouterState({ select: (estado) => estado.matches.at(-1)?.routeId });
+  const identificaLoja =
+    rota === "/" ||
+    rota === "/app" ||
+    rota === "/auth" ||
+    rota === "/$barberSlug" ||
+    rota === "/b/$shopSlug";
+  // A primeira troca de componente pode acontecer antes da atualização do manifesto.
+  // Só exiba a marca quando a identidade for a do link em uso.
+  useLayoutEffect(() => {
+    if (!identificaLoja || identidade?.dominio === window.location.hostname)
+      document.documentElement.removeAttribute("data-corrigir-dominio");
+  }, [identidade?.dominio, identificaLoja]);
   const corrigindo = useRef(false);
   useEffect(() => {
-    if (rota !== "/" && rota !== "/app" && rota !== "/auth" && rota !== "/$barberSlug") return;
+    if (!identificaLoja) return;
     if (corrigindo.current || identidade?.dominio === window.location.hostname) return;
     corrigindo.current = true;
     // O proxy pode devolver a identidade da plataforma. Aguarde os dados do
@@ -266,7 +278,7 @@ function RootComponent() {
       sync: true,
       filter: (m) => m.routeId === "__root__" || m.routeId === "/",
     });
-  }, [identidade?.dominio, rota, router]);
+  }, [identidade?.dominio, identificaLoja, router]);
   useShopFavicon(identidade?.marca?.logo);
 
   return (

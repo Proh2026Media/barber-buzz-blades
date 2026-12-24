@@ -1,5 +1,11 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Abertura da vitrine no iPhone (24/12/2026, Codex)
+
+A captura do Safari mostrou uma troca de marca quando o HTML inicial vinha do domínio da plataforma. A prévia também mostrava o texto antes da capa e das miniaturas. A abertura agora conserva uma camada durante a resolução do domínio, dos dados públicos, da tipografia e das imagens visíveis da capa. A espera pelas imagens tem limite de 1,5 s e não depende de fotos fora da tela. A transição de saída dura 280 ms e respeita movimento reduzido. A entrada vale para a loja, o link pessoal e a visualização de cliente pelo painel.
+
+Conferência da Galeria no Safari e no atalho local do simulador iPhone 18 Pro Max. Ensaios de domínio divergente em claro e escuro, quatro modelos, agenda, link individual, tablet, computador, fotos lentas, falha de imagem e limite de espera. Os testes usaram horários simulados, sem gravar reservas ou alterar o banco.
+
 ## Entrega — Escolha de serviço na vitrine e próximo horário (24/12/2026, Codex)
 
 Nos quatro modelos, o banner e os cartões da vitrine abrem uma janela com imagem, valor, duração e alternativas. Só a confirmação altera a agenda. A escolha dentro da própria agenda continua direta. A foto da localização mantém a proporção do arquivo e o canto da loja.

@@ -1,6 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHost } from "@tanstack/react-start/server";
-import { Abertura } from "@/components/Abertura";
+import { EntradaDaVitrine } from "@/components/Abertura";
 import { useEffect, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { resolvePostAuthPath } from "@/lib/auth/session";
@@ -91,17 +91,12 @@ function IndexPage() {
   }, [shopHost]);
 
   return (
-    <div className={destinoResolvido ? undefined : "entrada-pendente"}>
-      <div className="entrada-espera">
-        <Abertura />
-      </div>
-      <div className="entrada-publica">
-        {shopHost ? (
-          <ShopLanding key={shopHost} host={shopHost} topBar={<SignedInBar />} />
-        ) : (
-          <PlatformLanding />
-        )}
-      </div>
-    </div>
+    <EntradaDaVitrine pendente={!destinoResolvido}>
+      {shopHost ? (
+        <ShopLanding key={shopHost} host={shopHost} topBar={<SignedInBar />} />
+      ) : (
+        <PlatformLanding />
+      )}
+    </EntradaDaVitrine>
   );
 }

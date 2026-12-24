@@ -32,7 +32,10 @@ export const themeColorBootstrapScript = `(function () {
     function atualizar() {
       var escuro = root.classList.contains("dark");
       var cor = escuro ? ${JSON.stringify(APP_THEME_COLOR.dark)} : ${JSON.stringify(APP_THEME_COLOR.light)};
-      if (root.hasAttribute("data-tema-loja")) {
+      if (root.hasAttribute("data-corrigir-dominio") ||
+          (root.hasAttribute("data-dominio-loja") && !root.hasAttribute("data-tema-loja"))) {
+        cor = escuro ? "#191919" : "#fafafa";
+      } else if (root.hasAttribute("data-tema-loja")) {
         var capa = root.style.getPropertyValue("--brand-capa-navegador").trim();
         if (capa && escuro && root.getAttribute("data-tema-loja") === "claro") {
           capa = root.style.getPropertyValue("--brand-profundo").trim();
@@ -50,7 +53,7 @@ export const themeColorBootstrapScript = `(function () {
       if (meta.getAttribute("content") !== cor) meta.setAttribute("content", cor);
     }
     atualizar();
-    new MutationObserver(atualizar).observe(root, { attributes: true, attributeFilter: ["class","style","data-tema-loja"] });
+    new MutationObserver(atualizar).observe(root, { attributes: true, attributeFilter: ["class","style","data-tema-loja","data-corrigir-dominio"] });
     document.addEventListener("DOMContentLoaded", atualizar);
   } catch (e) {}
 })();`;

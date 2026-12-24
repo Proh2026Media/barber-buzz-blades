@@ -439,36 +439,6 @@
     padding: 0;
   }
 }
-@keyframes va-entrada {
-  from {
-    opacity: 0;
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-  }
-}
-@keyframes va-foto {
-  from {
-    opacity: 0;
-    filter: blur(16px);
-    transform: scale(1.035);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: none;
-  }
-}
-@keyframes va-camada {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 @keyframes va-borda {
   0%,
   100% {
@@ -479,37 +449,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .va-recorte[data-pronta="false"] {
-    opacity: 0;
-  }
-  .va-recorte[data-pronta="true"] {
-    animation: va-camada 0.6s ease-in-out 0.24s backwards;
-  }
-  .va-recorte[data-pronta="true"] img {
-    animation: va-foto 1.05s cubic-bezier(0.32, 0, 0.22, 1) 0.34s backwards;
-  }
-  .va-controles button,
-  .va-assinatura,
-  .va-lema,
-  .va-cabeca > .va-horas,
-  .va-conteudo {
-    animation: va-entrada 0.68s cubic-bezier(0.32, 0, 0.22, 1) 0.42s backwards;
-  }
-  .va-assinatura {
-    animation-delay: 0.51s;
-  }
-  .va-lema {
-    animation-delay: 0.6s;
-  }
-  .va-cabeca > .va-horas {
-    animation-delay: 0.67s;
-  }
-  .va-conteudo {
-    animation-delay: 0.72s;
-  }
-  .va :focus-within:is(.va-controles button, .va-assinatura, .va-horas, .va-conteudo) {
-    animation: none;
-  }
   .va-icone rect,
   .va-icone path {
     transition: all 0.36s cubic-bezier(0.22, 0.72, 0.22, 1);

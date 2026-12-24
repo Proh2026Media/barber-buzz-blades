@@ -1,7 +1,7 @@
 import { PerfilProfissional, type PerfilPublico } from "@/features/marketing/PerfilProfissional";
 import { createFileRoute, Link, redirect, notFound } from "@tanstack/react-router";
 import { CalendarSearch, UserX, Users } from "lucide-react";
-import { Abertura } from "@/components/Abertura";
+import { Abertura, EntradaDaVitrine } from "@/components/Abertura";
 import { EmptyState } from "@/components/visual";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { useI18n } from "@/lib/i18n";
@@ -81,7 +81,9 @@ export const Route = createFileRoute("/$barberSlug")({
 function PaginaDoBarbeiro() {
   const { perfil } = Route.useRouteContext();
   return perfil ? (
-    <PerfilProfissional key={perfil.loja.id + perfil.profissional.slug} perfil={perfil} />
+    <EntradaDaVitrine key={perfil.loja.id + perfil.profissional.slug}>
+      <PerfilProfissional perfil={perfil} />
+    </EntradaDaVitrine>
   ) : (
     <BarberLinkMissing />
   );
