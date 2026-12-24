@@ -34,6 +34,40 @@ create table if not exists manutencao.espelho_externa_gatilhos (
 revoke all on manutencao.espelho_externa_fonte, manutencao.espelho_externa_linhas,
   manutencao.espelho_externa_fichas, manutencao.espelho_externa_gatilhos from public,anon,authenticated,service_role;
 
+-- Comprovantes privados. Uma linha pode mudar de posição, mas qualquer
+-- alteração do seu conteúdo invalida a decisão. Nenhum dado de autenticação
+-- é alterado e as colunas originais continuam disponíveis no retrato privado.
+create table if not exists manutencao.externa_decisoes (
+  chave text primary key, origem bytea not null,
+  acao text not null check (acao in ('teste','telefone')),
+  ficha uuid, contato bytea, conferido_em timestamptz not null default now(),
+  check ((acao='teste' and ficha is null and contato is null)
+      or (acao='telefone' and ficha is not null and contato is not null))
+);
+create table if not exists manutencao.externa_identidades (
+  identidade bytea primary key, ficha uuid not null, conta uuid not null,
+  candidatos bytea not null, reutilizar boolean not null default false, conferido_em timestamptz not null default now()
+);
+create table if not exists manutencao.externa_equivalencias (
+  chave text primary key, origem bytea not null,
+  vinculo uuid not null, evento text not null, assinatura bytea not null,
+  reserva uuid unique, transacao xid8 not null default pg_current_xact_id(), conferido_em timestamptz not null default now(),
+  unique(vinculo,evento)
+);
+revoke all on manutencao.externa_decisoes,manutencao.externa_identidades,manutencao.externa_equivalencias
+  from public,anon,authenticated,service_role;
+
+create or replace function manutencao.externa_assinatura(dados jsonb) returns bytea
+language sql immutable strict set search_path='' as $$
+  select sha256(convert_to(dados::text,'UTF8'))
+$$;
+create or replace function manutencao.externa_evento(e public.google_staff_events) returns bytea
+language sql stable strict set search_path='' set timezone='UTC' as $$
+  select manutencao.externa_assinatura(jsonb_build_array(e.link_id,e.event_id,e.title,e.starts_at,e.ends_at,e.all_day))
+$$;
+revoke all on function manutencao.externa_assinatura(jsonb),manutencao.externa_evento(public.google_staff_events)
+  from public,anon,authenticated,service_role;
+
 -- A conexão de importação marca só sua transação. Todas as outras conexões passam pelas
 -- regras e avisos de sempre. O papel vindo da API não consegue imitar SESSION_USER.
 -- FKs, exclusão de sobreposição, isolamento de loja, histórico e fatos ficam ativos.

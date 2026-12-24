@@ -64,6 +64,20 @@ select pg_temp.proximo();
 \ir sincronizar.sql
 select pg_temp.conferir((select count(*)=1 from public.appointments where barbershop_id=:'loja' and customer_id=:'titular')
  and (select count(*)=1 from manutencao.externa_historico_vinculado where conta=:'titular' and criterio='email_nome'),'atualização do cadastro reconhecida sem alteração na planilha');
+savepoint reconhecimento;
+insert into manutencao.externa_identidades(identidade,ficha,conta,candidatos,reutilizar)
+select manutencao.externa_identidade(l.registro),a.shop_client_id,a.customer_id,manutencao.externa_candidatos(l.registro),true
+from manutencao.espelho_externa_linhas l join public.appointments a on a.id=l.agendamento_id
+where l.chave=repeat('a',64);
+select pg_temp.conferir(manutencao.externa_reconhecida(l.registro,a.shop_client_id,:'titular')
+ and not manutencao.externa_reconhecida(l.registro||'{"nome":"Outra pessoa"}'::jsonb,a.shop_client_id,:'titular')
+ and not manutencao.externa_reconhecida(l.registro||'{"email":"outra@example.invalid"}'::jsonb,a.shop_client_id,:'titular')
+ and not manutencao.externa_reconhecida(l.registro,a.shop_client_id,:'rival'),'a confirmação só vale para a identidade e conta exatas')
+from manutencao.espelho_externa_linhas l join public.appointments a on a.id=l.agendamento_id where l.chave=repeat('a',64);
+update auth.users set phone='5511990000000',phone_confirmed_at=now() where id=:'rival';
+select pg_temp.conferir(not manutencao.externa_reconhecida(l.registro,a.shop_client_id,:'titular'),'nova conta candidata interrompe o reconhecimento')
+from manutencao.espelho_externa_linhas l join public.appointments a on a.id=l.agendamento_id where l.chave=repeat('a',64);
+rollback to reconhecimento;
 select count(*) as sinais_antes from public.availability_signals where barbershop_id=:'loja' \gset
 select manutencao.conciliar_historico_externa();
 select pg_temp.conferir((select count(*)=:'sinais_antes' from public.availability_signals where barbershop_id=:'loja'),'repetição sem novo sinal');

@@ -55,6 +55,19 @@ select registro->>'chave' as chave,(registro->>'linha')::int as linha,(registro-
 from pg_temp.espelho_linhas;
 alter table ext_entrada add primary key(chave), add unique(linha), add unique(legado_n);
 
+-- Uma decisão se refere à origem intacta, sem depender da posição da linha.
+-- A exceção de telefone usa a ficha conferida e não muda o contato da ficha.
+update ext_entrada i set registro=i.registro||'{"motivo":"teste"}'::jsonb
+ from manutencao.externa_decisoes d where d.chave=i.chave and d.acao='teste'
+   and d.origem=manutencao.externa_assinatura(i.registro-'linha')
+   and not exists(select from manutencao.espelho_externa_linhas l where l.chave=i.chave and l.agendamento_id is not null);
+update ext_entrada i set registro=i.registro||jsonb_build_object('telefone',f.whatsapp_e164,'motivo',null)
+ from manutencao.externa_decisoes d join public.shop_clients f on d.ficha=f.id
+ where d.chave=i.chave and d.acao='telefone' and i.registro->>'motivo'='telefone_invalido'
+   and d.origem=manutencao.externa_assinatura(i.registro-'linha')
+   and f.barbershop_id='a5c2b03b-1e30-4446-b013-8cb8a9d8c447'
+   and d.contato=manutencao.externa_assinatura(to_jsonb(f.whatsapp_e164));
+
 -- Identifica o catálogo da carga original pela unidade e pelo profissional.
 create temp table ext_catalogo on commit drop as
 select lower(sv.name) servico,
@@ -88,7 +101,7 @@ declare
   fc manutencao.espelho_externa_fichas%rowtype;
   cat record; cat_anterior record;
   inicio timestamptz; fim timestamptz; criado timestamptz;
-  tel text; nome text; campo text; causa text; orig jsonb; destino jsonb; base jsonb; real_atual jsonb;
+  reconhecida boolean; tel text; nome text; campo text; causa text; orig jsonb; destino jsonb; base jsonb; real_atual jsonb;
   criar boolean; guardar_ficha boolean; alteracoes text[]; novo_status public.appointment_status;
   criadas int:=0; atualizadas int:=0; novas_fichas int:=0; nomes_atualizados int:=0;
   criou_ficha boolean; mudou_nome boolean; mudou_agenda boolean; existe_legado boolean;
@@ -135,7 +148,7 @@ begin
       if not cat.ativo and (criar or a.service_id is distinct from cat.service_id or a.staff_id is distinct from cat.staff_id)
         then raise exception using errcode='P1201',message='catalogo_inativo'; end if;
 
-      c:=null; guardar_ficha:=false;
+      c:=null; guardar_ficha:=false; reconhecida:=false;
       if not criar and anterior.id is not null and
          (anterior.whatsapp_e164=tel or (existe_legado and tel=j->>'telefone_legado') or m.origem_aplicada->>'telefone'=tel) then
         c:=anterior;
@@ -144,12 +157,13 @@ begin
           raise exception using errcode='P1201',message='vinculo_duplicado';
         end if;
         select * into c from public.shop_clients where barbershop_id=loja and whatsapp_e164=tel for update;
+        reconhecida:=criar and c.profile_id is not null and manutencao.externa_reconhecida(j,c.id,c.profile_id);
         if c.profile_id is not null or exists(select from public.profiles p join public.memberships mb on mb.user_id=p.id
            where mb.barbershop_id=loja and p.whatsapp_e164=tel) then
-          if not criar or not exists(select from manutencao.externa_cruzamento x where x.telefone=tel and x.motivo is null
+          if not criar or (not reconhecida and not exists(select from manutencao.externa_cruzamento x where x.telefone=tel and x.motivo is null
             and (c.profile_id is null or c.profile_id=x.conta)
             and not exists(select from public.shop_clients outra where outra.barbershop_id=loja and outra.profile_id=x.conta
-              and outra.id is distinct from c.id)) then
+              and outra.id is distinct from c.id))) then
             raise exception using errcode='P1201',message='telefone_com_conta';
           end if;
         end if;
@@ -159,7 +173,7 @@ begin
           criou_ficha:=true; guardar_ficha:=true;
         end if;
       end if;
-      if criar and c.profile_id is not null and manutencao.nome_para_conciliacao(c.full_name)
+      if criar and not reconhecida and c.profile_id is not null and manutencao.nome_para_conciliacao(c.full_name)
          is distinct from manutencao.nome_para_conciliacao(j->>'nome') then
         raise exception using errcode='P1201',message='identidade_divergente';
       end if;
@@ -188,8 +202,15 @@ begin
         if exists(select from public.appointments where barbershop_id=loja and shop_client_id=c.id and staff_id=cat.staff_id
                     and starts_at=inicio) then raise exception using errcode='P1201',message='reserva_ja_existe_no_sistema'; end if;
         novo_status:=case when inicio<=statement_timestamp() then 'completed' else 'confirmed' end;
-        insert into public.appointments(barbershop_id,service_id,staff_id,shop_client_id,starts_at,ends_at,created_at,booked_price_cents,status)
-          values(loja,cat.service_id,cat.staff_id,c.id,inicio,fim,criado,cat.preco,novo_status) returning * into a;
+        insert into public.appointments(id,barbershop_id,service_id,staff_id,shop_client_id,customer_id,starts_at,ends_at,created_at,booked_price_cents,status)
+          values(coalesce((select eq.reserva from manutencao.externa_equivalencias eq where eq.chave=r.chave
+                     and eq.transacao=pg_current_xact_id_if_assigned() and eq.origem=manutencao.externa_assinatura(j-'linha')),
+                     gen_random_uuid()),loja,cat.service_id,cat.staff_id,c.id,case when reconhecida then c.profile_id end,
+                 inicio,fim,criado,cat.preco,novo_status) returning * into a;
+        if reconhecida then
+          insert into manutencao.externa_historico_vinculado(reserva,ficha,conta,criterio)
+          values(a.id,c.id,c.profile_id,'identidade_conferida');
+        end if;
         if a.status='completed' then update public.appointment_facts set finished_at=fim where appointment_id=a.id; end if;
       else
         if orig is null then

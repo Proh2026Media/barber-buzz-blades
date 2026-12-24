@@ -15,6 +15,54 @@ create table if not exists manutencao.externa_historico_revisao (
 revoke all on manutencao.externa_historico_vinculado, manutencao.externa_historico_revisao
   from public, anon, authenticated, service_role;
 
+-- Uma decisão do titular só reaproveita uma ficha já vinculada. A combinação
+-- completa e as contas que comprovam os contatos precisam continuar as mesmas.
+create or replace function manutencao.externa_identidade(j jsonb) returns bytea
+language sql immutable strict set search_path='' as $$
+  select manutencao.externa_assinatura(jsonb_build_array(
+    j->>'telefone', lower(btrim(j->>'email')), manutencao.nome_para_conciliacao(j->>'nome')))
+$$;
+create or replace function manutencao.externa_candidatos(j jsonb) returns bytea
+language sql stable strict set search_path='' as $$
+  select manutencao.externa_assinatura(jsonb_agg(jsonb_build_array(
+    u.id, u.email_confirmed_at is not null and lower(trim(u.email))=lower(trim(j->>'email')),
+    u.phone_confirmed_at is not null and '+'||ltrim(u.phone,'+')=j->>'telefone',
+    p.whatsapp_verified_at is not null and p.whatsapp_e164=j->>'telefone',
+    manutencao.nome_para_conciliacao(p.full_name),u.banned_until>now()) order by u.id))
+  from auth.users u left join public.profiles p on p.id=u.id
+  where u.deleted_at is null and not coalesce(u.is_anonymous,false) and (
+    (u.email_confirmed_at is not null and lower(trim(u.email))=lower(trim(j->>'email')))
+    or (u.phone_confirmed_at is not null and '+'||ltrim(u.phone,'+')=j->>'telefone')
+    or (p.whatsapp_verified_at is not null and p.whatsapp_e164=j->>'telefone'))
+$$;
+create or replace function manutencao.externa_reconhecida(j jsonb,f uuid,c uuid) returns boolean
+language sql stable set search_path='' as $$
+  select exists(
+    select from manutencao.externa_identidades i
+    join public.shop_clients sc on sc.id=i.ficha and sc.profile_id=i.conta
+    join auth.users u on u.id=i.conta and u.deleted_at is null and not coalesce(u.is_anonymous,false)
+    join public.profiles p on p.id=u.id
+    where sc.barbershop_id='a5c2b03b-1e30-4446-b013-8cb8a9d8c447' and i.ficha=f and i.conta=c
+      and i.identidade=manutencao.externa_identidade(j) and i.candidatos=manutencao.externa_candidatos(j)
+      and (i.reutilizar or exists(select from manutencao.espelho_externa_linhas el
+        join public.appointments a on a.id=el.agendamento_id and a.barbershop_id=sc.barbershop_id
+        where el.chave=j->>'chave' and el.presente and el.situacao='vinculada'
+          and a.customer_id=c and a.shop_client_id=f))
+      and sc.whatsapp_e164=j->>'telefone' and p.whatsapp_e164=sc.whatsapp_e164
+      and u.email_confirmed_at is not null and (u.banned_until is null or u.banned_until<=now())
+      and nullif(btrim(j->>'email'),'') is not null and nullif(btrim(j->>'nome'),'') is not null
+      and manutencao.nome_para_conciliacao(sc.full_name)=manutencao.nome_para_conciliacao(p.full_name)
+      and exists(select from public.memberships m where m.barbershop_id=sc.barbershop_id
+        and m.user_id=c and m.role='customer')
+      and not exists(select from public.shop_clients f2 where f2.barbershop_id=sc.barbershop_id
+        and f2.id<>sc.id and (f2.profile_id=c or f2.whatsapp_e164=sc.whatsapp_e164))
+      and not exists(select from manutencao.espelho_externa_linhas l
+        where l.presente and l.situacao<>'excluida' and lower(trim(l.registro->>'email'))=lower(trim(j->>'email'))
+          and l.registro->>'telefone' is distinct from sc.whatsapp_e164))
+$$;
+revoke all on function manutencao.externa_identidade(jsonb),manutencao.externa_candidatos(jsonb),
+  manutencao.externa_reconhecida(jsonb,uuid,uuid) from public,anon,authenticated,service_role;
+
 -- Toda linha da pessoa participa da decisão, inclusive uma linha ainda em revisão.
 -- O nome original da reserva não é o nome que o importador elegeu para a ficha do balcão.
 create or replace view manutencao.externa_cruzamento as
@@ -108,6 +156,16 @@ begin
   delete from manutencao.externa_historico_revisao;
   for r in select x.telefone,min(x.linha) linha,array_agg(x.conta order by x.conta) contas,
     min(x.motivo) motivo,min(x.criterio) criterio from manutencao.externa_cruzamento x group by x.telefone order by x.telefone loop
+    -- A revisão só deixa de ser necessária se TODAS as linhas já estiverem
+    -- na ficha e na conta conferidas. Nunca transferir um histórico inteiro
+    -- por causa de uma identificação aprovada em outra linha.
+    if exists(select from manutencao.externa_identidades i where i.conta=any(r.contas))
+       and not exists(select from manutencao.espelho_externa_linhas l
+         left join public.appointments a on a.id=l.agendamento_id and a.barbershop_id=loja
+         where l.presente and l.situacao<>'excluida' and l.registro->>'telefone'=r.telefone
+           and (l.situacao<>'vinculada' or l.motivo is not null or a.customer_id is null
+             or not manutencao.externa_reconhecida(l.registro,a.shop_client_id,a.customer_id)))
+    then continue; end if;
     -- Um grupo já atribuído ao próprio titular não precisa ser reivindicado novamente.
     if not exists(select from manutencao.espelho_externa_linhas l
       left join public.appointments a on a.id=l.agendamento_id and a.barbershop_id=loja

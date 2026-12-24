@@ -21,6 +21,16 @@ O dono da Externa e o administrador com acesso à ficha podem consultar o e-mail
 
 Para reinstalar, gere `referencia.json` com `leitor.py preparar-referencia DIRETORIO_DA_MIGRACAO DESTINO`. Proteja o arquivo com modo 0600 na pasta 0700 da integração. Ao substituir uma referência em uso, transfira para um nome temporário e só depois renomeie o arquivo completo. Aplique `instalar.sql`, `conciliacao.sql`, `monitor.sql` e `contatos.sql` nessa ordem numa transação administrativa, confira o ensaio e só então ative o timer. O arquivo de referência e as exportações com clientes ficam fora do Git.
 
+## Reconhecimento e revisão de divergências
+
+Uma decisão em `manutencao.externa_decisoes` vale para a chave e o conteúdo conferidos. Mudar a posição da linha não desfaz a decisão. Um bloqueio confirmado como teste fica fora da agenda e do histórico, sem gerar ficha, atendimento ou receita. Essa regra só se aplica a uma linha sem reserva vinculada. Um telefone incompleto só pode ser suprido por decisão específica ligada à ficha e ao contato atual. A planilha permanece intacta.
+
+Uma variante conferida de nome, telefone e e-mail pode apontar para uma ficha já vinculada na Externa. O leitor exige a mesma combinação, a mesma conta, os mesmos candidatos e uma ficha única. Por padrão, a decisão abrange apenas registros já vinculados. A reutilização em novas linhas exige autorização explícita para aquela combinação. Uma conta concorrente ou alteração de contato invalida o reconhecimento. A rotina preserva os cadastros de acesso e as reservas anteriores.
+
+Para o Google, o mesmo horário e o mesmo serviço são insuficientes. Antes de registrar uma equivalência privada, confira na origem o profissional, nome, contatos, serviço, intervalo completo e instante de criação. Uma segunda ocupação, mesmo parcial, impede a importação. A rotina periódica reconhece os pares já conferidos. Um novo par sem comprovação continua sujeito a revisão. O monitor compara vínculo, identificador do evento, título, início, fim e indicação de dia inteiro, além da origem e da reserva. Uma alteração nesses dados pode reabrir a divergência. Os detalhes privados dos eventos ficam fora dos relatórios.
+
+Para recuperar uma reserva futura que coincide com o próprio evento, use uma única transação administrativa após backup e ensaio com reversão. Confira a origem, registre os pares com identificadores exclusivos e execute `validar-eventos.sql`, `sincronizar.sql` e `finalizar-eventos.sql` nessa ordem, com interrupção no primeiro erro. A validação especial só reconhece o par inserido na própria transação. Exija a restauração do validador, uma segunda passagem sem duplicatas, a preservação das reservas e fichas anteriores e a ausência de envios antes de confirmar. Os roteiros de validação do lote ficam fora do leitor periódico. Os testes de `teste.sql` exigem uma base descartável.
+
 ## Histórico dos clientes
 
 Cada leitura bem-sucedida, inclusive com a planilha inalterada, reavalia as contas que entraram na Externa como clientes. A conta precisa ter um contato confirmado pelo sistema de autenticação. A confirmação de telefone já registrada pelo servidor também vale. Editar o telefone de contato no perfil não o confirma.

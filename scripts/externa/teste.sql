@@ -145,5 +145,6 @@ begin
     or dados::text like '%privado%' or dados::text like '%agenda-simulada%' then raise exception 'Conferir totais e sigilo'; end if;
 end $monitor$;
 rollback to monitor_ensaio;
+\ir teste-pares.sql
 \ir teste-contatos.sql
 rollback;

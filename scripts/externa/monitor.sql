@@ -25,6 +25,7 @@ declare
   atrasadas int;
   coincidentes int;
   iguais int;
+  conferidas int;
 begin
   if public.is_platform_admin() is not true then raise insufficient_privilege; end if;
   if p_shop_id is distinct from 'a5c2b03b-1e30-4446-b013-8cb8a9d8c447'::uuid then return null; end if;
@@ -34,7 +35,7 @@ begin
       and (l.synced_at is null or l.synced_at<now()-interval '15 minutes');
   -- Uma reserva pode cruzar vários eventos. Contar a reserva uma só vez.
   with intervalos as (
-    select l.staff_id,
+    select l.staff_id,l.id vinculo,g.event_id,manutencao.externa_evento(g) assinatura,
       case when g.all_day then (g.starts_at at time zone 'UTC')::date::timestamp at time zone public.shop_tz(p_shop_id)
            else g.starts_at end as inicio,
       case when g.all_day then (g.ends_at at time zone 'UTC')::date::timestamp at time zone public.shop_tz(p_shop_id)
@@ -42,12 +43,22 @@ begin
     from public.google_staff_links l join public.google_staff_events g on g.link_id=l.id
     where l.shop_id=p_shop_id and l.retired_at is null and l.synced_at>=now()-interval '15 minutes'
   )
-  select count(distinct a.id),count(distinct a.id) filter(where a.starts_at=g.inicio and a.ends_at=g.fim)
-    into coincidentes,iguais
+  select count(distinct a.id) filter(where r.reserva is null),
+         count(distinct a.id) filter(where r.reserva is null and a.starts_at=g.inicio and a.ends_at=g.fim),
+         count(distinct a.id) filter(where r.reserva is not null)
+    into coincidentes,iguais,conferidas
     from public.appointments a join intervalos g on g.staff_id=a.staff_id and a.starts_at<g.fim and a.ends_at>g.inicio
+    left join manutencao.espelho_externa_linhas p on p.agendamento_id=a.id and p.presente and p.situacao='vinculada'
+       and p.origem_aplicada->>'service_id'=a.service_id::text and p.origem_aplicada->>'shop_client_id'=a.shop_client_id::text
+       and p.origem_aplicada->>'staff_id'=a.staff_id::text
+    -- O comprovante vale só para este par. Outros eventos sobre a mesma
+    -- reserva continuam em revisão, mesmo que tenham horários idênticos.
+    left join manutencao.externa_equivalencias r on r.reserva=a.id and r.chave=p.chave
+       and r.origem=manutencao.externa_assinatura(p.registro-'linha') and r.vinculo=g.vinculo
+       and r.evento=g.event_id and r.assinatura=g.assinatura and a.starts_at=g.inicio and a.ends_at=g.fim
     where a.barbershop_id=p_shop_id and a.starts_at>now() and a.status in ('pending','confirmed');
   return (select jsonb_build_object(
-    'agendasAtrasadas',atrasadas,'coincidencias',coincidentes,'intervalosIguais',iguais,
+    'eventosConferidos',conferidas,'agendasAtrasadas',atrasadas,'coincidencias',coincidentes,'intervalosIguais',iguais,
     'tentativa',e.tentativa,'sucesso',e.sucesso,'mudanca',e.mudanca,
     'estado',case when e.erro is not null then 'erro'
       when e.sucesso is null or e.sucesso < now()-interval '15 minutes' then 'atrasado'
