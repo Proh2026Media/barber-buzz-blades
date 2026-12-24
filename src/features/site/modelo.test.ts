@@ -306,3 +306,42 @@ test("menu e Instagram fecham pelo fundo e preservam toques no conteúdo e nas m
   tocar(200, 381);
   assert.equal(fechamentos, 4);
 });
+
+import { origemVitrine, linkVitrine, faixaDeHora, custoPorPrimeira } from "./aquisicao.ts";
+import {
+  vitrinePt,
+  vitrinePtPT,
+  vitrineEs,
+  vitrineEn,
+} from "../../lib/i18n/inteligencia-vitrine.ts";
+
+test("vitrine descarta texto livre e gera uma campanha com origem permitida", () => {
+  const url = linkVitrine("https://teste.example/antigo?utm_source=livre#dados", "google", "a");
+  assert.equal(url, "https://teste.example/?via=google&campanha=a");
+  assert.deepEqual(origemVitrine(new URL(url).search), { canal: "google", campanha: "a" });
+  assert.deepEqual(origemVitrine("?via=livre&campanha=a&utm_source=qualquer"), {
+    canal: "sem_marcacao",
+    campanha: "geral",
+  });
+  assert.deepEqual(origemVitrine("?via=indicacao&campanha=nome"), {
+    canal: "indicacao",
+    campanha: "geral",
+  });
+});
+test("vitrine separa turnos na hora civil da loja e não estima custo sem primeira presença", () => {
+  assert.equal(faixaDeHora("11:59"), "manha");
+  assert.equal(faixaDeHora("12:00"), "tarde");
+  assert.equal(faixaDeHora("18:00"), "noite");
+  assert.equal(custoPorPrimeira("19,90", 2), 9.95);
+  assert.equal(custoPorPrimeira("19.90", 0), null);
+  assert.equal(custoPorPrimeira("-20", 3), null);
+  assert.equal(custoPorPrimeira("1e5", 3), null);
+});
+test("vitrine mantém chaves e variáveis nas traduções", () => {
+  const vars = (s: string) => s.match(/\{\w+\}/g)?.sort() ?? [];
+  for (const idioma of [vitrinePtPT, vitrineEs, vitrineEn]) {
+    assert.deepEqual(Object.keys(idioma).sort(), Object.keys(vitrinePt).sort());
+    for (const chave of Object.keys(vitrinePt) as (keyof typeof vitrinePt)[])
+      assert.deepEqual(vars(idioma[chave]), vars(vitrinePt[chave]), chave);
+  }
+});

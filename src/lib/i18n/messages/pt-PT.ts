@@ -1,6 +1,8 @@
+import { inteligenciaPtPT } from "../inteligencia.ts";
 import type { MessageKey } from "./pt-BR.ts";
 
 export const ptPT: Record<MessageKey, string> = {
+  ...inteligenciaPtPT,
   "settingsHub.section.produtos": "Produtos e vendas",
   "settingsHub.hint.produtos": "Stock, balcão, ofertas e comissões.",
   "access.area.produtos": "Ajustes de produtos e vendas atualizados",

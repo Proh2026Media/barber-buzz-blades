@@ -1,6 +1,8 @@
+import { inteligenciaEs } from "../inteligencia.ts";
 import type { MessageKey } from "./pt-BR.ts";
 
 export const es: Record<MessageKey, string> = {
+  ...inteligenciaEs,
   "settingsHub.section.produtos": "Productos y ventas",
   "settingsHub.hint.produtos": "Inventario, ventas, ofertas y comisiones.",
   "access.area.produtos": "Configuración de productos y ventas actualizada",

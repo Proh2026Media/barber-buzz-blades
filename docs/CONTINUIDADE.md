@@ -1,5 +1,12 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Oportunidades e direção da Aurset (24/12/2026, Codex) — **migration pendente na VPS**
+
+- A agenda recebeu um atalho para análise de presença, capacidade, fila de encaixes, retorno, medição autorizada da vitrine e conferência dos resultados de estoque. O gestor pode escolher os recursos, revisar a semana, planejar até três ações e aprovar e-mails individualmente. Cada loja começa com tudo desligado. O cliente controla os pedidos e os lembretes. Relatórios da plataforma ganhou indicadores de operação e registro mensal de custos, com acesso reservado à direção.
+- Arquivos principais em `src/features/inteligencia/`, integrações nas telas de agenda, conta, loja, vitrine, produtos e plataforma, dicionários de idiomas e lote SQL de 25/12. O código antigo continua utilizável sem as funções novas. O teste de presença exclui baixas sem responsável identificável. Nenhum contato real ou cobrança.
+- Testes locais com 194 migrações em memória, oito cenários SQL novos e quatro de regressão. Reversão funcional ensaiada antes de repetir os quatro cenários antigos. Tipos, ESLint, montagem e 892 testes passaram. Painéis conferidos em Chrome sem janelas, respostas de banco sintético e sessão simulada, 320, 390, 768 e 1280 px em claro e escuro.
+- P-124 em [pendências](guia/pendencias.md). [Guia de implantação](implantacao-inteligencia-2026-12-25.md). A aplicação pelo agente da VPS, a avaliação de carga real, a integração SMTP e o piloto comercial estão pendentes.
+
 ## Entrega — Abertura da vitrine no iPhone (24/12/2026, Codex)
 
 A captura do Safari mostrou uma troca de marca quando o HTML inicial vinha do domínio da plataforma. A prévia também mostrava o texto antes da capa e das miniaturas. A abertura agora conserva uma camada durante a resolução do domínio, dos dados públicos, da tipografia e das imagens visíveis da capa. A espera pelas imagens tem limite de 1,5 s e não depende de fotos fora da tela. A transição de saída dura 280 ms e respeita movimento reduzido. A entrada vale para a loja, o link pessoal e a visualização de cliente pelo painel.
@@ -334,7 +341,7 @@ Somente local; flags desligadas e nº 105–109 não instaladas. [Pacote TI de r
 
 Nº 105–108 não instaladas. Sem publicação, mensagens/grupos reais, VPS ou Flow. Preservados `.env` e `.vscode/`. Próximo: preparar confirmação inicial no grupo a partir de sessão autenticada, depois contrato da extensão/isolamento e ensaio integral; não passar esta etapa incompleta à TI para instalar.
 
-Atualizado em **23/12/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
+Atualizado em **24/12/2026**. Este documento resume decisões e entregas da conversa anterior; conferir o código antes de alterar comportamentos.
 
 ## 11/11/2026 — P-120, preparação do código no grupo exclusivo
 

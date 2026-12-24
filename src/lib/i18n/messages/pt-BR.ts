@@ -1,5 +1,7 @@
+import { inteligenciaPt } from "../inteligencia.ts";
 /** Dicionário principal (fonte). Toda chave nova nasce aqui, em pt-BR. */
 export const ptBR = {
+  ...inteligenciaPt,
   "settingsHub.section.produtos": "Produtos e vendas",
   "settingsHub.hint.produtos": "Estoque, balcão, ofertas e comissões.",
   "access.area.produtos": "Ajustes de produtos e vendas atualizados",

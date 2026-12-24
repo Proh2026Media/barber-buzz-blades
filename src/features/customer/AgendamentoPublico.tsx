@@ -1,8 +1,10 @@
+import { PedidoEncaixe } from "@/features/inteligencia/Encaixes";
 import { useOfertas } from "@/features/produtos/useOfertas";
 import { Ofertas } from "@/features/produtos/Ofertas";
 import { useAvailabilitySignal } from "@/lib/shop/availability-signal";
 import { garantirPrazo, motivoPrazo } from "./booking/reserva-temporaria";
-import { medir } from "../site/visita";
+import { medir, registrarBusca, visitaParaBusca } from "../site/visita";
+import { faixaDeHora } from "../site/aquisicao";
 import type { EscolhaDaAgenda } from "../site/modelo";
 import { Medicao } from "../site/medicao";
 import { DatasAgenda, FichaAgenda, ServicosAgenda } from "./booking/AgendaVisual";
@@ -398,6 +400,77 @@ function AgendaDaLoja({
     horario,
     horarios.length,
   ]);
+  // Somente uma data tocada pelo visitante conta como procura. A consulta periódica,
+  // uma data sugerida ou a escolha em outra loja não geram procura por conta própria.
+  const [pedidoDia, pedirDia] = useState<{
+    dia: string;
+    visita: string;
+    servico?: string;
+    slug?: string;
+  } | null>(null);
+  function procurarDia(d: string) {
+    const visita = visitaParaBusca(marca.id);
+    pedirDia(
+      visita ? { dia: d, visita, servico: idServico, slug: contatoEscolhido ?? undefined } : null,
+    );
+    medir(marca.id, "dia");
+  }
+  const enviado = useRef<typeof pedidoDia>(null);
+  useEffect(() => {
+    if (
+      !pedidoDia ||
+      enviado.current === pedidoDia ||
+      !consultarHorarios ||
+      !profissional ||
+      !idServico ||
+      grade.isFetching ||
+      grade.isPaused ||
+      grade.isPending
+    )
+      return;
+    enviado.current = pedidoDia;
+    if (
+      pedidoDia.dia !== dia ||
+      (pedidoDia.slug && pedidoDia.slug !== profissional) ||
+      (pedidoDia.servico && pedidoDia.servico !== idServico)
+    )
+      return;
+    registrarBusca({
+      p_visita: pedidoDia.visita,
+      p_loja: marca.id,
+      p_slug: profissional,
+      p_servico: idServico,
+      p_dia: dia,
+      p_faixa: "dia",
+      p_resultado: grade.isError ? "erro" : horarios.length ? "livre" : "vazia",
+    });
+  }, [
+    pedidoDia,
+    consultarHorarios,
+    profissional,
+    idServico,
+    grade.isFetching,
+    grade.isPaused,
+    grade.isPending,
+    grade.isError,
+    dia,
+    marca.id,
+    horarios.length,
+  ]);
+  function observarHora(h: string | undefined) {
+    medir(marca.id, "hora");
+    const visita = visitaParaBusca(marca.id);
+    if (visita && h && consultarHorarios && profissional && idServico)
+      registrarBusca({
+        p_visita: visita,
+        p_loja: marca.id,
+        p_slug: profissional,
+        p_servico: idServico,
+        p_dia: dia,
+        p_faixa: faixaDeHora(h),
+        p_resultado: "escolha",
+      });
+  }
   const entradaPendente =
     ((service && servicoDefinido && !equipeDefinida && !direto) ||
       (time && (!equipeDefinida || !servicoDefinido))) &&
@@ -734,6 +807,24 @@ function AgendaDaLoja({
       {itensServico}
     </StepCard>
   );
+  const pedidoEncaixe =
+    gradeConferida &&
+    !grade.isPaused &&
+    !horario &&
+    cliente &&
+    escolha &&
+    servico &&
+    profissional ? (
+      <PedidoEncaixe
+        loja={marca.id}
+        cliente={cliente}
+        servico={servico.id}
+        profissional={profissional}
+        dia={dia}
+        ultimoDia={catalogo.fim}
+        nome={`${servico.name} · ${escolha.pessoa}`}
+      />
+    ) : null;
   const itensData = (
     <BookingDateChoices
       expandedBooking={expandida}
@@ -742,7 +833,7 @@ function AgendaDaLoja({
       shopTimeZone={fuso}
       closedWeekdays={fechados}
       pickDay={(d) => {
-        medir(marca.id, "dia");
+        procurarDia(d);
         if (d !== dia) definirHora(undefined);
         definirDia(d);
         if (vitrine) orientar("va-horas");
@@ -768,8 +859,9 @@ function AgendaDaLoja({
           slots={horarios}
           selectedIso={horario?.toISOString() ?? null}
           onSelect={(iso) => {
-            medir(marca.id, "hora");
-            definirHora(grade.data?.[horarios.findIndex((h) => h.toISOString() === iso)]);
+            const h = grade.data?.[horarios.findIndex((h) => h.toISOString() === iso)];
+            observarHora(h);
+            definirHora(h);
             if (vitrine) orientar("va-resumo");
             else etapas.advance();
           }}
@@ -785,6 +877,7 @@ function AgendaDaLoja({
                   : undefined,
           }}
         />
+        {pedidoEncaixe}
       </div>
     </BookingDateChoices>
   );
@@ -865,7 +958,7 @@ function AgendaDaLoja({
   if (vitrine) {
     const mudarDia = (d: string) => {
       if (!datas.includes(d)) return;
-      medir(marca.id, "dia");
+      procurarDia(d);
       if (d !== dia) definirHora(undefined);
       definirDia(d);
       orientar(!equipeDefinida ? "va-equipe" : !servicoDefinido ? "va-servicos" : "va-horas");
@@ -877,6 +970,7 @@ function AgendaDaLoja({
     ] as const;
     const pronto = equipeDefinida && servicoDefinido;
     const limpar = () => {
+      pedirDia(null);
       definirHora(undefined);
       definirDia(primeiroDia);
       escolherServico(undefined);
@@ -957,13 +1051,13 @@ function AgendaDaLoja({
               }
               if (pronto) {
                 if (!gradeConferida || !grade.data.includes(h)) return;
-                medir(marca.id, "hora");
+                observarHora(h);
                 definirHora(h);
                 orientar("va-resumo");
                 return;
               }
               if (!datas.includes(vitrine.today.date)) return;
-              medir(marca.id, "hora");
+              observarHora(h);
               definirDia(vitrine.today.date);
               definirHora(h);
               orientar(equipeDefinida ? "va-servicos" : "va-equipe");
@@ -1011,7 +1105,7 @@ function AgendaDaLoja({
                               aria-pressed={hora === h}
                               type="button"
                               onClick={() => {
-                                medir(marca.id, "hora");
+                                observarHora(h);
                                 definirHora(h);
                                 orientar("va-resumo");
                               }}
@@ -1029,6 +1123,7 @@ function AgendaDaLoja({
               </div>
             </>
           )}
+          {pedidoEncaixe}
         </DatasAgenda>
         {erroPrazo && (
           <p role="alert" className="font-semibold text-destructive">

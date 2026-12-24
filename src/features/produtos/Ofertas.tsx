@@ -12,7 +12,7 @@ import {
   Tag as PriceTag,
   ReceiptText,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { reais } from "./dados";
@@ -32,6 +32,56 @@ export function Ofertas({
 }) {
   const { t, intlLocale } = useI18n();
   const { ofertas, itens, alternar } = selecao;
+  const grade = useRef<HTMLDivElement>(null);
+  const { loja, servico, profissional, inicio } = selecao.contexto ?? {};
+  useEffect(() => {
+    if (
+      !grade.current ||
+      !loja ||
+      !servico ||
+      !profissional ||
+      !inicio ||
+      !ofertas.length ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    // A lista ser carregada não garante que as ofertas apareceram na tela.
+    const rpc = supabase.rpc.bind(supabase) as unknown as (
+      nome: "inteligencia_oferta_vista",
+      parametros: Record<string, unknown>,
+    ) => PromiseLike<unknown>;
+    let ativo = true;
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (!ativo) return;
+        const produtos: string[] = [];
+        for (const entrada of entradas) {
+          const id = entrada.target.getAttribute("data-oferta");
+          if (id && entrada.isIntersecting && entrada.intersectionRatio >= 0.5) {
+            produtos.push(id);
+            observador.unobserve(entrada.target);
+          }
+        }
+        if (!produtos.length) return;
+        // O servidor só registra se a loja e o cliente autorizarem a análise.
+        void Promise.resolve(
+          rpc("inteligencia_oferta_vista", {
+            p_loja: loja,
+            p_servico: servico,
+            p_profissional: profissional,
+            p_inicio: inicio,
+            p_produtos: produtos,
+          }),
+        ).catch(() => undefined);
+      },
+      { threshold: 0.5 },
+    );
+    grade.current.querySelectorAll("[data-oferta]").forEach((item) => observador.observe(item));
+    return () => {
+      ativo = false;
+      observador.disconnect();
+    };
+  }, [loja, servico, profissional, inicio, ofertas]);
   if (!ofertas.length) return null;
   const subtotal = itens.reduce((s, p) => s + p.preco, 0);
   return (
@@ -46,13 +96,17 @@ export function Ofertas({
       <p className="text-sm text-muted-foreground">
         {t("prod.opcional")} {serie && t("prod.primeira")}
       </p>
-      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2">
+      <div
+        ref={grade}
+        className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2"
+      >
         {ofertas.map((p) => {
           const marcado = itens.some((i) => i.id === p.id);
           const Icone = marcado ? Check : Plus;
           return (
             <button
               key={p.id}
+              data-oferta={p.id}
               type="button"
               aria-pressed={marcado}
               disabled={!marcado && itens.length >= 5}

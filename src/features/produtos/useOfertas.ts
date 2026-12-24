@@ -34,9 +34,10 @@ export function useOfertas({ loja, usuario, servico, profissional, inicio }: Con
           p_servico: servico!,
           p_profissional: profissional!,
         })
+        .setHeader("X-Client-Info", "aurset/ofertas-v1")
         .abortSignal(signal);
       if (error) throw error;
-      return (data ?? []) as Oferta[];
+      return (data ?? []) as (Oferta & { medir?: true })[];
     },
   });
   const ofertas = ativa ? (consulta.data ?? []) : [];
@@ -56,5 +57,15 @@ export function useOfertas({ loja, usuario, servico, profissional, inicio }: Con
       : [...itens, { id, preco }];
     if (lista.length <= 5) escolher({ chave, lista });
   }
-  return { ofertas, itens, alternar, limpar };
+  return {
+    ofertas,
+    itens,
+    alternar,
+    limpar,
+    // Sem resposta afirmativa (inclusive servidor anterior), só exibir os produtos.
+    contexto:
+      ativa && ofertas.length > 0 && ofertas.every((o) => o.medir === true)
+        ? { loja, servico, profissional, inicio }
+        : null,
+  };
 }

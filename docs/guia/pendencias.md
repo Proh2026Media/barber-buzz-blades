@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**P-124 · 24/12/2026 · Oportunidades e direção — feito, falta aplicar no banco.** O agente da VPS deve conferir as dez migrações de 25/12, backup, ensaio em cópia isolada, permissões e o agendamento da limpeza. Seguir o [guia técnico](../implantacao-inteligencia-2026-12-25.md). Cada loja escolhe os recursos depois da instalação. Começar com a Loja Teste B em ambiente isolado, sem contatos reais. Acompanhar tempo de resposta e fila. O piloto real, a medição ao longo de 30 a 90 dias e a validação comercial continuam pendentes.
+
 **24/12/2026 · Abertura da vitrine.** Conferida no iPhone simulado e em navegador com atraso de mídia. Para validar a tela nativa anterior ao carregamento do site, ainda é útil conferir o ícone já instalado no iPhone físico, cujo instantâneo pertence ao iOS.
 
 **24/12/2026 · Confirmação da vitrine e disponibilidade.** Safari e atalho local no simulador chegaram à revisão e mostraram a alternativa de data no dia sem vagas. Falta a conferência opcional no iPhone físico com o atalho do domínio da Externa.

@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthSession } from "@/lib/auth/use-auth-session";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
+import { entradaVitrine } from "./aquisicao";
 import { isStandalone } from "@/lib/standalone";
-type Visita = { id: string; loja: string; referencia: string };
+type Visita = { id: string; loja: string; referencia: string; vitrine?: boolean };
 type Etapa =
   | "iniciar"
   | "profissional"
@@ -39,7 +40,7 @@ function guardar(loja: string, v: Escolha) {
   }
 }
 async function acao(loja: string, tipo: string, visita?: Visita, slug?: string, agenda = false) {
-  const { data, error } = await supabase.rpc("site_visita", {
+  const pedido = supabase.rpc("site_visita", {
     p_host: location.hostname,
     p_acao: tipo,
     p_visita: visita?.id,
@@ -48,6 +49,8 @@ async function acao(loja: string, tipo: string, visita?: Visita, slug?: string, 
     p_agenda: agenda,
     p_aceite: tipo === "abrir",
   });
+  if (tipo === "abrir") pedido.setHeader("X-Client-Info", entradaVitrine());
+  const { data, error } = await pedido;
   if (error) throw error;
   const resposta = data as unknown as Visita | null;
   return resposta?.loja === loja && resposta.id && resposta.referencia ? resposta : null;
@@ -80,6 +83,33 @@ export function medir(loja: string | null | undefined, etapa: Etapa) {
     })
     .catch(() => {
       if (epoca === sessao.geracao) interromper(loja, visita);
+    });
+}
+type Busca = {
+  p_loja: string;
+  p_visita: string;
+  p_slug: string;
+  p_servico: string;
+  p_dia: string;
+  p_resultado: "erro" | "vazia" | "livre" | "escolha";
+  p_faixa: "dia" | "manha" | "tarde" | "noite";
+};
+// O consentimento deve existir no gesto e no envio. Não registrar pré-carga nem a sondagem da grade.
+export function visitaParaBusca(loja: string) {
+  return sessao.atual?.loja === loja && sessao.atual.vitrine ? sessao.atual.id : null;
+}
+export function registrarBusca(busca: Busca) {
+  if (visitaParaBusca(busca.p_loja) !== busca.p_visita) return;
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    nome: "intel_busca",
+    args: Busca,
+  ) => PromiseLike<unknown>;
+  void Promise.resolve()
+    .then(() => {
+      if (visitaParaBusca(busca.p_loja) === busca.p_visita) return rpc("intel_busca", busca);
+    })
+    .catch(() => {
+      /* Falhas de análise não interferem na agenda. */
     });
 }
 export function comVisita<T extends { setHeader: (nome: string, valor: string) => T }>(

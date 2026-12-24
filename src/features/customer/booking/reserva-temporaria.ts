@@ -1,3 +1,4 @@
+import { comVisita } from "@/features/site/visita";
 import { isDemoGuardArmed, DemoNetworkBlockedError } from "@/lib/demo-guard";
 import { supabase } from "@/integrations/supabase/client";
 import { limiteLocal, mesmoHorario, type Prazo } from "./prazo";
@@ -5,7 +6,7 @@ function operar(
   args: import("@/integrations/supabase/types").Database["public"]["Functions"]["reserva_temporaria"]["Args"],
 ) {
   if (isDemoGuardArmed()) throw new DemoNetworkBlockedError("/rest/v1/rpc/reserva_temporaria");
-  return supabase.rpc("reserva_temporaria", args);
+  return comVisita(supabase.rpc("reserva_temporaria", args), args.p_loja);
 }
 type Pedido = {
   loja: string;

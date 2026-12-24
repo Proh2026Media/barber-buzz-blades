@@ -1,3 +1,6 @@
+import { useOportunidades } from "@/features/inteligencia/useOportunidades";
+import { Painel as PainelOportunidades } from "@/features/inteligencia/Painel";
+import { ListChecks as IconeOportunidades } from "lucide-react";
 import { useAcessoProdutos } from "@/features/produtos/dados";
 import { Produtos } from "@/features/produtos/Produtos";
 import { AreaSite } from "@/features/site/EditorSite";
@@ -1943,6 +1946,7 @@ export function ShopShell({ profile, headerActions, managedShop, secaoNoAdmin }:
   const ownStaffRow = actor?.staff_id
     ? (staff.find((member) => member.id === actor.staff_id) ?? actor.staff ?? null)
     : null;
+  const oportunidades = useOportunidades(!demo ? shop?.id : undefined, viewerId);
   const mostraProdutos = useAcessoProdutos(!demo ? shop?.id : undefined, viewerId);
   const settingsSections: SettingsSection[] = [
     ...(mostraProdutos ? (["produtos"] as const) : []),
@@ -2557,6 +2561,24 @@ export function ShopShell({ profile, headerActions, managedShop, secaoNoAdmin }:
                   )
                 }
                 extras={[
+                  ...(oportunidades
+                    ? [
+                        {
+                          id: "oportunidades",
+                          icon: IconeOportunidades,
+                          label: t("intel.titulo"),
+                          wide: true,
+                          content: (
+                            <PainelOportunidades
+                              key={shop.id + viewerId + (actor?.id ?? "")}
+                              loja={shop.id}
+                              usuario={viewerId}
+                              config={oportunidades}
+                            />
+                          ),
+                        },
+                      ]
+                    : []),
                   ...(powers.ownWallet && actor?.staff_id
                     ? [
                         {

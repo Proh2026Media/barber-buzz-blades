@@ -88,6 +88,7 @@ function jumpTo(id: string) {
 }
 
 type CustomerProfileProps = {
+  shopId?: string | null;
   userId: string | null;
   /** Aberta pelo link "Número errado?" da entrada: rola e foca o cartão do WhatsApp. */
   focusWhatsapp?: boolean;
@@ -125,6 +126,7 @@ export function CustomerProfile(props: CustomerProfileProps) {
 }
 
 function AccountCustomerProfile({
+  shopId,
   userId,
   onSaved,
   children,
@@ -667,6 +669,7 @@ function AccountCustomerProfile({
         </section>
 
         <PrivacyCenter
+          shopId={shopId}
           userId={userId}
           accountSession={currentSession}
           id={SECTION.privacy}

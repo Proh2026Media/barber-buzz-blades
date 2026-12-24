@@ -1,3 +1,4 @@
+import { PreferenciaRetorno } from "@/features/inteligencia/PreferenciaRetorno";
 import { retirarAnalise } from "../site/visita";
 import { SurveyCatalog } from "./SurveyCatalog";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
@@ -59,11 +60,13 @@ const OPTIONAL: { key: OptionalKey; icon: LucideIcon; title: MessageKey; hint: M
 ];
 
 export function PrivacyCenter({
+  shopId,
   userId,
   accountSession,
   id,
   onSummary,
 }: {
+  shopId?: string | null;
   userId: string | null;
   accountSession: RefObject<Session | null>;
   /** id da seção, para os atalhos do resumo da Conta. */
@@ -330,6 +333,14 @@ export function PrivacyCenter({
             saveLabel={t("privacy.save")}
           />
 
+          {!demo && userId && shopId && (
+            <PreferenciaRetorno
+              key={shopId + userId + saved.marketing}
+              loja={shopId}
+              usuario={userId}
+              marketing={saved.marketing}
+            />
+          )}
           <MoreDetails summary={t("conta.privacy.howWeUse")}>
             <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
               <p>

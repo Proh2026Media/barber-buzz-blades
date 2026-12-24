@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 
 const areas = {
+  inteligencia: "intel.aviso",
   hours: "access.area.hours",
   team: "access.area.team",
   services: "access.area.services",

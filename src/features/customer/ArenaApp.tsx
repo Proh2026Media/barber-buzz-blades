@@ -1,3 +1,4 @@
+import { PedidoEncaixe } from "@/features/inteligencia/Encaixes";
 import { useOfertas } from "@/features/produtos/useOfertas";
 import { Ofertas, MeusProdutos } from "@/features/produtos/Ofertas";
 import { useAtualizacao } from "@/features/refresh/registro";
@@ -3601,6 +3602,7 @@ function ArenaApp({
           )}
           {tab === "perfil" && (
             <CustomerProfile
+              shopId={shopId}
               userId={userId}
               onSaved={setCustomerName}
               focusWhatsapp={whatsappFocus}
@@ -3772,6 +3774,18 @@ function ArenaApp({
                   <h2>{rescheduleTitle ? t("booking.titleReschedule") : t("booking.title")}</h2>
                 </WorkspaceHeading>
               </div>
+              {!demo && !rescheduleId && shopId && userId && !combinado && (
+                <PedidoEncaixe
+                  loja={shopId}
+                  cliente={userId}
+                  servico=""
+                  profissional=""
+                  dia={firstBookingDay}
+                  ultimoDia={firstBookingDay}
+                  nome=""
+                  somenteAtivo
+                />
+              )}
               {noShop ? (
                 // Sem barbearia: o link da loja é o único caminho (sem busca de lojas).
                 <div className="mx-auto max-w-xl">
@@ -4059,6 +4073,26 @@ function ArenaApp({
                           >
                             {bookingError === "prazo.fim" && <PrazoEncerrado />}
                             {timeGrid}
+                            {!demo &&
+                              !rescheduleId &&
+                              shopId &&
+                              userId &&
+                              selectedStaff?.booking_slug &&
+                              selectedService &&
+                              combinado &&
+                              !anyAvailable &&
+                              !selectedSlot &&
+                              (gridState === "ready" || gridState === "empty") && (
+                                <PedidoEncaixe
+                                  loja={shopId}
+                                  cliente={userId}
+                                  servico={selectedService.id}
+                                  profissional={selectedStaff.booking_slug}
+                                  dia={selectedDay}
+                                  ultimoDia={bookingDayKeys[bookingDayKeys.length - 1]}
+                                  nome={`${selectedService.name} · ${selectedStaff.display_name}`}
+                                />
+                              )}
                           </DatasAgenda>
                         </div>
                       </div>

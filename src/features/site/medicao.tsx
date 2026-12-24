@@ -9,7 +9,7 @@ export function Medicao(props: Parameters<typeof useMedicao>[0]) {
     <aside className="site-escolha" aria-label={t("privacy.analytics")}>
       {estado === "opcoes" || estado === "pendente" ? (
         <>
-          <p>{t("site.consentir")}</p>
+          <p>{t("intel.vitrine.consentir")}</p>
           <div className="site-linha">
             <button type="button" disabled={estado === "pendente"} onClick={() => void permitir()}>
               {t("site.aceitar")}

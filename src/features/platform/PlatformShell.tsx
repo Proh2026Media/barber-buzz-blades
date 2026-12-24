@@ -1,3 +1,4 @@
+import { Direcao } from "@/features/inteligencia/Direcao";
 import { nomeDaMarca } from "@/lib/shop/nome-de-marca";
 import { AursetLogo } from "@/components/visual/AursetLogo";
 import { WhatsAppHealthIndicator } from "./WhatsAppHealthIndicator";
@@ -589,6 +590,7 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
               {/* Indicadores na largura toda; catálogo e privacidade se aproximam apenas
                   quando há espaço útil para as duas tarefas. */}
               <div className="platform-reports-grid space-y-6">
+                {!demoMode && <Direcao userId={profile.user.id} />}
                 <BusinessInsights />
                 <SurveyCatalog />
                 <DataRights userId={profile.user.id} admin />
