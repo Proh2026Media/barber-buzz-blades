@@ -1,5 +1,9 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Equipe e localização no site integrado (24/12/2026, Codex)
+
+Nos quatro modelos, os cartões de Nossa equipe selecionam o profissional na mesma página. Escolher primeiro o serviço filtra a equipe. A troca mantém o serviço compatível e descarta o horário anterior. A agenda usa seu próprio seletor quando a vitrine não inclui todos os profissionais agendáveis. O link individual continua fixo. A localização encerra a página antes do rodapé. A agenda e o mapa usam as mesmas margens e o expediente aberto acompanha a coluna. Conferir a largura de 740 px ao mudar o número de colunas.
+
 ## Entrega — Prontidão e proteção da agenda (23/12/2026, Codex)
 
 [Registro operacional](implantacao-prontidao-2026-12-23.md). A planilha voltou a atualizar e os dois vínculos do Google permanecem em leitura. O banco protege os horários nos fluxos públicos, no aplicativo e no balcão. O administrador pode analisar propostas dos gerentes em lojas sem dono cadastrado. A entrada da loja também corrige a identidade em /auth. A operação segue acompanhada até reconciliar divergências. Nenhuma atribuição de conta ou envio de convite.

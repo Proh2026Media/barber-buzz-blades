@@ -3,6 +3,7 @@ import { Ofertas } from "@/features/produtos/Ofertas";
 import { useAvailabilitySignal } from "@/lib/shop/availability-signal";
 import { garantirPrazo, motivoPrazo } from "./booking/reserva-temporaria";
 import { medir } from "../site/visita";
+import type { EscolhaDaAgenda } from "../site/modelo";
 import { Medicao } from "../site/medicao";
 import { DatasAgenda, FichaAgenda, ServicosAgenda } from "./booking/AgendaVisual";
 import { orientar } from "./booking/foco";
@@ -15,7 +16,7 @@ import type { TicketData } from "./booking/ticket";
 import { AtivarChave } from "../auth/AcessoRapido";
 import { useAtualizacao } from "@/features/refresh/registro";
 import { useConfirmarNaVitrine, type FalhaPublica } from "./booking/useConfirmarNaVitrine";
-import { useEffect, useMemo, useState, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef, type CSSProperties } from "react";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -63,7 +64,8 @@ import {
 
 type Contexto = {
   vitrine?: LandingData;
-  aoEscolherContato?: (slug: string | null) => void;
+  aoEscolherNaAgenda?: (escolha: EscolhaDaAgenda | null) => void;
+  equipeNoSite?: boolean;
   atual?: boolean;
   turno?: string;
   loja: string;
@@ -100,7 +102,8 @@ export function AgendamentoNaPagina({
   revisaoEscolha,
   voltarAVitrine,
   vitrine,
-  aoEscolherContato,
+  aoEscolherNaAgenda,
+  equipeNoSite,
   atual,
   ...contexto
 }: Contexto & {
@@ -184,7 +187,8 @@ export function AgendamentoNaPagina({
         <AgendaDaLoja
           {...contexto}
           vitrine={vitrine}
-          aoEscolherContato={aoEscolherContato}
+          aoEscolherNaAgenda={aoEscolherNaAgenda}
+          equipeNoSite={equipeNoSite}
           atual={atual}
           host={host}
           catalogo={catalogo.data}
@@ -229,7 +233,8 @@ function AgendaDaLoja({
   time,
   catalogo,
   vitrine,
-  aoEscolherContato,
+  aoEscolherNaAgenda,
+  equipeNoSite,
   atual = true,
   naPagina = false,
   conta,
@@ -260,13 +265,17 @@ function AgendaDaLoja({
       opcoes,
     });
   });
-  const porServico = Boolean(
-    naPagina && escolhaEditavel && (service || (!barber && retorno?.porServico)),
-  );
   const [escolhido, escolherProfissional] = useState<RetornoAgendaPublica["profissional"]>(() => {
     if (retorno) return retorno.profissional;
     return barber && opcoes.some((o) => o.profissional === barber) ? { slug: barber, turno } : null;
   });
+  // Na vitrine, a seleção do cartão passa a limitar também os serviços do painel.
+  const porServico = Boolean(
+    naPagina &&
+    escolhaEditavel &&
+    !(vitrine && escolhido) &&
+    (service || (!barber && retorno?.porServico)),
+  );
   const [idServico, escolherServico] = useState(() => {
     if (retorno) return retorno.servico;
     const compativeis = opcoes.filter((o) => !barber || o.profissional === barber);
@@ -323,10 +332,16 @@ function AgendaDaLoja({
   const equipeDefinida = Boolean(escolhido && indiceMembro >= 0);
   // Uma sugestão do rodízio ainda não é a escolha do cliente.
   const contatoEscolhido = equipeDefinida ? (profissional ?? null) : null;
-  useEffect(() => {
-    aoEscolherContato?.(contatoEscolhido);
-    return () => aoEscolherContato?.(null);
-  }, [aoEscolherContato, contatoEscolhido]);
+  // Reflete a seleção antes da pintura, sem remontar o painel ou duplicar o catálogo.
+  useLayoutEffect(() => {
+    aoEscolherNaAgenda?.({
+      loja: marca.id,
+      profissional: contatoEscolhido,
+      servico: idServico,
+      opcoes,
+    });
+    return () => aoEscolherNaAgenda?.(null);
+  }, [aoEscolherNaAgenda, marca.id, contatoEscolhido, idServico, opcoes]);
   const servicoDefinido = Boolean(servico && idServico && (porServico || escolha));
   const sugerirServico = Boolean(!idServico && servico && regras.data?.servico === servico.id);
   const datas = useMemo(() => {
@@ -501,9 +516,22 @@ function AgendaDaLoja({
       definirDia(day);
       definirHora(time);
     } else if (barber !== escolhido?.slug) {
-      escolherProfissional(barber && compativeis.length ? { slug: barber } : null);
+      escolherProfissional(
+        barber && compativeis.length
+          ? { slug: barber, turno: barber === profissional ? turnoAtual : undefined }
+          : null,
+      );
       if (!compativeis.some((opcao) => opcao.servico === idServico)) escolherServico(undefined);
-      definirHora(undefined);
+      // Um atalho de hoje pode anteceder a escolha da pessoa. Uma troca nunca leva o horário da outra.
+      if (
+        !equipeNoSite ||
+        escolhido ||
+        !barber ||
+        !vitrine ||
+        dia !== vitrine.today.date ||
+        !vitrine.staff.some((m) => m.booking_slug === barber && hora && m.free_today.includes(hora))
+      )
+        definirHora(undefined);
     }
     etapas.advance(false);
   }
@@ -858,6 +886,7 @@ function AgendaDaLoja({
       <div className="painel" inert={entrando} aria-busy={entrando}>
         <EquipeVitrine
           data={vitrine}
+          voltarEquipe={equipeNoSite && !direto ? () => orientar("va-equipe") : undefined}
           equipe={equipe}
           atual={atual}
           fixo={direto}

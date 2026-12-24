@@ -3,6 +3,7 @@ import { fecharPorFora } from "./fechar-por-fora.ts";
 import assert from "node:assert/strict";
 import {
   formatoInicial,
+  equipeParaAgendar,
   modelosSite,
   modeloDaEntrada,
   escopoDaFonte,
@@ -60,6 +61,59 @@ test("cada formato do navegador abre na agenda pelo ícone, até com reserva já
     "agenda",
   );
 });
+const siteComEquipe = {
+  loja: "loja",
+  formato: "integrado",
+  agenda: true,
+  equipe: [
+    { slug: "ana", servicos: [{ id: "corte" }] },
+    { slug: "bia", servicos: [{ id: "corte" }, { id: "barba" }] },
+  ],
+} as Pagina;
+const catalogoDaAgenda = {
+  loja: "loja",
+  profissional: null,
+  opcoes: [
+    { profissional: "ana", servico: "corte" },
+    { profissional: "bia", servico: "corte" },
+    { profissional: "bia", servico: "barba" },
+  ],
+};
+
+test("Nossa equipe filtra pelo serviço escolhido e volta a oferecer a troca após a seleção", () => {
+  const consulta = { ...catalogoDaAgenda, servico: "barba" };
+  assert.deepEqual(
+    equipeParaAgendar(siteComEquipe, consulta)?.map((p) => p.slug),
+    ["bia"],
+  );
+  assert.equal(
+    equipeParaAgendar(siteComEquipe, { ...consulta, profissional: "bia" }),
+    siteComEquipe.equipe,
+  );
+  assert.equal(equipeParaAgendar(siteComEquipe, catalogoDaAgenda), siteComEquipe.equipe);
+});
+
+test("o seletor da agenda continua disponível se faltar algum perfil agendável na vitrine", () => {
+  for (const equipe of [
+    [],
+    siteComEquipe.equipe.slice(0, 1),
+    siteComEquipe.equipe.map((p) => ({ ...p, servicos: [] })),
+  ]) {
+    assert.equal(equipeParaAgendar({ ...siteComEquipe, equipe }, catalogoDaAgenda), null);
+  }
+  assert.equal(equipeParaAgendar(siteComEquipe, null), null);
+  assert.equal(equipeParaAgendar(siteComEquipe, { ...catalogoDaAgenda, opcoes: [] }), null);
+});
+
+test("só o site integrado daquela unidade pode usar os cartões como seletor", () => {
+  assert.equal(equipeParaAgendar(siteComEquipe, catalogoDaAgenda, "ana"), null);
+  assert.equal(equipeParaAgendar(siteComEquipe, { ...catalogoDaAgenda, loja: "outra" }), null);
+  assert.equal(equipeParaAgendar({ ...siteComEquipe, agenda: false }, catalogoDaAgenda), null);
+  for (const formato of ["agenda", "site"] as const) {
+    assert.equal(equipeParaAgendar({ ...siteComEquipe, formato }, catalogoDaAgenda), null);
+  }
+});
+
 test("link de um profissional não aceita um trabalho de outro nem abre seleção de colegas", () => {
   assert.equal(linkAgenda({ barber: "outra", service: "2" }, "ana"), "/app?tab=agendar&barber=ana");
   assert.equal(

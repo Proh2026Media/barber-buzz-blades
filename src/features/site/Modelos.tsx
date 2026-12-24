@@ -15,6 +15,7 @@ import "./modelos.css";
 
 export type Vitrine = {
   visual: ModeloSite;
+  integrado: boolean;
   loja: string;
   nome: string;
   cadastro: LandingConfig;
@@ -38,6 +39,7 @@ export function Modelos(props: Vitrine) {
 }
 function PaginaFotografica({
   visual,
+  integrado,
   nome,
   cadastro,
   marca,
@@ -72,7 +74,7 @@ function PaginaFotografica({
   const secao = (chave: string) => (previa ? undefined : chave);
   function saltar(chave: string) {
     const alvo = raiz.current
-      ?.closest(".site-publico")
+      ?.closest(".va")
       ?.querySelector<HTMLElement>('[data-parte="' + chave + '"]');
     if (!alvo) return;
     alvo.focus({ preventScroll: true });
@@ -87,7 +89,7 @@ function PaginaFotografica({
         ? servicos.length
         : k === "equipe"
           ? mostrarEquipe
-          : mapa || ((ed || oferta) && expediente),
+          : mapa || ((ed ? !integrado : oferta) && expediente),
     )
     .map(([id, rotulo]) => ({ id, rotulo }));
   const atalhos = destinos.map(({ id: k, rotulo: txt }) => (
@@ -427,7 +429,7 @@ function PaginaFotografica({
           </div>
         </section>
       )}
-      {ed && (mapa || expediente) && (
+      {ed && !integrado && (mapa || expediente) && (
         <section tabIndex={-1} className="limite fim" data-parte="visita" id={secao("visita")}>
           {capa && <img data-parte="fachada" src={capa} loading="lazy" alt={nome} />}
           <div className="endereco">

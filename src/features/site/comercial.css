@@ -1,4 +1,23 @@
-/* A página comercial tem composição própria. A agenda e o atalho continuam no layout original. */
+/* A agenda integrada e a localização compartilham os mesmos limites, inclusive na área segura. */
+.va[data-modelo="integrado"] {
+  --largura-agenda: min(89%, 79rem);
+  --espaco-agenda: clamp(14px, 1.6vw, 24px);
+}
+.va[data-modelo="integrado"][data-vitrine="galeria"] {
+  --recuo-galeria: clamp(1.15rem, 4.5%, 6.2rem);
+  --largura-agenda: min(
+    1500px,
+    calc(
+      100% - max(var(--recuo-galeria), env(safe-area-inset-left)) -
+        max(var(--recuo-galeria), env(safe-area-inset-right))
+    )
+  );
+}
+@media (max-width: 700px) {
+  .va[data-modelo="integrado"][data-vitrine="galeria"] {
+    --recuo-galeria: 5%;
+  }
+}
 .va:is([data-modelo="site"], [data-modelo="integrado"]) {
   max-width: none;
   padding-inline: 0;
@@ -1276,5 +1295,95 @@
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+.lp-rosto .lp-agendar-foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border-radius: inherit;
+}
+.va[data-modelo="integrado"] .site-publico #equipe button[aria-pressed="true"] {
+  outline: 3px solid var(--brand-accent, var(--lp-luz));
+  outline-offset: 3px;
+}
+.va[data-modelo="integrado"]
+  .site-publico
+  #equipe
+  .lp-agendar-foto:is(:focus-visible, [aria-pressed="true"]) {
+  outline-offset: -4px;
+}
+/* Um único recuo para a linha de ações, o painel e a rota no mapa. */
+.va[data-modelo="integrado"] .va-conteudo > .agenda-publica,
+.va[data-modelo="integrado"] .site-local-final .galeria-visita {
+  width: var(--largura-agenda);
+  max-width: none;
+  margin-inline: auto;
+}
+.va[data-modelo="integrado"] .agenda-publica .painel {
+  margin-inline: 0;
+  gap: var(--espaco-agenda);
+}
+.va[data-modelo="integrado"] .agenda-publica .cab {
+  width: 100%;
+}
+@media (width < 740px) {
+  /* No celular os retratos já são a primeira etapa. Mostre o retorno após a primeira escolha. */
+  .va[data-modelo="integrado"] .agenda-publica .escolha-equipe[data-inicial="true"] {
+    display: none;
+  }
+}
+.va[data-modelo="integrado"][data-vitrine="galeria"] .va-conteudo {
+  background: #10100e;
+}
+html:not(.dark) .va[data-modelo="integrado"][data-vitrine="galeria"] .va-conteudo {
+  background: #f8f7f2;
+}
+.va[data-modelo="integrado"] .site-local-final {
+  margin-bottom: 0;
+  padding-bottom: clamp(2rem, 4vw, 4rem);
+}
+.va[data-modelo="integrado"] .site-local-final .galeria-destino h2 {
+  margin-block: 0;
+}
+.va[data-modelo="integrado"] .site-local-final .galeria-rota {
+  width: 100%;
+}
+@media (min-width: 740px) {
+  .va[data-modelo="integrado"] .agenda-publica :is(.painel, .cab) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espaco-agenda);
+  }
+  .va[data-modelo="integrado"] .agenda-publica .painel {
+    align-items: start;
+  }
+  .va[data-modelo="integrado"] .agenda-publica .cab .equipe {
+    grid-column: 1 / -1;
+  }
+  .va[data-modelo="integrado"] .agenda-publica .titulo-agenda-integrada {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.625rem;
+    font-size: clamp(1.125rem, 2.1vw, 1.75rem);
+    font-weight: 700;
+    text-align: start;
+    line-height: 1.15;
+  }
+}
+@container comercial (min-width:740px) {
+  .va[data-modelo="integrado"] .site-local-final .galeria-visita:has(> img),
+  .va[data-modelo="integrado"]
+    .site-local-final
+    .galeria-visita:not(:has(> img))
+    .galeria-destino:has(address) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--espaco-agenda);
+  }
+  .va[data-modelo="integrado"] .site-local-final .galeria-visita:not(:has(> img)) .va-horas {
+    grid-column: 1/-1;
+    grid-row: 3;
   }
 }

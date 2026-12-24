@@ -6,6 +6,8 @@ import { Apresentacao } from "../site/Apresentacao";
 import { brandFontScopeClass } from "@/lib/shop/branding";
 import {
   escopoDaFonte,
+  equipeParaAgendar,
+  type EscolhaDaAgenda,
   formatoInicial,
   linkAgenda,
   type Pagina,
@@ -94,12 +96,31 @@ export function VitrineAgenda({
   const escopo = useFontePublica(host, shop.slug, shop.id, escopoDaFonte(pagina.data, shop.id));
   const modelo = formatoInicial(pagina.data, shop.id, instalada);
   const mostrarAgenda = modelo !== "site" && (pagina.data?.agenda ?? true);
+  const [estadoAgenda, refletir] = useState<EscolhaDaAgenda | null>(null);
+  const escolha = estadoAgenda?.loja === shop.id ? estadoAgenda.profissional : null;
+  const equipeSite =
+    modelo === "integrado" && pagina.data?.loja === shop.id
+      ? equipeParaAgendar(pagina.data, estadoAgenda, pessoa?.slug)
+      : null;
   function abrirAgenda(destino: Destino) {
     medir(shop.id, "iniciar");
     if (modelo !== "integrado" || !mostrarAgenda) return;
     if (destino.barber || destino.service)
       selecionar((atual) => ({ ...destino, revisao: atual.revisao + 1 }));
-    orientar(destino.barber || pessoa ? (destino.service ? "va-dia" : "va-servicos") : "va-equipe");
+    if (equipeSite && destino.barber && destino.barber !== escolha) medir(shop.id, "profissional");
+    const profissional = pessoa?.slug ?? destino.barber ?? escolha;
+    const servico = destino.service ?? estadoAgenda?.servico;
+    const atende =
+      profissional &&
+      servico &&
+      estadoAgenda?.opcoes.some((o) => o.profissional === profissional && o.servico === servico);
+    orientar(
+      atende
+        ? "va-dia"
+        : profissional && (!destino.service || pessoa || destino.barber)
+          ? "va-servicos"
+          : "va-equipe",
+    );
   }
   const hora = useHoraNaLoja(shop.timezone);
   const social = useRef<HTMLDialogElement>(null);
@@ -107,7 +128,6 @@ export function VitrineAgenda({
   const [pronta, mostrar] = useState<string | null>(null);
   const [falhou, falhar] = useState<string | null>(null);
   const nome = shop.display_name || shop.name;
-  const [escolha, definirContato] = useState<string | null>(null);
   const slugContato = pessoa?.slug ?? escolha;
   // No link pessoal o perfil já veio da rota. Na vitrine consultamos só quem foi escolhido.
   const consultaContato = useQuery({
@@ -186,6 +206,32 @@ export function VitrineAgenda({
       <Expediente key={modelo} data={data} hora={hora} />
     ) : null;
   if (!demo && landing.enabled && pagina.isPending) return <Abertura />;
+  const agenda =
+    modelo === "site" ? null : mostrarAgenda &&
+      landing.enabled &&
+      (pessoa || (landing.show_staff && landing.show_services)) ? (
+      <AgendamentoNaPagina
+        host={host}
+        loja={shop.slug}
+        lojaId={shop.id}
+        equipe={!pessoa}
+        barber={pessoa?.slug ?? selecao.barber}
+        service={selecao.service}
+        revisaoEscolha={selecao.revisao}
+        aoEscolherNaAgenda={refletir}
+        equipeNoSite={!!equipeSite}
+        vitrine={data}
+        atual={atual}
+      />
+    ) : modelo === "agenda" ? (
+      <a
+        className="action-button action-confirm"
+        href={linkAgenda({}, pessoa?.slug)}
+        onClick={() => medir(shop.id, "iniciar")}
+      >
+        {t("booking.title")}
+      </a>
+    ) : null;
   return (
     <div
       className={"va " + brandFontScopeClass(demo?.settings.font_scope ?? escopo)}
@@ -302,32 +348,12 @@ export function VitrineAgenda({
               expediente={expediente}
               fixo={pessoa?.slug}
               escolher={abrirAgenda}
+              equipeSite={equipeSite}
+              selecionado={escolha}
+              agenda={agenda}
             />
           )}
-          {modelo === "site" ? null : mostrarAgenda &&
-            landing.enabled &&
-            (pessoa || (landing.show_staff && landing.show_services)) ? (
-            <AgendamentoNaPagina
-              host={host}
-              loja={shop.slug}
-              lojaId={shop.id}
-              equipe={!pessoa}
-              barber={pessoa?.slug ?? selecao.barber}
-              service={selecao.service}
-              revisaoEscolha={selecao.revisao}
-              aoEscolherContato={pessoa ? undefined : definirContato}
-              vitrine={data}
-              atual={atual}
-            />
-          ) : modelo === "agenda" ? (
-            <a
-              className="action-button action-confirm"
-              href={linkAgenda({}, pessoa?.slug)}
-              onClick={() => medir(shop.id, "iniciar")}
-            >
-              {t("booking.title")}
-            </a>
-          ) : null}
+          {modelo === "agenda" && agenda}
           {modelo === "agenda" && landing.enabled && landing.about && !pessoa && (
             <section>
               <h2 className="font-bold brand-content-title">{t("shopLanding.about")}</h2>

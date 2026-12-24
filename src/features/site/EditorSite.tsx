@@ -422,6 +422,20 @@ function Formulario({
     );
   }
   const capa = perfil?.capa || perfil?.foto || marca.hero_image_url;
+  const previaAgendamento = (
+    <section className="site-bloco">
+      <strong>{t("site.agendar")}</strong>
+      {pagina.agenda &&
+        (pagina.formato !== "integrado" || !pagina.equipe.length || !!perfil) &&
+        (perfil ? [{ nome: perfil.nome, servicos: base.servicos?.length }] : base.opcoes)?.map(
+          (p, i) => (
+            <span key={i}>
+              {p.nome} · {t("shopLanding.servicesTitle")} ({p.servicos})
+            </span>
+          ),
+        )}
+    </section>
+  );
   const preview =
     dadosLoja && (pagina.formato === "agenda" || !cadastro.enabled) ? (
       dadosLoja.previaAgenda
@@ -454,6 +468,7 @@ function Formulario({
                 <div className="va" data-modelo={pagina.formato}>
                   <Apresentacao
                     pagina={pagina}
+                    agenda={pagina.formato === "integrado" ? previaAgendamento : null}
                     cadastro={cadastro}
                     fixo={base.slug}
                     marca={marca}
@@ -473,20 +488,7 @@ function Formulario({
                   />
                 </div>
               )}
-              {pagina.formato !== "site" && (
-                <section className="site-bloco">
-                  <strong>{t("site.agendar")}</strong>
-                  {pagina.agenda &&
-                    (perfil
-                      ? [{ nome: perfil.nome, servicos: base.servicos?.length }]
-                      : base.opcoes
-                    )?.map((p, i) => (
-                      <span key={i}>
-                        {p.nome} · {t("shopLanding.servicesTitle")} ({p.servicos})
-                      </span>
-                    ))}
-                </section>
-              )}
+              {pagina.formato === "agenda" && previaAgendamento}
             </>
           )}
         </div>

@@ -42,6 +42,9 @@ export function Apresentacao({
   assinatura,
   controles,
   expediente,
+  agenda,
+  equipeSite,
+  selecionado,
   fixo,
   previa = false,
   escolher,
@@ -52,6 +55,9 @@ export function Apresentacao({
   assinatura: ReactNode;
   controles?: ReactNode;
   expediente?: ReactNode;
+  agenda?: ReactNode;
+  equipeSite?: Pagina["equipe"] | null;
+  selecionado?: string | null;
   fixo?: string;
   previa?: boolean;
   escolher?: (destino: Destino) => void;
@@ -61,6 +67,7 @@ export function Apresentacao({
   const extra = pagina.extras;
   const integrado = pagina.formato === "integrado" && pagina.agenda;
   const equipe = pagina.equipe.filter((p) => !fixo || p.slug === fixo);
+  const pessoas = equipeSite ?? equipe;
   const pessoa = fixo ? equipe[0] : undefined;
   const nome = marca.display_name || marca.name;
   // Não priorizar profissionais. Só um toque explícito filtra a vitrine da loja.
@@ -123,7 +130,9 @@ export function Apresentacao({
     principal = false,
     classe?: string,
   ) {
+    const escolhaEquipe = !!equipeSite && destino.barber && !destino.service && !principal;
     const props = {
+      "aria-pressed": escolhaEquipe ? destino.barber === selecionado : undefined,
       className: classe ?? (principal ? "site-principal" : "site-reservar"),
       "aria-label": texto,
       children: (
@@ -170,7 +179,39 @@ export function Apresentacao({
       </a>
     );
   }
-  return (
+  const visita = (galeria || integrado) && (mapa || horasNaVisita) && (
+    <section
+      className="lp-area galeria-visita"
+      tabIndex={-1}
+      id={previa ? undefined : continua ? "local" : "visita"}
+      data-parte="visita"
+    >
+      {mostrarFachada && fachada !== falhou && (
+        <img src={fachada} alt={nome} loading="lazy" onError={() => falhar(fachada)} />
+      )}
+      <div className="galeria-destino">
+        <h2>{t(mapa ? "site.local" : "shopLanding.hoursTitle")}</h2>
+        {mapa && (
+          <address>
+            <MapPin aria-hidden size={21} />
+            {cadastro.address}
+          </address>
+        )}
+        {horasNaVisita}
+        {mapa && (
+          <a
+            className="galeria-rota"
+            href={previa ? undefined : mapa}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("shopLanding.openMap")} <ArrowUpRight size={19} aria-hidden />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+  const apresentacao = (
     <article
       ref={raiz}
       className="site-publico"
@@ -195,7 +236,8 @@ export function Apresentacao({
             previa,
             fixo,
             servicos,
-            equipe,
+            equipe: pessoas,
+            integrado,
             mapa,
             loja: pagina.loja,
             capa: temCapa ? capa : null,
@@ -432,25 +474,36 @@ export function Apresentacao({
         <section className="lp-area lp-equipe" id={previa ? undefined : "equipe"} tabIndex={-1}>
           <h2>{fixo ? t("shopLanding.about") : t("site.equipe")}</h2>
           <div className="lp-pessoas" data-individual={!!fixo}>
-            {equipe.map((p) => {
+            {pessoas.map((p) => {
               const ig = instagramUrl(p.instagram ?? ""),
                 wa = whatsappUrl(p.whatsapp ?? "");
               const dados = [...(p.extras.especialidades ?? []), ...(p.extras.certificacoes ?? [])];
+              const foto = (
+                <StaffPhoto
+                  className="site-retrato"
+                  alt={p.nome}
+                  src={p.foto || p.capa}
+                  fallback={
+                    <div className="site-avatar" aria-hidden>
+                      <UserRound />
+                      {p.nome.slice(0, 1)}
+                    </div>
+                  }
+                />
+              );
               return (
                 <div className="site-pessoa" key={p.slug}>
                   {!fixo && (
                     <div className="lp-rosto">
-                      <StaffPhoto
-                        className="site-retrato"
-                        alt={p.nome}
-                        src={p.foto || p.capa}
-                        fallback={
-                          <div className="site-avatar" aria-hidden>
-                            <UserRound />
-                            {p.nome.slice(0, 1)}
-                          </div>
-                        }
-                      />
+                      {equipeSite && p.servicos.length
+                        ? agendar(
+                            { barber: p.slug },
+                            t("site.agendarCom", { nome: p.nome }),
+                            foto,
+                            false,
+                            "lp-agendar-foto",
+                          )
+                        : foto}
                     </div>
                   )}
                   <div>
@@ -571,39 +624,8 @@ export function Apresentacao({
           </div>
         </section>
       ) : null}
-      {galeria && (mapa || horasNaVisita) && (
-        <section
-          className="lp-area galeria-visita"
-          tabIndex={-1}
-          id={previa ? undefined : "visita"}
-          data-parte="visita"
-        >
-          {mostrarFachada && fachada !== falhou && (
-            <img src={fachada} alt={nome} loading="lazy" onError={() => falhar(fachada)} />
-          )}
-          <div className="galeria-destino">
-            <h2>{t(mapa ? "site.local" : "shopLanding.hoursTitle")}</h2>
-            {mapa && (
-              <address>
-                <MapPin aria-hidden size={21} />
-                {cadastro.address}
-              </address>
-            )}
-            {horasNaVisita}
-            {mapa && (
-              <a
-                className="galeria-rota"
-                href={previa ? undefined : mapa}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("shopLanding.openMap")} <ArrowUpRight size={19} aria-hidden />
-              </a>
-            )}
-          </div>
-        </section>
-      )}
-      {continua && mapa && (
+      {!integrado && visita}
+      {continua && !integrado && mapa && (
         <div className="lp-area lp-local" tabIndex={-1} id={previa ? undefined : "local"}>
           <a href={previa ? undefined : mapa} target="_blank" rel="noreferrer">
             <MapPin size={23} aria-hidden />
@@ -623,5 +645,21 @@ export function Apresentacao({
         </div>
       )}
     </article>
+  );
+  // A agenda fica fora dos estilos tipográficos da vitrine e conserva a seleção entre etapas.
+  return (
+    <>
+      {apresentacao}
+      {agenda}
+      {integrado && visita && (
+        <div
+          className="site-publico site-local-final"
+          data-visual={visual}
+          data-fonte={Boolean(marca.custom_font_url || marca.font_family)}
+        >
+          {visita}
+        </div>
+      )}
+    </>
   );
 }

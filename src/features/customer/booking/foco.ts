@@ -15,7 +15,11 @@ export function focarAgendaNaPagina(rolar: boolean) {
 /** Mesma transição nas duas agendas. O foco só acompanha quem usava o teclado. */
 export function orientar(id: "va-equipe" | "va-servicos" | "va-dia" | "va-horas" | "va-resumo") {
   requestAnimationFrame(() => {
-    const bloco = document.getElementById(id);
+    const bloco =
+      document.getElementById(id) ??
+      (id === "va-equipe"
+        ? document.querySelector<HTMLElement>('.va[data-modelo="integrado"] .site-publico #equipe')
+        : null);
     if (!bloco) return;
     if (document.activeElement?.matches(":focus-visible")) {
       bloco.setAttribute("tabindex", "-1");

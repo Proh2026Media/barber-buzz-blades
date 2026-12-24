@@ -96,6 +96,35 @@ export function formatoInicial(
     : "agenda";
 }
 export type Destino = { barber?: string; service?: string };
+export type EscolhaDaAgenda = {
+  loja: string;
+  profissional: string | null;
+  servico?: string;
+  opcoes: readonly { profissional: string; servico: string }[];
+};
+
+/** O catálogo da agenda decide quem atende. A vitrine só substitui o seletor se
+ * puder oferecer todos os profissionais agendáveis da mesma unidade. */
+export function equipeParaAgendar(pagina: Pagina, escolha: EscolhaDaAgenda | null, fixo?: string) {
+  if (
+    fixo ||
+    pagina.formato !== "integrado" ||
+    !pagina.agenda ||
+    !escolha ||
+    escolha.loja !== pagina.loja ||
+    !escolha.opcoes.length
+  )
+    return null;
+  const perfis = new Set(pagina.equipe.filter((p) => p.servicos.length).map((p) => p.slug));
+  if (escolha.opcoes.some((o) => !perfis.has(o.profissional))) return null;
+  const filtro = !escolha.profissional && escolha.servico;
+  if (!filtro) return pagina.equipe;
+  const aptos = new Set(
+    escolha.opcoes.filter((o) => o.servico === filtro).map((o) => o.profissional),
+  );
+  return aptos.size ? pagina.equipe.filter((p) => aptos.has(p.slug)) : null;
+}
+
 export function linkAgenda(entrada: Destino = {}, fixo?: string) {
   const busca = new URLSearchParams({ tab: "agendar" });
   if (fixo || entrada.barber) busca.set("barber", fixo || entrada.barber!);

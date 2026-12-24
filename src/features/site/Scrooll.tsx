@@ -47,6 +47,7 @@ export function Scrooll({
   loja,
   nome,
   cadastro,
+  integrado,
   controles,
   assinatura,
   expediente,
@@ -86,6 +87,17 @@ export function Scrooll({
   }[] = [];
   function ir(i: number) {
     dispensar();
+    if (integrado && i === cenas.length && mapa) {
+      const local = pista.current
+        ?.closest(".va")
+        ?.querySelector<HTMLElement>('[data-parte="visita"]');
+      local?.focus({ preventScroll: true });
+      local?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+      return;
+    }
     const alvo = pista.current?.children[i] as HTMLElement | undefined;
     if (!alvo) return;
     pista.current?.scrollTo({
@@ -225,38 +237,53 @@ export function Scrooll({
             <h2 className="ex-titulo">{t("site.equipe")}</h2>
           </div>
           <div className="ex-dupla">
-            {equipe.map((p) => (
-              <div key={p.slug} className="ex-pessoa">
-                {p.servicos.length ? (
-                  <>
-                    <button
-                      type="button"
-                      className="ex-rosto"
-                      onClick={() => {
-                        filtrar(p.slug);
-                        selecionar("");
-                        ir(1);
-                      }}
-                    >
-                      <Retrato p={p} />
-                      <strong className="brand-content-title">{p.nome}</strong>
-                      <ArrowUpRight className="ex-i" />
-                    </button>
-                    {reservar(p.slug, undefined, "ex-reservar")}
-                  </>
-                ) : (
-                  <a href={previa ? undefined : "/" + p.slug} className="ex-rosto">
-                    <Retrato p={p} />
-                    <strong className="brand-content-title">{p.nome}</strong>
-                  </a>
-                )}
-              </div>
-            ))}
+            {equipe.map((p) => {
+              const retrato = (
+                <>
+                  <Retrato p={p} />
+                  <strong className="brand-content-title">{p.nome}</strong>
+                  {p.servicos.length > 0 && <ArrowUpRight className="ex-i" />}
+                </>
+              );
+              return (
+                <div key={p.slug} className="ex-pessoa">
+                  {p.servicos.length ? (
+                    <>
+                      {integrado ? (
+                        acao(
+                          { barber: p.slug },
+                          t("site.agendarCom", { nome: p.nome }),
+                          retrato,
+                          "ex-rosto",
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          className="ex-rosto"
+                          onClick={() => {
+                            filtrar(p.slug);
+                            selecionar("");
+                            ir(1);
+                          }}
+                        >
+                          {retrato}
+                        </button>
+                      )}
+                      {reservar(p.slug, undefined, "ex-reservar")}
+                    </>
+                  ) : (
+                    <a href={previa ? undefined : "/" + p.slug} className="ex-rosto">
+                      {retrato}
+                    </a>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       ),
     });
-  if (mapa || cadastro.address)
+  if (!integrado && (mapa || cadastro.address))
     cenas.push({
       id: "local",
       rotulo: t("site.local"),
@@ -286,8 +313,9 @@ export function Scrooll({
       ),
     });
   const atual = Math.min(cenas.length - 1, cena);
+  const atalhos = integrado && mapa ? [...cenas, { id: "local", rotulo: t("site.local") }] : cenas;
   const navegacao = (pontos = false) =>
-    cenas.map(({ rotulo }, i) => (
+    (pontos ? cenas : atalhos).map(({ rotulo }, i) => (
       <button
         type="button"
         aria-label={rotulo}
@@ -318,7 +346,7 @@ export function Scrooll({
         <nav>{navegacao()}</nav>
         <div className="ex-social comandos-modelo">
           {controles}
-          {cenas.length > 1 && <MenuPagina itens={cenas} atual={atual} ir={(_, i) => ir(i)} />}
+          {atalhos.length > 1 && <MenuPagina itens={atalhos} atual={atual} ir={(_, i) => ir(i)} />}
         </div>
       </header>
       <div
@@ -341,6 +369,7 @@ export function Scrooll({
           <section
             className={"ex-cena " + c.classe}
             key={c.classe}
+            id={!previa && c.id === "equipe" ? "equipe" : undefined}
             aria-label={c.rotulo}
             inert={i !== atual}
           >

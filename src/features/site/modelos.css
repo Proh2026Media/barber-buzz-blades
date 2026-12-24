@@ -190,9 +190,6 @@
     padding-block: 0.12rem;
     line-height: 1.2;
   }
-  .modelo-scrooll .ex-inicio .va-horas {
-    width: min(33rem, 100%);
-  }
   .modelo-scrooll .va-semana .va-expediente {
     grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.4fr);
     column-gap: 1rem;

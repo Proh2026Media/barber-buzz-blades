@@ -1365,3 +1365,36 @@ body:has(.va .calendario[open]) {
 .va-social a span {
   font-size: 0.875rem;
 }
+
+/* Na página integrada a etapa remete aos retratos já exibidos em Nossa equipe. */
+.va .agenda-publica .escolha-equipe {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  min-height: 60px;
+  min-width: 0;
+  width: 100%;
+  color: var(--letra);
+  background: var(--painel);
+  border-radius: var(--button-radius);
+  text-align: start;
+}
+.va .agenda-publica .escolha-equipe span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.va .agenda-publica .escolha-equipe small {
+  display: block;
+  color: var(--aux);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.va .agenda-publica .escolha-equipe svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.va .agenda-publica .escolha-equipe svg:last-child {
+  margin-inline-start: auto;
+}

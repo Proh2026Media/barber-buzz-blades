@@ -1106,6 +1106,7 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
 }
 .galeria-destino {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: clamp(1rem, 1.75cqi, 1.75rem);
   justify-items: start;
@@ -1123,11 +1124,6 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
   flex: none;
   margin-top: 0.1em;
 }
-.galeria-destino .va-horas {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-}
 .site-publico .galeria-rota {
   display: inline-flex;
   justify-content: center;
@@ -1142,7 +1138,7 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
   color: var(--brand-accent-foreground, #141411);
   background: var(--brand-accent, var(--lp-luz));
 }
-@container comercial (min-width:45rem) {
+@container comercial (min-width:740px) {
   .galeria-visita:has(> img) {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
@@ -1155,7 +1151,7 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
   .site-publico[data-visual="galeria"] .lp-duvidas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   }
-  .galeria-visita:not(:has(> img)) .galeria-destino {
+  .galeria-visita:not(:has(> img)) .galeria-destino:not(:has(.va-horas)) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }

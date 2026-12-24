@@ -33,7 +33,6 @@
   justify-self: center;
 }
 .va-cliente .va-horas {
-  width: min(100%, 36rem);
   justify-self: center;
   text-align: center;
 }

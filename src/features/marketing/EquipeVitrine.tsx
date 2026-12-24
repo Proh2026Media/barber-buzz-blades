@@ -1,7 +1,7 @@
 import { useDemo } from "@/features/demo/context";
 import { useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Check } from "lucide-react";
+import { ChevronRight, Check, UserRound, ArrowUp, CalendarDays, UsersRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthSession } from "@/lib/auth/use-auth-session";
 import { useI18n } from "@/lib/i18n";
@@ -18,6 +18,7 @@ type OpcoesEquipe = {
   sugerido?: string;
   servico?: string;
   marcar: (slug: string) => void;
+  voltarEquipe?: () => void;
   horaAtalho?: string;
   verDias: () => void;
   proximo: (hora?: string) => void;
@@ -87,6 +88,7 @@ export function PainelEquipe({
   sugerido,
   servico,
   marcar,
+  voltarEquipe,
   horaAtalho,
   verDias,
   proximo,
@@ -165,7 +167,30 @@ export function PainelEquipe({
     else mudar(!lista);
   }
   return (
-    <section className="cab" data-visual={lista ? "lista" : "grade"}>
+    <section className="cab" data-visual={voltarEquipe ? "integrada" : lista ? "lista" : "grade"}>
+      {voltarEquipe && !fixo && (
+        <button
+          type="button"
+          onClick={voltarEquipe}
+          className="escolha-equipe"
+          data-inicial={!selecionado && !servico && !horaAtalho}
+        >
+          {selecionado ? <Check aria-hidden /> : <UserRound aria-hidden />}
+          <span>
+            <strong className="brand-content-title">
+              {equipe.find((p) => p.profissional === selecionado)?.pessoa ?? t("access.choose")}
+            </strong>
+            <small>{t(selecionado ? "booking.changeStaff" : "site.equipe")}</small>
+          </span>
+          <ArrowUp aria-hidden />
+        </button>
+      )}
+      {!voltarEquipe && (
+        <h2 className="titulo-agenda-integrada brand-content-title hidden">
+          {fixo ? <CalendarDays aria-hidden /> : <UsersRound aria-hidden />}
+          {t(fixo ? "site.agendar" : "access.choose")}
+        </h2>
+      )}
       <div className="dupla">
         {!vaga && (
           <button type="button" id="proximo" className="principal" onClick={verDias}>
@@ -188,7 +213,7 @@ export function PainelEquipe({
             </span>
           </button>
         )}
-        {!fixo && equipe.length > 1 && (
+        {!fixo && !voltarEquipe && equipe.length > 1 && (
           <button
             type="button"
             className="modo"
@@ -216,7 +241,7 @@ export function PainelEquipe({
           </button>
         )}
       </div>
-      {!fixo && (
+      {!fixo && !voltarEquipe && (
         <section
           className={
             "equipe folha va-etapa " + (muitos ? "numerosa" : equipe.length > 2 ? "media" : "")
