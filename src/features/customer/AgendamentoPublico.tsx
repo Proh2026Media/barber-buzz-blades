@@ -956,7 +956,9 @@ function AgendaDaLoja({
           ) : grade.isError || grade.isPaused ? (
             <button onClick={() => void grade.refetch()}>{t("booking.refreshTimes")}</button>
           ) : grade.isPending || conferindoHorario ? (
-            <p role="status">{t("booking.loadingTimes")}</p>
+            <p role="status" aria-busy="true">
+              {t("booking.loadingTimes")}
+            </p>
           ) : (
             <>
               {hora && !horario && <p role="status">{t("booking.slotGoneAny", { time: hora })}</p>}

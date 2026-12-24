@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**24/12/2026 · Ancoragem no celular.** Fluxo de profissional até revisão verificado em navegador com toque simulado. A conferência em iPhone físico fica como validação complementar.
+
 **24/12/2026 · Site integrado e horários.** A seleção do profissional usa Nossa equipe, com a agenda direta preservada. Localização no fim do conteúdo, mapa alinhado à agenda e horário aberto na largura da coluna. A validação usa dados de ensaio, sem criar reservas.
 
 **23/12/2026 · Disponibilidade, gestão e leitor corrigidos.** [Resultados e limites](../implantacao-prontidao-2026-12-23.md). Conferir na ficha da Externa as 15 linhas em revisão e um histórico com contato compartilhado. Conferir separadamente as 12 coincidências entre as agendas antes de concluir que são duplicações. O administrador mantém a operação e pode delegar por loja.

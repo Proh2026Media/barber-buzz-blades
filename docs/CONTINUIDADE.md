@@ -1,5 +1,9 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Ancoragem do agendamento no celular (24/12/2026, Codex)
+
+A vitrine e a agenda do cliente usam a altura visível e os limites do cabeçalho e do rodapé. A seleção do profissional acompanha os serviços se houver espaço. A escolha de data tem posição independente do número de horários. A orientação acompanha a chegada das vagas e termina com outra escolha ou gesto manual. Ensaios locais com os quatro modelos, a agenda direta e as duas formas de rolagem, sem criar reserva.
+
 ## Entrega — Equipe e localização no site integrado (24/12/2026, Codex)
 
 Nos quatro modelos, os cartões de Nossa equipe selecionam o profissional na mesma página. Escolher primeiro o serviço filtra a equipe. A troca mantém o serviço compatível e descarta o horário anterior. A agenda usa seu próprio seletor quando a vitrine não inclui todos os profissionais agendáveis. O link individual continua fixo. A localização encerra a página antes do rodapé. A agenda e o mapa usam as mesmas margens e o expediente aberto acompanha a coluna. Conferir a largura de 740 px ao mudar o número de colunas.
