@@ -3162,6 +3162,17 @@ export const ptPT: Record<MessageKey, string> = {
   "plat.shop.sports": "Desporto",
   "plat.shop.sportsHint":
     "O separador só aparece ao cliente quando há um jogo a decorrer ou por vir.",
+  "plat.shop.entrar": "Entrar como estabelecimento",
+  "plat.shop.entrarDica":
+    "Abra o painel completo para investigar problemas. As alterações afetam a loja real.",
+  "plat.shop.estoqueIndisponivel": "Stock indisponível para este estabelecimento.",
+  "plat.shop.estoqueDica": "Escolha o stock da loja, o dos parceiros ou ambos.",
+  "plat.shop.estoqueGerir": "Gerir stock",
+  "plat.shop.estoqueDesligar": "Desativar o stock de {name}?",
+  "plat.shop.estoqueDesativar": "Desativar stock",
+  "plat.shop.estoquePausa":
+    "A loja e os parceiros deixam de usar stock, vendas, sugestões e comissões de produtos.",
+  "plat.shop.estoqueMantem": "Produtos, quantidades e histórico ficam guardados.",
   "plat.shop.modules": "Módulos",
   "plat.shop.saved": "Guardado",
   "plat.shop.notSaved": "Não guardou",

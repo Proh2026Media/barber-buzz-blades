@@ -3173,6 +3173,17 @@ export const es: Record<MessageKey, string> = {
   "plat.shop.sports": "Deportes",
   "plat.shop.sportsHint":
     "La pestaña solo aparece al cliente cuando hay un partido en curso o por jugarse.",
+  "plat.shop.entrar": "Entrar como establecimiento",
+  "plat.shop.entrarDica":
+    "Abre el panel completo para detectar problemas. Los cambios afectan al negocio real.",
+  "plat.shop.estoqueIndisponivel": "Inventario no disponible para este negocio.",
+  "plat.shop.estoqueDica": "Elige el inventario de la tienda, el de los colaboradores o ambos.",
+  "plat.shop.estoqueGerir": "Gestionar inventario",
+  "plat.shop.estoqueDesligar": "¿Desactivar el inventario de {name}?",
+  "plat.shop.estoqueDesativar": "Desactivar inventario",
+  "plat.shop.estoquePausa":
+    "Se desactivan el inventario, las ventas, las sugerencias y las comisiones de productos del negocio y sus colaboradores.",
+  "plat.shop.estoqueMantem": "Se conservan los productos, las cantidades y el historial.",
   "plat.shop.modules": "Módulos",
   "plat.shop.saved": "Guardado",
   "plat.shop.notSaved": "No se guardó",

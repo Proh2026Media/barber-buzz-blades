@@ -16,6 +16,8 @@ import { FotoServico, Retrato } from "./MidiaModelo";
 import { duracao, mostrarGesto } from "./modelo";
 import { usePreco } from "./usePreco";
 import type { Vitrine } from "./Modelos";
+import { MenuPagina } from "./MenuPagina";
+import { fecharPorFora } from "./fechar-por-fora";
 import { Gesto } from "./Gesto";
 import "./scrooll.css";
 
@@ -75,6 +77,7 @@ export function Scrooll({
   );
   const toque = guia === "toque";
   const cenas: {
+    id: string;
     rotulo: string;
     classe: string;
     plano: string;
@@ -105,6 +108,7 @@ export function Scrooll({
   const divisor = titulo.lastIndexOf(", ");
   const foto = capa ? <img src={capa} alt="" fetchPriority="high" /> : null;
   cenas.push({
+    id: "inicio",
     rotulo: t("nav.home"),
     classe: "ex-inicio",
     plano: "ex-fachada",
@@ -153,6 +157,7 @@ export function Scrooll({
   });
   if (oferta)
     cenas.push({
+      id: "servicos",
       rotulo: t("shopLanding.servicesTitle"),
       classe: "ex-servicos",
       plano: "ex-cortes",
@@ -209,6 +214,7 @@ export function Scrooll({
     });
   if (equipeVisivel)
     cenas.push({
+      id: "equipe",
       rotulo: t("site.equipe"),
       classe: "ex-equipe",
       plano: "ex-retratos",
@@ -252,6 +258,7 @@ export function Scrooll({
     });
   if (mapa || cadastro.address)
     cenas.push({
+      id: "local",
       rotulo: t("site.local"),
       classe: "ex-lugar",
       plano: "ex-visita",
@@ -309,7 +316,10 @@ export function Scrooll({
           {assinatura}
         </button>
         <nav>{navegacao()}</nav>
-        <div className="ex-social comandos-modelo">{controles}</div>
+        <div className="ex-social comandos-modelo">
+          {controles}
+          {cenas.length > 1 && <MenuPagina itens={cenas} atual={atual} ir={(_, i) => ir(i)} />}
+        </div>
       </header>
       <div
         className="ex-pista"
@@ -383,7 +393,12 @@ export function Scrooll({
           </div>
         </div>
       )}
-      <dialog ref={lista} aria-label={t("shopLanding.servicesTitle")} className="lista-modelo">
+      <dialog
+        onClick={fecharPorFora}
+        ref={lista}
+        aria-label={t("shopLanding.servicesTitle")}
+        className="lista-modelo"
+      >
         <button type="button" aria-label={t("common.close")} onClick={() => lista.current?.close()}>
           <X />
         </button>

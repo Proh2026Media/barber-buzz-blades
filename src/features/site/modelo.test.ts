@@ -1,4 +1,5 @@
 import test from "node:test";
+import { fecharPorFora } from "./fechar-por-fora.ts";
 import assert from "node:assert/strict";
 import {
   formatoInicial,
@@ -227,4 +228,27 @@ test("Scrooll separa primeira abertura e link externo de atualização e histór
   assert.ok(!mostrarGesto(false, "navigate", false));
   assert.ok(!mostrarGesto(true, "reload", true));
   assert.ok(!mostrarGesto(false, "back_forward", true));
+});
+
+test("menu e Instagram fecham pelo fundo e preservam toques no conteúdo e nas margens internas", () => {
+  let fechamentos = 0;
+  const janela = {
+    getBoundingClientRect: () => ({ left: 12, top: 20, right: 360, bottom: 380 }),
+    close: () => fechamentos++,
+  };
+  function tocar(clientX: number, clientY: number, target: object = janela) {
+    fecharPorFora({ currentTarget: janela, target, clientX, clientY } as unknown as Parameters<
+      typeof fecharPorFora
+    >[0]);
+  }
+  tocar(12, 20);
+  tocar(360, 380);
+  tocar(16, 26);
+  tocar(0, 0, {});
+  assert.equal(fechamentos, 0);
+  tocar(11, 180);
+  tocar(361, 180);
+  tocar(200, 19);
+  tocar(200, 381);
+  assert.equal(fechamentos, 4);
 });

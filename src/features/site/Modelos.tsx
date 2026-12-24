@@ -1,21 +1,13 @@
 import { acompanharCapa } from "@/lib/topo-da-capa";
 import { useRef, useState, type ReactNode, type KeyboardEvent } from "react";
-import {
-  ArrowUpRight,
-  ArrowDown,
-  Check,
-  ChevronRight,
-  Clock3,
-  Menu,
-  X,
-  MapPin,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDown, Check, ChevronRight, Clock3, MapPin } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { FotoServico, Retrato } from "./MidiaModelo";
 import { duracao } from "./modelo";
 import { usePreco } from "./usePreco";
 import type { Destino, ModeloSite, Oferta, Pessoa } from "./modelo";
 import type { LandingConfig, LandingShop } from "../marketing/shop-landing";
+import { MenuPagina } from "./MenuPagina";
 import { Scrooll } from "./Scrooll";
 import "./editorial.css";
 import "./galeria.css";
@@ -65,8 +57,7 @@ function PaginaFotografica({
   const { t } = useI18n(),
     preco = usePreco();
   const ed = visual === "editorial";
-  const [menu, abrir] = useState(false),
-    [atual, selecionar] = useState(0);
+  const [atual, selecionar] = useState(0);
   const raiz = useRef<HTMLDivElement>(null),
     toque = useRef<{ x: number; y: number } | null>(null);
   const destaques = servicos.slice(0, 3);
@@ -75,33 +66,42 @@ function PaginaFotografica({
   const nomes = {
     servicos: t("shopLanding.servicesTitle"),
     equipe: t("site.equipe"),
-    visita: t("site.local"),
+    visita: t(mapa ? "site.local" : "shopLanding.hoursTitle"),
   };
   const mostrarEquipe = !fixo && equipe.length > 0;
   const secao = (chave: string) => (previa ? undefined : chave);
   function saltar(chave: string) {
-    abrir(false);
-    raiz.current?.querySelector<HTMLElement>('[data-parte="' + chave + '"]')?.scrollIntoView({
+    const alvo = raiz.current
+      ?.closest(".site-publico")
+      ?.querySelector<HTMLElement>('[data-parte="' + chave + '"]');
+    if (!alvo) return;
+    alvo.focus({ preventScroll: true });
+    alvo.scrollIntoView({
       block: "start",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   }
-  const atalhos = Object.entries(nomes)
+  const destinos = Object.entries(nomes)
     .filter(([k]) =>
-      k === "servicos" ? servicos.length : k === "equipe" ? mostrarEquipe : mapa || expediente,
+      k === "servicos"
+        ? servicos.length
+        : k === "equipe"
+          ? mostrarEquipe
+          : mapa || ((ed || oferta) && expediente),
     )
-    .map(([k, txt]) => (
-      <a
-        key={k}
-        href={"#" + k}
-        onClick={(e) => {
-          e.preventDefault();
-          saltar(k);
-        }}
-      >
-        {txt}
-      </a>
-    ));
+    .map(([id, rotulo]) => ({ id, rotulo }));
+  const atalhos = destinos.map(({ id: k, rotulo: txt }) => (
+    <a
+      key={k}
+      href={"#" + k}
+      onClick={(e) => {
+        e.preventDefault();
+        saltar(k);
+      }}
+    >
+      {txt}
+    </a>
+  ));
   const reservar = (s?: Oferta, classe = "botao") =>
     acao(
       { barber: fixo, service: s?.id },
@@ -113,30 +113,13 @@ function PaginaFotografica({
       classe,
     );
   const header = (
-    <header
-      ref={acompanharCapa}
-      className={ed ? "limite cabeca" : ""}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") abrir(false);
-      }}
-    >
+    <header ref={acompanharCapa} className={ed ? "limite cabeca" : ""}>
       <div className="marca assinatura-modelo">{assinatura}</div>
       <nav>{atalhos}</nav>
       {ed && reservar(undefined, "botao preto")}
-      <div className="comandos-modelo">{controles}</div>
-      {atalhos.length > 0 && (
-        <button
-          data-parte="opcoes"
-          type="button"
-          aria-label={t("site.menu")}
-          aria-expanded={menu}
-          onClick={() => abrir(!menu)}
-        >
-          {menu ? <X /> : <Menu />}
-        </button>
-      )}
-      <div data-parte="atalhos" hidden={!menu}>
-        {atalhos}
+      <div className="comandos-modelo">
+        {controles}
+        <MenuPagina itens={destinos} ir={saltar} />
       </div>
     </header>
   );
@@ -301,6 +284,7 @@ function PaginaFotografica({
       )}
       {oferta && (
         <section
+          tabIndex={-1}
           data-parte="servicos"
           id={secao("servicos")}
           className={ed ? "limite secao" : "limite parte"}
@@ -386,7 +370,12 @@ function PaginaFotografica({
         </section>
       )}
       {mostrarEquipe && (
-        <section className={ed ? "tinta" : "limite parte"} data-parte="equipe" id={secao("equipe")}>
+        <section
+          className={ed ? "tinta" : "limite parte"}
+          tabIndex={-1}
+          data-parte="equipe"
+          id={secao("equipe")}
+        >
           <div className={ed ? "limite" : ""}>
             <div className="sub">
               <h2>{nomes.equipe}</h2>
@@ -438,17 +427,15 @@ function PaginaFotografica({
           </div>
         </section>
       )}
-      {(mapa || expediente || !ed) && (
-        <section className={ed ? "limite fim" : "visita"} data-parte="visita" id={secao("visita")}>
+      {ed && (mapa || expediente) && (
+        <section tabIndex={-1} className="limite fim" data-parte="visita" id={secao("visita")}>
           {capa && <img data-parte="fachada" src={capa} loading="lazy" alt={nome} />}
           <div className="endereco">
             <h2>{fixo ? titulo : nome}</h2>
-            {!ed && intro && <p>{intro}</p>}
             {cadastro.address && <address>{cadastro.address}</address>}
-            {!ed && expediente}
             {mapa && (
               <a
-                className={ed ? "linha" : "botao"}
+                className="linha"
                 href={previa ? undefined : mapa}
                 target="_blank"
                 rel="noreferrer"
@@ -458,7 +445,7 @@ function PaginaFotografica({
                 <ArrowUpRight />
               </a>
             )}
-            {ed && reservar(undefined, "botao preto")}
+            {reservar(undefined, "botao preto")}
           </div>
         </section>
       )}

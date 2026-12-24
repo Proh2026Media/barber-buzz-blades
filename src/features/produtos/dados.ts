@@ -1,6 +1,6 @@
 import { useDemo } from "@/features/demo/context";
 import { isDemoGuardArmed, DemoNetworkBlockedError } from "@/lib/demo-guard";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -112,3 +112,33 @@ export function useAcessoProdutos(loja: string | undefined, usuario: string) {
 }
 export const reais = (centavos: number, local: string) =>
   (centavos / 100).toLocaleString(local, { style: "currency", currency: "BRL" });
+
+export function chaveProduto() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(
+    bytes,
+    (n, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export function usePainelProdutos(loja: string, usuario: string, ativo = true) {
+  return useQuery({
+    queryKey: ["produtos-loja", loja, usuario],
+    enabled: ativo,
+    queryFn: () => consultar<Painel>(loja, "painel"),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function invalidarProdutos(cache: QueryClient, loja: string) {
+  return Promise.all(
+    ["produtos-loja", "produtos-ofertas", "minhas-retiradas", "produtos-acesso"].map((chave) =>
+      cache.invalidateQueries({ queryKey: [chave, loja] }),
+    ),
+  );
+}

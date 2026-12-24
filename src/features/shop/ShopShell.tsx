@@ -2219,7 +2219,9 @@ export function ShopShell({ profile, headerActions, managedShop, secaoNoAdmin }:
                       isPlatformApexHost() && (
                         <a
                           className="inline-flex min-h-11 items-center gap-1 rounded-[var(--button-radius)] px-2 text-sm"
-                          href="/platform?aba=barbearias"
+                          href={
+                            "/platform?aba=barbearias&loja=" + encodeURIComponent(managedShop.id)
+                          }
                         >
                           <ArrowLeft className="size-4" aria-hidden /> {t(PLATFORM_META.label)}
                         </a>

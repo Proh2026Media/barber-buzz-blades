@@ -277,8 +277,7 @@
   order: 1;
 }
 .modelo-editorial .fim:not(:has(img)),
-.modelo-editorial .capa[data-fotos="0"],
-.modelo-galeria .visita:not(:has(img)) {
+.modelo-editorial .capa[data-fotos="0"] {
   grid-template-columns: 1fr;
 }
 .modelo-editorial [data-fotos="1"] .principal {
@@ -307,9 +306,6 @@
 }
 .modelo-galeria .servico {
   justify-content: stretch;
-}
-.modelo-galeria .endereco address + .va-horas {
-  margin-top: 0.875rem;
 }
 .site-publico :is(.modelo-galeria, .modelo-editorial, .modelo-scrooll) .va-horas {
   position: relative;
@@ -352,10 +348,6 @@ html:not(.dark) .site-publico :is(.modelo-scrooll, .modelo-galeria) {
 .modelo-galeria :is(h1, h2, .nome) {
   font-family: var(--font-sans), sans-serif;
   text-shadow: none;
-}
-html:not(.dark) .modelo-galeria [data-parte="atalhos"] {
-  background: #fffef9;
-  color: #1d1914;
 }
 html:not(.dark) .modelo-galeria .servico span {
   color: #4f4c43;

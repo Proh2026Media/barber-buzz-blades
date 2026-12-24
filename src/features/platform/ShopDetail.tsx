@@ -8,6 +8,7 @@ import {
   CalendarX,
   CheckCircle2,
   FlaskConical,
+  Store,
   Globe2,
   KeyRound,
   LayoutGrid,
@@ -21,6 +22,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import { ModuloEstoque } from "./ModuloEstoque";
 import { Switch } from "@/components/ui/switch";
 import {
   ConfirmDialog,
@@ -49,6 +51,7 @@ import { PlatformShopSettings } from "./PlatformShopSettings";
 export type ShopModule = "sports" | "loyalty";
 
 type ShopDetailProps = {
+  usuario: string;
   shop: Tables<"barbershops">;
   shops: Tables<"barbershops">[];
   counts: ShopCounts;
@@ -79,6 +82,7 @@ const SECONDARY =
  * pessoas (administradores e gerentes), atalhos e, separado no fim, suspender/reativar.
  */
 export function ShopDetail({
+  usuario,
   shop,
   shops,
   counts,
@@ -267,6 +271,16 @@ export function ShopDetail({
             t("plat.shop.sportsHint"),
           )}
           {moduleRow("loyalty", loyaltyId, loyalty, Star, t("plat.shops.loyalty"))}
+          {!demoMode && (
+            <ModuloEstoque
+              key={shop.id}
+              loja={shop.id}
+              nome={shop.name}
+              usuario={usuario}
+              ativa={active}
+              fuso={shop.timezone || DEFAULT_TIMEZONE}
+            />
+          )}
         </div>
       </section>
 
@@ -308,6 +322,14 @@ export function ShopDetail({
           description={t("plat.shop.permissionsHint")}
           onClick={onPermissions}
         />
+        {!demoMode && (
+          <SettingRow
+            icon={Store}
+            title={t("plat.shop.entrar")}
+            description={t("plat.shop.entrarDica")}
+            onClick={() => window.location.assign("/shop?gestao=" + encodeURIComponent(shop.id))}
+          />
+        )}
         <SettingRow
           icon={FlaskConical}
           title={t("plat.shop.testAs")}

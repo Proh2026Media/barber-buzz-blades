@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
   CalendarClock,
@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { bloco, Configuracao, Formulario, type Tela, type Salvar } from "./Controles";
-import { consultar, reais, type Painel } from "./dados";
+import { chaveProduto, consultar, reais, usePainelProdutos, invalidarProdutos } from "./dados";
 import { StatusBadge, Tag } from "@/components/visual/StatusBadge";
 import { Notice } from "@/components/visual/Notice";
 import { PersonAvatar } from "@/components/visual/PersonAvatar";
@@ -41,16 +41,6 @@ const motivos = {
   retirada: "prod.retirada",
   balcao: "prod.balcao",
 } as const;
-function chave() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  return Array.from(
-    bytes,
-    (n, i) => ([4, 6, 8, 10].includes(i) ? "-" : "") + n.toString(16).padStart(2, "0"),
-  ).join("");
-}
 export function Produtos({
   loja,
   usuario,
@@ -66,14 +56,7 @@ export function Produtos({
 }) {
   const { t, intlLocale } = useI18n();
   const cache = useQueryClient();
-  const chavePainel = ["produtos-loja", loja, usuario];
-  const painel = useQuery({
-    queryKey: chavePainel,
-    queryFn: () => consultar<Painel>(loja, "painel"),
-    retry: false,
-    gcTime: 0,
-    refetchOnWindowFocus: true,
-  });
+  const painel = usePainelProdutos(loja, usuario);
   const [aba, ir] = useState<Aba | null>(null);
   const [tela, abrir] = useState<Tela | null>(null);
   const [erro, avisar] = useState<MessageKey | null>(null);
@@ -104,7 +87,8 @@ export function Produtos({
     mostrar(null);
     try {
       const conteudo = JSON.stringify([acao, dados]);
-      if (tentativa.current?.conteudo !== conteudo) tentativa.current = { conteudo, id: chave() };
+      if (tentativa.current?.conteudo !== conteudo)
+        tentativa.current = { conteudo, id: chaveProduto() };
       await consultar(loja, acao, { ...dados, chave: tentativa.current.id });
       tentativa.current = null;
       if (acao === "opcoes") ir("gestao");
@@ -116,9 +100,7 @@ export function Produtos({
             ? "prod.devolvido"
             : "prod.pronto",
       );
-      await cache.invalidateQueries({ queryKey: chavePainel });
-      void cache.invalidateQueries({ queryKey: ["produtos-ofertas", loja] });
-      void cache.invalidateQueries({ queryKey: ["minhas-retiradas", loja] });
+      await invalidarProdutos(cache, loja);
     } catch (e) {
       const { message, code } = (e ?? {}) as { message?: string; code?: string };
       avisar(

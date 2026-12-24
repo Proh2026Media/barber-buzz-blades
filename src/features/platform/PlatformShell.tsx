@@ -615,6 +615,7 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
 
           {platformTab === "shops" && (
             <ShopsPanel
+              usuario={profile.user.id}
               shops={shops}
               memberships={memberships}
               owners={owners}

@@ -38,7 +38,10 @@
 .site-publico[data-visual="continua"] .lp-topo .lp-controles {
   gap: 2px;
 }
-.site-publico[data-visual="continua"] .lp-topo .lp-controles button {
+.site-publico[data-visual="continua"]
+  .lp-topo
+  .lp-controles
+  :is(.abrir-instagram, .va-tema, .menu-pagina) {
   color: white;
   min-height: 46px;
   width: 46px;
@@ -528,7 +531,8 @@
   :is(.site-principal, .lp-local .site-reservar, .lp-contatos .site-reservar) {
   border-radius: var(--button-radius);
 }
-.site-publico[data-visual="continua"] :is(.lp-controles button, .lp-setas button) {
+.site-publico[data-visual="continua"]
+  :is(.lp-controles :is(.abrir-instagram, .va-tema, .menu-pagina), .lp-setas button) {
   border-radius: var(--control-radius);
 }
 html:not(.dark) .site-publico[data-visual="continua"] {
@@ -560,7 +564,11 @@ html:not(.dark)
 }
 html:not(.dark)
   .site-publico[data-visual="continua"]
-  :is(.lp-filme button, .lp-topo .lp-controles button, .site-principal):focus-visible {
+  :is(
+    .lp-filme button,
+    .lp-topo .lp-controles :is(.abrir-instagram, .va-tema, .menu-pagina),
+    .site-principal
+  ):focus-visible {
   outline-color: var(--texto);
 }
 html:not(.dark) .site-publico[data-visual="continua"] .lp-capa .lp-janela:after {

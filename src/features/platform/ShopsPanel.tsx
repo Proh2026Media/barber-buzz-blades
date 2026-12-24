@@ -54,6 +54,7 @@ type ShopRow = {
 };
 
 type ShopsPanelProps = {
+  usuario: string;
   shops: Tables<"barbershops">[];
   memberships: MembershipRow[];
   /** Donos e sócios ativos de cada loja; nulo = banco sem a lista (conta pelo papel antigo). */
@@ -93,6 +94,7 @@ type ShopsPanelProps = {
  * Filtros em pílulas com contagem; "Nova barbearia" no topo.
  */
 export function ShopsPanel({
+  usuario,
   shops,
   memberships,
   owners = null,
@@ -211,6 +213,7 @@ export function ShopsPanel({
 
   const detail = selected ? (
     <ShopDetail
+      usuario={usuario}
       key={selected.id}
       shop={selected}
       shops={shops}

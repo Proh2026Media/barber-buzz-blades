@@ -225,6 +225,26 @@ test("cantos: a folha de estilo é a fonte única e a miniatura do editor repete
   );
 });
 
+test("o fundo dos controles da vitrine não recorta os cantos do Instagram", () => {
+  const estilos = ["vitrine-agenda", "janelas-vitrine"]
+    .map((arquivo) =>
+      readFileSync(
+        new URL("../../features/marketing/" + arquivo + ".css", import.meta.url),
+        "utf8",
+      ),
+    )
+    .join("\n");
+  // O raio do botão, especialmente no modo arredondado, não pode mascarar a câmera.
+  const camera = estilos.match(/svg\.lucide-instagram\s*\{([^{}]*)\}/)?.[1] ?? "";
+  assert.match(camera, /border-radius:\s*0;/);
+  assert.match(camera, /overflow:\s*visible;/);
+  for (const [, seletor, regra] of estilos.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/(?:\.lp-controles|\.comandos-modelo|\.abrir-instagram)[^{]*svg\s*$/.test(seletor)) {
+      assert.doesNotMatch(regra, /border-radius:\s*(?!\s*0;)\S|overflow:\s*(hidden|clip)/, seletor);
+    }
+  }
+});
+
 test("a agenda da vitrine e da conta distingue botões, linhas e selos nos três estilos", () => {
   const botoes = BRAND_CORNER_OPTIONS.map((opcao) => opcao.buttonRadius);
   assert.equal(new Set(botoes).size, 3);

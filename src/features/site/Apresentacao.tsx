@@ -31,6 +31,8 @@ import { useParalaxe } from "./useParalaxe";
 import "./site.css";
 import "./comercial.css";
 import "./continua.css";
+import "../marketing/janelas-vitrine.css";
+import { MenuPagina } from "./MenuPagina";
 import { Modelos } from "./Modelos";
 
 export function Apresentacao({
@@ -78,7 +80,17 @@ export function Apresentacao({
   const curto = sobre && sobre.length <= 150;
   const intro = foco ? foco.bio : !fixo && curto ? sobre : null;
   const mapa = mapsUrl(cadastro.address);
+  const galeria = pagina.modelo === "galeria";
+  const horasNaVisita = galeria && servicos.length > 0 ? expediente : null;
+  // No link pessoal, a foto do profissional não é a fachada do estabelecimento.
+  const fachada = marca.hero_image_url;
+  const mostrarFachada = fachada && !extra.galeria?.some((item) => item.foto === fachada);
+  const apresentacaoCurta =
+    galeria && servicos.length > 0 && intro && ![titulo, nome, cadastro.address].includes(intro)
+      ? intro
+      : null;
   const espaco = Boolean(
+    apresentacaoCurta ||
     extra.galeria?.length ||
     extra.diferenciais?.length ||
     extra.comodidades?.length ||
@@ -131,6 +143,15 @@ export function Apresentacao({
       <a {...props} href={linkAgenda(destino, fixo)} onClick={() => escolher?.(destino)} />
     );
   }
+  function moverPara(destino: string) {
+    const alvo = document.getElementById(destino);
+    if (!alvo) return;
+    alvo.focus({ preventScroll: true });
+    alvo.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
   function ancora(destino: string, rotulo: string, icone = false) {
     if (previa) return null;
     return (
@@ -140,14 +161,8 @@ export function Apresentacao({
         className={icone ? "lp-mais" : undefined}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-          const alvo = document.getElementById(destino);
-          if (!alvo) return;
           e.preventDefault();
-          alvo.focus({ preventScroll: true });
-          alvo.scrollIntoView({
-            block: "start",
-            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-          });
+          moverPara(destino);
         }}
       >
         {rotulo}
@@ -224,7 +239,17 @@ export function Apresentacao({
                     {links.map(([destino, rotulo]) => ancora(destino, rotulo))}
                   </nav>
                 )}
-                {controles && <div className="lp-controles">{controles}</div>}
+                {controles && (
+                  <div className="lp-controles">
+                    {controles}
+                    {!previa && (
+                      <MenuPagina
+                        itens={links.map(([id, rotulo]) => ({ id, rotulo }))}
+                        ir={moverPara}
+                      />
+                    )}
+                  </div>
+                )}
               </div>
               <div className="lp-chamada">
                 {!temCapa && (
@@ -501,9 +526,16 @@ export function Apresentacao({
               ))}
             />
           ) : (
-            <h2>{t("site.espaco")}</h2>
+            <h2>
+              {t(
+                apresentacaoCurta && !extra.diferenciais?.length && !extra.comodidades?.length
+                  ? "shopLanding.about"
+                  : "site.espaco",
+              )}
+            </h2>
           )}
           <div className="lp-detalhes">
+            {apresentacaoCurta && <p>{apresentacaoCurta}</p>}
             {!fixo && sobre && !curto && <p>{sobre}</p>}
             {(["diferenciais", "comodidades"] as const).map((k) =>
               extra[k]?.length ? (
@@ -539,6 +571,38 @@ export function Apresentacao({
           </div>
         </section>
       ) : null}
+      {galeria && (mapa || horasNaVisita) && (
+        <section
+          className="lp-area galeria-visita"
+          tabIndex={-1}
+          id={previa ? undefined : "visita"}
+          data-parte="visita"
+        >
+          {mostrarFachada && fachada !== falhou && (
+            <img src={fachada} alt={nome} loading="lazy" onError={() => falhar(fachada)} />
+          )}
+          <div className="galeria-destino">
+            <h2>{t(mapa ? "site.local" : "shopLanding.hoursTitle")}</h2>
+            {mapa && (
+              <address>
+                <MapPin aria-hidden size={21} />
+                {cadastro.address}
+              </address>
+            )}
+            {horasNaVisita}
+            {mapa && (
+              <a
+                className="galeria-rota"
+                href={previa ? undefined : mapa}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("shopLanding.openMap")} <ArrowUpRight size={19} aria-hidden />
+              </a>
+            )}
+          </div>
+        </section>
+      )}
       {continua && mapa && (
         <div className="lp-area lp-local" tabIndex={-1} id={previa ? undefined : "local"}>
           <a href={previa ? undefined : mapa} target="_blank" rel="noreferrer">

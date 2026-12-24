@@ -105,22 +105,6 @@
   color: #fff;
   filter: drop-shadow(0 1px 2px #0009);
 }
-/* Sobre fundo claro ou foto, o ícone continua branco e o alvo mantém 44 px. */
-.va[data-modelo]
-  .site-publico
-  :is(.lp-controles button, .comandos-modelo button, header button[data-parte="opcoes"]) {
-  color: #fff;
-}
-.va[data-modelo]
-  .site-publico
-  :is(.lp-controles button, .comandos-modelo button, header button[data-parte="opcoes"])
-  svg {
-  box-sizing: content-box;
-  color: #fff;
-  padding: 7px;
-  background: #1b1a18b8;
-  border-radius: var(--control-radius);
-}
 .va-controles svg {
   width: 25px;
   height: 25px;
@@ -346,8 +330,7 @@
   padding: 0 12px;
 }
 .va-conteudo footer,
-.va-conteudo footer a,
-.va-social[open] {
+.va-conteudo footer a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -358,28 +341,8 @@
   flex-wrap: wrap;
   font-size: 0.84rem;
 }
-.va-conteudo footer a,
-.va-social button {
+.va-conteudo footer a {
   min-height: 44px;
-}
-.va-social[open] {
-  flex-direction: column;
-  background: var(--card);
-  color: var(--card-foreground);
-  margin: auto;
-  width: min(92%, 380px);
-  border-radius: var(--panel-radius);
-  padding: 24px;
-}
-.va-social::backdrop {
-  background: #0008;
-}
-.va-social a {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  padding: 10px 16px;
-  border-radius: var(--button-radius);
-  min-height: 48px;
 }
 .va .booking-section {
   box-shadow: none;

@@ -3152,6 +3152,17 @@ export const ptBR = {
   "plat.shop.link": "Link da página",
   "plat.shop.sports": "Esportes",
   "plat.shop.sportsHint": "A aba aparece para o cliente só quando há jogo acontecendo ou por vir.",
+  "plat.shop.entrar": "Entrar como estabelecimento",
+  "plat.shop.entrarDica":
+    "Abra o painel completo para investigar problemas. As alterações afetam a loja real.",
+  "plat.shop.estoqueIndisponivel": "Estoque indisponível para esta loja.",
+  "plat.shop.estoqueDica": "Escolha o estoque da loja, o dos parceiros ou ambos.",
+  "plat.shop.estoqueGerir": "Gerenciar estoque",
+  "plat.shop.estoqueDesligar": "Desativar o estoque de {name}?",
+  "plat.shop.estoqueDesativar": "Desativar estoque",
+  "plat.shop.estoquePausa":
+    "A loja e os parceiros deixam de usar estoque, vendas, sugestões e comissões de produtos.",
+  "plat.shop.estoqueMantem": "Produtos, quantidades e histórico ficam salvos.",
   "plat.shop.modules": "Módulos",
   "plat.shop.saved": "Salvo",
   "plat.shop.notSaved": "Não salvou",

@@ -1,6 +1,7 @@
 import { acompanharCapa } from "@/lib/topo-da-capa";
 import { isStandalone } from "@/lib/standalone";
 import { Abertura } from "@/components/Abertura";
+import { fecharPorFora } from "../site/fechar-por-fora";
 import { Apresentacao } from "../site/Apresentacao";
 import { brandFontScopeClass } from "@/lib/shop/branding";
 import {
@@ -21,7 +22,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, MessageCircle, Check, Moon, UserRound } from "lucide-react";
+import { MapPin, MessageCircle, Check, Moon, UserRound, ArrowUpRight, X } from "lucide-react";
 import { Instagram } from "@/components/ui/Instagram";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -31,7 +32,7 @@ import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
 import { AgendamentoNaPagina } from "@/features/customer/AgendamentoPublico";
 
 import { useHoraNaLoja } from "./useHoraNaLoja";
-import { contatosDaVitrine, mapsUrl, type LandingData } from "./shop-landing";
+import { contatosDaVitrine, instagramPublico, mapsUrl, type LandingData } from "./shop-landing";
 import type { PerfilPublico } from "./PerfilProfissional";
 import "./vitrine-agenda.css";
 import "./painel-publico.css";
@@ -127,11 +128,8 @@ export function VitrineAgenda({
       return resposta.data as unknown as PerfilPublico | null;
     },
   });
-  const { instagram, whatsapp } = contatosDaVitrine(
-    data,
-    slugContato,
-    perfil ?? (demo || consultaContato.isError ? null : consultaContato.data),
-  );
+  const vinculo = perfil ?? (demo || consultaContato.isError ? null : consultaContato.data);
+  const { instagram, whatsapp } = contatosDaVitrine(data, slugContato, vinculo);
   const mapa = landing.enabled ? mapsUrl(landing.address) : null;
   const slogan = pessoa?.bio || landing.headline || shop.tagline;
   const [logoIndisponivel, marcarFalha] = useState<string | null>(null);
@@ -173,6 +171,7 @@ export function VitrineAgenda({
         <button
           type="button"
           aria-label={t("shopLanding.instagram")}
+          className="abrir-instagram"
           aria-haspopup="dialog"
           onClick={() => social.current?.showModal()}
         >
@@ -191,6 +190,7 @@ export function VitrineAgenda({
     <div
       className={"va " + brandFontScopeClass(demo?.settings.font_scope ?? escopo)}
       data-modelo={modelo}
+      data-vitrine={modelo === "agenda" ? undefined : pagina.data?.modelo}
     >
       <div className="va-pagina">
         {modelo === "agenda" && (
@@ -364,18 +364,58 @@ export function VitrineAgenda({
         </main>
       </div>
       {instagram.length > 0 && (
-        <dialog ref={social} className="va-social" aria-label={t("shopLanding.instagram")}>
-          <Instagram aria-hidden />
-          <strong>{t("agenda.seguir")}</strong>
-          {instagram.map((contato) => (
-            <a key={contato.href} href={contato.href} target="_blank" rel="noreferrer">
-              <strong>{contato.nome}</strong>
-              <span>@{contato.usuario}</span>
-            </a>
-          ))}
-          <form method="dialog">
-            <button>{t("common.close")}</button>
-          </form>
+        <dialog
+          ref={social}
+          onClick={fecharPorFora}
+          className="janela-vitrine va-social"
+          aria-label={t("agenda.seguir")}
+        >
+          <div className="janela-titulo">
+            <Instagram aria-hidden />
+            <strong className="brand-content-title">{t("agenda.seguir")}</strong>
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              onClick={() => social.current?.close()}
+            >
+              <X aria-hidden />
+            </button>
+          </div>
+          {instagram.map((contato) => {
+            const profissional =
+              vinculo?.loja.id === shop.id && landing.show_staff ? vinculo.profissional : undefined;
+            const pessoal =
+              profissional?.slug === slugContato &&
+              instagramPublico(profissional?.instagram ?? "") === contato.usuario;
+            const imagem = pessoal
+              ? profissional?.foto
+              : shop.logo_url && enderecoPublicoDaLogo(shop.logo_url);
+            return (
+              <a
+                className="janela-linha"
+                key={contato.href}
+                href={contato.href}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => social.current?.close()}
+              >
+                <span
+                  className="contato-instagram"
+                  data-pessoal={pessoal}
+                  style={{
+                    backgroundColor: pessoal ? undefined : shop.logo_background_color || "#fff",
+                  }}
+                >
+                  {imagem ? <img alt="" src={imagem} /> : <Instagram aria-hidden />}
+                </span>
+                <span>
+                  <strong>{contato.nome}</strong>
+                  <small>@{contato.usuario}</small>
+                </span>
+                <ArrowUpRight aria-hidden />
+              </a>
+            );
+          })}
         </dialog>
       )}
     </div>

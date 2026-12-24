@@ -3137,6 +3137,17 @@ export const enUS: Record<MessageKey, string> = {
   "plat.shop.link": "Page link",
   "plat.shop.sports": "Sports",
   "plat.shop.sportsHint": "Customers see the tab only when a game is live or coming up.",
+  "plat.shop.entrar": "Open as business",
+  "plat.shop.entrarDica":
+    "Open the full dashboard to troubleshoot. Changes affect the live business.",
+  "plat.shop.estoqueIndisponivel": "Inventory is unavailable for this business.",
+  "plat.shop.estoqueDica": "Choose store inventory, partner inventory or both.",
+  "plat.shop.estoqueGerir": "Manage inventory",
+  "plat.shop.estoqueDesligar": "Disable inventory for {name}?",
+  "plat.shop.estoqueDesativar": "Disable inventory",
+  "plat.shop.estoquePausa":
+    "This disables inventory, sales, suggestions and product commissions for the business and its partners.",
+  "plat.shop.estoqueMantem": "Products, quantities and history are kept.",
   "plat.shop.modules": "Modules",
   "plat.shop.saved": "Saved",
   "plat.shop.notSaved": "Not saved",
