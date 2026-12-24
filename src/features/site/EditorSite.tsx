@@ -1,24 +1,32 @@
-import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, ImagePlus, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  ImagePlus,
+  PanelsTopLeft,
+  PencilLine,
+  Plus,
+  Store,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/features/demo/context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { brandCornerClass, brandVariables } from "@/lib/shop/branding";
-import { CopyField } from "@/components/visual";
+import { CopyField, DevicePreview, LoadingState } from "@/components/visual";
+import { BrandFontFace } from "../shop/BrandFontFace";
+import { EscolhasPagina } from "./EscolhasPagina";
 import { Apresentacao } from "./Apresentacao";
 import {
   dadosIniciais,
-  formatos,
-  modelosSite,
-  type ModeloSite,
-  type Abertura,
   previa,
   type Editor,
   type Dados,
   type Extras,
-  type Formato,
   type Nivel,
   type Foto,
 } from "./modelo";
@@ -97,13 +105,24 @@ function Imagem({
   );
 }
 
+type DadosLoja = {
+  cadastro: Editor["cadastro"];
+  alterado: boolean;
+  campos: (abrirEquipe: () => void) => ReactNode;
+  previaAgenda: ReactNode;
+  link: ReactNode;
+  fontes?: unknown;
+  marcarSite: (alterado: boolean) => void;
+};
+
 export function AreaSite({
   loja,
   pessoa,
   equipe = false,
   antigo = null,
   linkOrigin,
-  aoConfigurar,
+  dadosLoja,
+  aoAlterar,
   aoSalvar,
   fotoBloqueada = false,
 }: {
@@ -112,7 +131,8 @@ export function AreaSite({
   equipe?: boolean;
   antigo?: ReactNode;
   linkOrigin?: string | null;
-  aoConfigurar?: (loja: string | null) => void;
+  dadosLoja?: DadosLoja;
+  aoAlterar?: (alterado: boolean) => void;
   aoSalvar?: () => void;
   fotoBloqueada?: boolean;
 }) {
@@ -122,6 +142,7 @@ export function AreaSite({
   const [revisao, reler] = useState(0);
   const [estado, definir] = useState<{ chave: string; base: Editor | null; erro?: boolean }>();
   const [alvo, selecionar] = useState("");
+  const [editandoPessoa, marcarPessoa] = useState(false);
   const chave = loja + "." + (pessoa ?? "") + "." + revisao;
   useEffect(() => {
     if (demo) return;
@@ -134,23 +155,29 @@ export function AreaSite({
         if (error && !["PGRST202", "42883"].includes(error.code)) throw error;
         const base = data as unknown as Editor | null;
         if (!abortar.signal.aborted)
-          definir({ chave, base: base?.loja === loja && base.pessoa === pessoa ? base : null });
+          definir({
+            chave,
+            base: base?.loja === loja && (base.pessoa ?? undefined) === pessoa ? base : null,
+          });
       } catch {
         if (!abortar.signal.aborted) definir({ chave, base: null, erro: true });
       }
     })();
     return () => abortar.abort();
   }, [chave, loja, pessoa, demo]);
-  useEffect(() => {
-    aoConfigurar?.(estado?.chave === chave && estado.base?.configura && !demo ? loja : null);
-  }, [aoConfigurar, chave, estado, loja, demo]);
   if (demo) return antigo;
-  if (estado?.chave !== chave) return null;
+  if (estado?.chave !== chave)
+    return dadosLoja || pessoa ? (
+      <LoadingState variant="cards" count={2} label={t("landingEditor.previewLoading")} />
+    ) : null;
   if (estado.erro)
     return (
-      <button type="button" className="action-button" onClick={() => reler((x) => x + 1)}>
-        {t("visual.retry")}
-      </button>
+      <>
+        <button type="button" className="action-button" onClick={() => reler((x) => x + 1)}>
+          {t("visual.retry")}
+        </button>
+        {dadosLoja && antigo}
+      </>
     );
   const base = estado.base;
   if (!base) return antigo;
@@ -158,13 +185,24 @@ export function AreaSite({
     if (!base.gestao || !base.opcoes?.length) return null;
     const pendentes = base.opcoes.filter((o) => o.estado === "pendente").length;
     return (
-      <details className="site-form">
-        <summary>
-          {t("site.paginas")} · {t("site.pendentes", { n: pendentes })}
-        </summary>
-        <label>
+      <section className="site-equipe">
+        <h3 className="flex flex-wrap items-center gap-2 font-bold">
+          <Users size={18} aria-hidden />
+          {t("site.paginas")}
+          {pendentes > 0 && (
+            <span className="text-sm">{t("site.pendentes", { n: pendentes })}</span>
+          )}
+        </h3>
+        <label className="site-seletor">
           {t("site.profissional")}
-          <select value={alvo} onChange={(e) => selecionar(e.target.value)}>
+          <select
+            value={alvo}
+            onChange={(e) => {
+              if (editandoPessoa && !window.confirm(t("site.trocarPessoa"))) return;
+              marcarPessoa(false);
+              selecionar(e.target.value);
+            }}
+          >
             <option value="">{t("site.escolher")}</option>
             {base.opcoes.map((o) => (
               <option key={o.id} value={o.id}>
@@ -179,16 +217,18 @@ export function AreaSite({
             key={alvo}
             loja={loja}
             pessoa={alvo}
+            aoAlterar={marcarPessoa}
             aoSalvar={() => {
+              marcarPessoa(false);
               aoSalvar?.();
               reler((x) => x + 1);
             }}
           />
         )}
-      </details>
+      </section>
     );
   }
-  if (!pessoa && !base.configura) return null;
+  if ((!pessoa && !base.configura) || !base.marca || !base.cadastro) return antigo;
   const link = linkOrigin && base.slug ? linkOrigin + "/" + encodeURIComponent(base.slug) : null;
   return (
     <>
@@ -204,7 +244,13 @@ export function AreaSite({
       <Formulario
         key={chave}
         base={base}
-        atualizar={() => reler((x) => x + 1)}
+        dadosLoja={dadosLoja}
+        aoAlterar={dadosLoja?.marcarSite ?? aoAlterar}
+        atualizar={() => {
+          aoAlterar?.(false);
+          dadosLoja?.marcarSite(false);
+          reler((x) => x + 1);
+        }}
         fotoBloqueada={fotoBloqueada}
         salvar={(novo) => {
           definir({ chave, base: novo });
@@ -220,11 +266,15 @@ export function AreaSite({
 
 function Formulario({
   base,
+  dadosLoja,
+  aoAlterar,
   atualizar,
   salvar,
   fotoBloqueada,
 }: {
   base: Editor;
+  dadosLoja?: DadosLoja;
+  aoAlterar?: (alterado: boolean) => void;
   atualizar: () => void;
   salvar: (novo: Editor) => void;
   fotoBloqueada: boolean;
@@ -238,7 +288,49 @@ function Formulario({
   const revisao = pessoa && base.gestao && !base.proprio && base.estado === "pendente";
   const edita = !pessoa || (base.gestao && !base.proprio) || base.nivel !== "gestao";
   const envia = base.proprio && base.nivel === "aprovacao";
-  const pagina = previa(base, d);
+  const [etapa, mudarEtapa] = useState<"modelo" | "conteudo" | "dados">("modelo");
+  const [ampliada, ampliar] = useState(false);
+  const topo = useRef<HTMLDivElement>(null);
+  const cadastro = dadosLoja?.cadastro ?? base.cadastro;
+  const pagina = previa({ ...base, cadastro }, d);
+  // Permissões e conteúdo usam gravações separadas. Uma não deve descartar a outra.
+  const mudouPagina = JSON.stringify(d) !== JSON.stringify(dadosIniciais(base));
+  const mudouNivel = nivel !== (base.excecao ?? "");
+  const alterado = mudouPagina || mudouNivel;
+  useEffect(() => {
+    aoAlterar?.(alterado);
+  }, [alterado, aoAlterar]);
+  useEffect(() => {
+    if (!alterado) return;
+    const proteger = (evento: BeforeUnloadEvent) => {
+      evento.preventDefault();
+      evento.returnValue = true;
+    };
+    window.addEventListener("beforeunload", proteger);
+    return () => window.removeEventListener("beforeunload", proteger);
+  }, [alterado]);
+  function abrir(proxima: typeof etapa | "previa", equipe = false) {
+    // A ficha básica e a publicação de site têm gravações e permissões independentes.
+    if (
+      proxima !== "previa" &&
+      ((proxima === "dados" && alterado) || (proxima !== "dados" && dadosLoja?.alterado))
+    ) {
+      avisar(t("site.salvarAntes"));
+      ampliar(false);
+      return;
+    }
+    avisar("");
+    ampliar(proxima === "previa");
+    if (proxima !== "previa") mudarEtapa(proxima);
+    requestAnimationFrame(() => {
+      const el = equipe
+        ? topo.current?.querySelector<HTMLElement>("[data-visibilidade]")
+        : topo.current;
+      el?.focus({ preventScroll: true });
+      if (el && (equipe || el.getBoundingClientRect().top < 0))
+        el.scrollIntoView({ block: equipe ? "center" : "start" });
+    });
+  }
   const extra = d.extras;
   const perfil = d.perfil;
   const { marca } = base;
@@ -265,11 +357,6 @@ function Formulario({
   const fotos = extra[tipoFoto] ?? [];
   const perguntas = extra.perguntas ?? [];
   const salvarFotos = (lista: Foto[]) => complemento({ [tipoFoto]: lista });
-  const titulos = {
-    agenda: t("site.agenda"),
-    site: t("site.site"),
-    integrado: t("site.integrado"),
-  };
   const niveis = {
     gestao: t("site.gestao"),
     autonomia: t("site.autonomia"),
@@ -278,7 +365,7 @@ function Formulario({
   const listas = pessoa
     ? (["especialidades", "certificacoes"] as const)
     : (["diferenciais", "comodidades"] as const);
-  const problema = !base.cadastro.enabled || !base.cadastro.show_staff;
+  const problema = !cadastro.enabled || !cadastro.show_staff;
   async function gravar(acao: string) {
     if (ocupado) return;
     aguardar(true);
@@ -310,6 +397,7 @@ function Formulario({
         return;
       }
       const novo = data as unknown as Editor;
+      if (novo.loja !== base.loja || (novo.pessoa ?? null) !== (base.pessoa ?? null)) throw Error();
       salvar(novo);
       mudar(dadosIniciais(novo));
       nivelAtual(novo.excecao ?? "");
@@ -324,7 +412,7 @@ function Formulario({
     return (
       <button
         type="button"
-        disabled={ocupado}
+        disabled={ocupado || (acao === "nivel" ? !mudouNivel : mudouNivel)}
         className={principal ? "site-salvar" : ""}
         onClick={() => void gravar(acao)}
       >
@@ -334,72 +422,79 @@ function Formulario({
     );
   }
   const capa = perfil?.capa || perfil?.foto || marca.hero_image_url;
-  const preview = (
-    <details className="site-previa">
-      <summary>
-        <Eye size={16} className="inline" aria-hidden /> {t("site.previa")}
-      </summary>
-      <div
-        style={cores as CSSProperties}
-        className={"site-previa brand-page " + brandCornerClass(marca.corner_style)}
-      >
-        {pagina.formato === "agenda" && (
-          <>
-            {capa && <img className="site-capa" alt="" src={capa} />}
-            <header>
-              {marca.logo_url && <img alt="" src={marca.logo_url} />}
-              <strong className="nome-da-barbearia">
-                {perfil?.nome || marca.display_name || marca.name}
-              </strong>
-            </header>
-            <p>{perfil?.bio || base.cadastro.headline || marca.tagline}</p>
-          </>
-        )}
-        {!base.cadastro.enabled ? (
-          <p>{t("site.oculto")}</p>
-        ) : (
-          <>
-            {pagina.formato !== "agenda" && (
-              <Apresentacao
-                pagina={pagina}
-                cadastro={base.cadastro}
-                fixo={base.slug}
-                marca={marca}
-                assinatura={
-                  <>
-                    {marca.logo_url && (
-                      <span className="va-logo">
-                        <img alt="" src={marca.logo_url} />
+  const preview =
+    dadosLoja && (pagina.formato === "agenda" || !cadastro.enabled) ? (
+      dadosLoja.previaAgenda
+    ) : (
+      <DevicePreview initialDevice="mobile">
+        <div
+          data-brand-preview=""
+          data-tema-loja={cores["--brand-esquema"]}
+          style={cores as CSSProperties}
+          className={"site-previa brand-page vitrine-livre " + brandCornerClass(marca.corner_style)}
+        >
+          <BrandFontFace url={marca.custom_font_url} faces={dadosLoja?.fontes} />
+          {pagina.formato === "agenda" && (
+            <>
+              {capa && <img className="site-capa" alt="" src={capa} />}
+              <header>
+                {marca.logo_url && <img alt="" src={marca.logo_url} />}
+                <strong className="nome-da-barbearia">
+                  {perfil?.nome || marca.display_name || marca.name}
+                </strong>
+              </header>
+              <p>{perfil?.bio || cadastro.headline || marca.tagline}</p>
+            </>
+          )}
+          {!cadastro.enabled ? (
+            <p>{t("site.oculto")}</p>
+          ) : (
+            <>
+              {pagina.formato !== "agenda" && (
+                <div className="va" data-modelo={pagina.formato}>
+                  <Apresentacao
+                    pagina={pagina}
+                    cadastro={cadastro}
+                    fixo={base.slug}
+                    marca={marca}
+                    assinatura={
+                      <>
+                        {marca.logo_url && (
+                          <span className="va-logo">
+                            <img alt="" src={marca.logo_url} />
+                          </span>
+                        )}
+                        <span className="nome-da-barbearia">
+                          {marca.display_name || marca.name}
+                        </span>
+                      </>
+                    }
+                    previa
+                  />
+                </div>
+              )}
+              {pagina.formato !== "site" && (
+                <section className="site-bloco">
+                  <strong>{t("site.agendar")}</strong>
+                  {pagina.agenda &&
+                    (perfil
+                      ? [{ nome: perfil.nome, servicos: base.servicos?.length }]
+                      : base.opcoes
+                    )?.map((p, i) => (
+                      <span key={i}>
+                        {p.nome} · {t("shopLanding.servicesTitle")} ({p.servicos})
                       </span>
-                    )}
-                    <span className="nome-da-barbearia">{marca.display_name || marca.name}</span>
-                  </>
-                }
-                previa
-              />
-            )}
-            {pagina.formato !== "site" && (
-              <section className="site-bloco">
-                <strong>{t("site.agendar")}</strong>
-                {pagina.agenda &&
-                  (perfil
-                    ? [{ nome: perfil.nome, servicos: base.servicos?.length }]
-                    : base.opcoes
-                  )?.map((p, i) => (
-                    <span key={i}>
-                      {p.nome} · {t("shopLanding.servicesTitle")} ({p.servicos})
-                    </span>
-                  ))}
-              </section>
-            )}
-          </>
-        )}
-      </div>
-    </details>
-  );
-  return (
-    <details className="site-form" open={pessoa || undefined}>
-      <summary>{pessoa ? t("site.pagina") : t("site.formato")}</summary>
+                    ))}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </DevicePreview>
+    );
+  const editor = (
+    <div className="pagina-campos">
+      {pessoa && <h3 className="font-bold">{t("site.pagina")}</h3>}
       {base.nivel && <strong>{niveis[base.nivel]}</strong>}
       {base.estado && (
         <p role="status">
@@ -413,11 +508,15 @@ function Formulario({
         </p>
       )}
       {pessoa && base.permissoes && !base.fixo && !base.proprio && (
-        <details className="site-bloco">
+        <details className="site-form site-bloco">
           <summary>{t("site.permissao")}</summary>
           <label>
             {t("site.permissao")}
-            <select value={nivel} onChange={(e) => nivelAtual(e.target.value as Nivel | "")}>
+            <select
+              disabled={ocupado || mudouPagina}
+              value={nivel}
+              onChange={(e) => nivelAtual(e.target.value as Nivel | "")}
+            >
               <option value="">{t("site.padrao")}</option>
               {(["autonomia", "aprovacao", "gestao"] as const).map((n) => (
                 <option key={n} value={n}>
@@ -427,6 +526,7 @@ function Formulario({
             </select>
           </label>
           {base.estado && <p>{t("site.descarta")}</p>}
+          {(mudouPagina || mudouNivel) && <p role="status">{t("site.salvarAntes")}</p>}
           {botao("nivel", t("site.gravarNivel"))}
         </details>
       )}
@@ -442,254 +542,212 @@ function Formulario({
       {pessoa && !base.servicos?.length && (
         <p role="status">{t("site.semServico", { nome: perfil?.nome ?? "" })}</p>
       )}
-      <fieldset disabled={ocupado || !edita || revisao}>
-        <label>
-          {t("site.formato")}
-          <select
-            value={d.formato ?? ""}
-            onChange={(e) => alterar({ formato: (e.target.value as Formato) || null })}
-          >
-            {pessoa && (
-              <option value="">
-                {t("site.herdar")} · {titulos[base.padrao]}
-              </option>
-            )}
-            {formatos.map((f) => (
-              <option key={f} value={f}>
-                {titulos[f]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("site.modelo")}
-          <select
-            value={d.modelo ?? ""}
-            onChange={(e) => alterar({ modelo: (e.target.value || null) as ModeloSite | null })}
-          >
-            {pessoa && (
-              <option value="">
-                {t("site.herdar")} · {t(`site.modelo.${base.modeloPadrao ?? "continua"}`)}
-              </option>
-            )}
-            {modelosSite.map((m) => (
-              <option value={m} key={m}>
-                {t(`site.modelo.${m}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {pagina.formato === "agenda" && <p>{t("site.modeloAjuda")}</p>}
-        <label>
-          {t("site.icone")}
-          <select
-            value={d.abertura ?? ""}
-            onChange={(e) => alterar({ abertura: (e.target.value || null) as Abertura | null })}
-          >
-            {pessoa && (
-              <option value="">
-                {t("site.herdar")} ·{" "}
-                {t(base.aberturaPadrao === "link" ? "site.seguir" : "site.direto")}
-              </option>
-            )}
-            <option value="agenda">{t("site.direto")}</option>
-            <option value="link">{t("site.seguir")}</option>
-          </select>
-        </label>
-        {!pessoa && (
-          <fieldset tabIndex={-1} className="site-bloco" data-visibilidade>
-            <legend>{t("site.onde")}</legend>
-            {(["equipeSite", "equipeAgenda"] as const).map((k) => (
-              <label className="site-check" key={k}>
-                <input
-                  type="checkbox"
-                  checked={d[k]}
-                  onChange={(e) => alterar({ [k]: e.target.checked })}
-                />
-                {t(k === "equipeSite" ? "site.site" : "site.agendaEquipe")}
-              </label>
-            ))}
-            {!d.equipeAgenda && <p>{t("site.privada")}</p>}
-          </fieldset>
-        )}
-        {perfil && (
-          <>
-            {(["nome", "bio", "instagram", "whatsapp"] as const).map((k) => (
-              <label key={k}>
-                {t(
-                  k === "nome"
-                    ? "catalog.staff.name"
-                    : k === "bio"
-                      ? "catalog.staff.bio"
-                      : k === "instagram"
-                        ? "catalog.staff.instagram"
-                        : "catalog.staff.whatsapp",
-                )}
-                <input
-                  value={perfil[k] ?? ""}
-                  maxLength={k === "nome" ? 100 : k === "bio" ? 600 : 32}
-                  placeholder={k === "whatsapp" ? "+5511999990000" : undefined}
-                  onChange={(e) =>
-                    alterarPerfil({
-                      [k]:
-                        k === "instagram"
-                          ? e.target.value.replace(/^@/, "").toLowerCase()
-                          : k === "whatsapp"
-                            ? e.target.value.replace(/[^0-9+]/g, "")
-                            : e.target.value,
-                    })
-                  }
-                />
-              </label>
-            ))}
-            {!fotoBloqueada && (
-              <>
-                <Imagem
-                  nome={t("perfil.foto")}
-                  valor={perfil.foto}
-                  mudar={(foto) => alterarPerfil({ foto })}
-                />
-                <Imagem
-                  nome={t("perfil.capa")}
-                  valor={perfil.capa}
-                  mudar={(capa) => alterarPerfil({ capa })}
-                />
-              </>
-            )}
-          </>
-        )}
-        <h3 className="font-bold">{t("site.complementos")}</h3>
-        {pessoa && (
-          <label>
-            {t("site.experiencia")}
-            <textarea
-              maxLength={600}
-              value={extra.experiencia ?? ""}
-              onChange={(e) => complemento({ experiencia: e.target.value })}
-            />
-          </label>
-        )}
-        {listas.map((k) => (
-          <label key={k}>
-            {t(`site.${k}`)} · {t("site.linhas")}
-            <textarea
-              rows={3}
-              value={extra[k]?.join("\n") ?? ""}
-              onChange={(e) =>
-                complemento({ [k]: e.target.value ? e.target.value.split("\n") : [] })
-              }
-            />
-          </label>
-        ))}
-        <strong>{t(pessoa ? "site.portfolio" : "site.galeria")}</strong>
-        {fotos.map((foto, i) => {
-          function editar(v: Partial<Foto>) {
-            salvarFotos(fotos.map((f, j) => (i === j ? { ...f, ...v } : f)));
-          }
-          return (
-            <div className="site-bloco" key={i}>
-              <Imagem
-                nome={t("site.imagem")}
-                valor={foto.foto}
-                mudar={(src) =>
-                  src
-                    ? editar({ foto: src, autorizado: false })
-                    : salvarFotos(fotos.filter((_, j) => j !== i))
+      {etapa === "modelo" ? (
+        <fieldset
+          className="pagina-definicoes"
+          disabled={ocupado || !edita || revisao || mudouNivel}
+        >
+          <EscolhasPagina base={base} d={d} alterar={alterar} capa={capa} />
+        </fieldset>
+      ) : (
+        <fieldset className="site-form" disabled={ocupado || !edita || revisao || mudouNivel}>
+          {!pessoa && (
+            <fieldset tabIndex={-1} className="site-bloco" data-visibilidade>
+              <legend>{t("site.onde")}</legend>
+              {(["equipeSite", "equipeAgenda"] as const).map((k) => (
+                <label className="site-check" key={k}>
+                  <input
+                    type="checkbox"
+                    checked={d[k]}
+                    onChange={(e) => alterar({ [k]: e.target.checked })}
+                  />
+                  {t(k === "equipeSite" ? "site.site" : "site.agendaEquipe")}
+                </label>
+              ))}
+              {!d.equipeAgenda && <p>{t("site.privada")}</p>}
+            </fieldset>
+          )}
+          {perfil && (
+            <>
+              {(["nome", "bio", "instagram", "whatsapp"] as const).map((k) => (
+                <label key={k}>
+                  {t(
+                    k === "nome"
+                      ? "catalog.staff.name"
+                      : k === "bio"
+                        ? "catalog.staff.bio"
+                        : k === "instagram"
+                          ? "catalog.staff.instagram"
+                          : "catalog.staff.whatsapp",
+                  )}
+                  <input
+                    value={perfil[k] ?? ""}
+                    maxLength={k === "nome" ? 100 : k === "bio" ? 600 : 32}
+                    placeholder={k === "whatsapp" ? "+5511999990000" : undefined}
+                    onChange={(e) =>
+                      alterarPerfil({
+                        [k]:
+                          k === "instagram"
+                            ? e.target.value.replace(/^@/, "").toLowerCase()
+                            : k === "whatsapp"
+                              ? e.target.value.replace(/[^0-9+]/g, "")
+                              : e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+              {!fotoBloqueada && (
+                <>
+                  <Imagem
+                    nome={t("perfil.foto")}
+                    valor={perfil.foto}
+                    mudar={(foto) => alterarPerfil({ foto })}
+                  />
+                  <Imagem
+                    nome={t("perfil.capa")}
+                    valor={perfil.capa}
+                    mudar={(capa) => alterarPerfil({ capa })}
+                  />
+                </>
+              )}
+            </>
+          )}
+          <h3 className="font-bold">{t("site.complementos")}</h3>
+          {pessoa && (
+            <label>
+              {t("site.experiencia")}
+              <textarea
+                maxLength={600}
+                value={extra.experiencia ?? ""}
+                onChange={(e) => complemento({ experiencia: e.target.value })}
+              />
+            </label>
+          )}
+          {listas.map((k) => (
+            <label key={k}>
+              {t(`site.${k}`)} · {t("site.linhas")}
+              <textarea
+                rows={3}
+                value={extra[k]?.join("\n") ?? ""}
+                onChange={(e) =>
+                  complemento({ [k]: e.target.value ? e.target.value.split("\n") : [] })
                 }
               />
-              <label>
-                {t("site.legenda")}
-                <input
-                  value={foto.legenda}
-                  maxLength={120}
-                  onChange={(e) => editar({ legenda: e.target.value })}
+            </label>
+          ))}
+          <strong>{t(pessoa ? "site.portfolio" : "site.galeria")}</strong>
+          {fotos.map((foto, i) => {
+            function editar(v: Partial<Foto>) {
+              salvarFotos(fotos.map((f, j) => (i === j ? { ...f, ...v } : f)));
+            }
+            return (
+              <div className="site-bloco" key={i}>
+                <Imagem
+                  nome={t("site.imagem")}
+                  valor={foto.foto}
+                  mudar={(src) =>
+                    src
+                      ? editar({ foto: src, autorizado: false })
+                      : salvarFotos(fotos.filter((_, j) => j !== i))
+                  }
                 />
-              </label>
-              {pessoa && (
                 <label>
-                  {t("booking.service")}
-                  <select
-                    value={foto.servico ?? ""}
-                    onChange={(e) => editar({ servico: e.target.value })}
-                  >
-                    <option value="">{t("site.escolher")}</option>
-                    {base.servicos?.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.nome}
-                      </option>
-                    ))}
-                  </select>
+                  {t("site.legenda")}
+                  <input
+                    value={foto.legenda}
+                    maxLength={120}
+                    onChange={(e) => editar({ legenda: e.target.value })}
+                  />
                 </label>
-              )}
-              <label className="site-check">
-                <input
-                  type="checkbox"
-                  checked={foto.autorizado}
-                  onChange={(e) => editar({ autorizado: e.target.checked })}
-                />
-                {t("site.direitos")}
-              </label>
-              {!foto.foto && (
-                <button type="button" onClick={() => salvarFotos(fotos.filter((_, j) => j !== i))}>
-                  {t("brand.common.remove")}
-                </button>
-              )}
-            </div>
-          );
-        })}
-        {fotos.length < 6 && (
-          <button
-            type="button"
-            onClick={() => salvarFotos([...fotos, { foto: "", legenda: "", autorizado: false }])}
-          >
-            <Plus size={16} aria-hidden />
-            {t("site.imagem")}
-          </button>
-        )}
-        {!pessoa && (
-          <>
-            {perguntas.map((pergunta, i) => (
-              <div key={i} className="site-bloco">
-                {(["pergunta", "resposta"] as const).map((k) => (
-                  <label key={k}>
-                    {t(`site.${k}`)}
-                    <textarea
-                      value={pergunta[k]}
-                      maxLength={k === "pergunta" ? 140 : 600}
-                      onChange={(e) =>
-                        complemento({
-                          perguntas: perguntas.map((p, j) =>
-                            j === i ? { ...p, [k]: e.target.value } : p,
-                          ),
-                        })
-                      }
-                    />
+                {pessoa && (
+                  <label>
+                    {t("booking.service")}
+                    <select
+                      value={foto.servico ?? ""}
+                      onChange={(e) => editar({ servico: e.target.value })}
+                    >
+                      <option value="">{t("site.escolher")}</option>
+                      {base.servicos?.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.nome}
+                        </option>
+                      ))}
+                    </select>
                   </label>
-                ))}
+                )}
+                <label className="site-check">
+                  <input
+                    type="checkbox"
+                    checked={foto.autorizado}
+                    onChange={(e) => editar({ autorizado: e.target.checked })}
+                  />
+                  {t("site.direitos")}
+                </label>
+                {!foto.foto && (
+                  <button
+                    type="button"
+                    onClick={() => salvarFotos(fotos.filter((_, j) => j !== i))}
+                  >
+                    {t("brand.common.remove")}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {fotos.length < 6 && (
+            <button
+              type="button"
+              onClick={() => salvarFotos([...fotos, { foto: "", legenda: "", autorizado: false }])}
+            >
+              <Plus size={16} aria-hidden />
+              {t("site.imagem")}
+            </button>
+          )}
+          {!pessoa && (
+            <>
+              {perguntas.map((pergunta, i) => (
+                <div key={i} className="site-bloco">
+                  {(["pergunta", "resposta"] as const).map((k) => (
+                    <label key={k}>
+                      {t(`site.${k}`)}
+                      <textarea
+                        value={pergunta[k]}
+                        maxLength={k === "pergunta" ? 140 : 600}
+                        onChange={(e) =>
+                          complemento({
+                            perguntas: perguntas.map((p, j) =>
+                              j === i ? { ...p, [k]: e.target.value } : p,
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => complemento({ perguntas: perguntas.filter((_, j) => j !== i) })}
+                  >
+                    {t("brand.common.remove")}
+                  </button>
+                </div>
+              ))}
+              {perguntas.length < 12 && (
                 <button
                   type="button"
-                  onClick={() => complemento({ perguntas: perguntas.filter((_, j) => j !== i) })}
+                  onClick={() =>
+                    complemento({ perguntas: [...perguntas, { pergunta: "", resposta: "" }] })
+                  }
                 >
-                  {t("brand.common.remove")}
+                  <Plus size={16} aria-hidden />
+                  {t("site.pergunta")}
                 </button>
-              </div>
-            ))}
-            {perguntas.length < 12 && (
-              <button
-                type="button"
-                onClick={() =>
-                  complemento({ perguntas: [...perguntas, { pergunta: "", resposta: "" }] })
-                }
-              >
-                <Plus size={16} aria-hidden />
-                {t("site.pergunta")}
-              </button>
-            )}
-          </>
-        )}
-      </fieldset>
-      {preview}
-      <div className="site-linha">
+              )}
+            </>
+          )}
+        </fieldset>
+      )}
+      <div className="site-linha pagina-gravar" data-mudancas={alterado || revisao}>
         {revisao ? (
           <>
             {botao("recusar", t("site.recusar"))}
@@ -711,7 +769,57 @@ function Formulario({
           {t("common.cancel")}
         </button>
       </div>
-      {resultado && <p role="status">{resultado}</p>}
-    </details>
+    </div>
+  );
+  const secoes = [
+    { id: "modelo", nome: t("site.passoModelo"), icone: PanelsTopLeft },
+    { id: "conteudo", nome: t("site.passoConteudo"), icone: PencilLine },
+    ...(dadosLoja ? [{ id: "dados" as const, nome: t("site.passoDados"), icone: Store }] : []),
+    { id: "previa", nome: t("site.passoPrevia"), icone: Eye },
+  ] as const;
+  return (
+    <div className="pagina-editor" tabIndex={-1} ref={topo}>
+      <nav className="pagina-etapas" aria-label={t("site.pagina")}>
+        {secoes.map(({ id, nome, icone: Icone }) => (
+          <button
+            key={id}
+            type="button"
+            disabled={ocupado}
+            aria-pressed={ampliada ? id === "previa" : etapa === id}
+            onClick={() => abrir(id)}
+          >
+            <Icone size={17} aria-hidden />
+            {nome}
+          </button>
+        ))}
+      </nav>
+      {resultado && (
+        <p className="pagina-retorno" role="status">
+          {resultado}
+        </p>
+      )}
+      <div className="pagina-trabalho" data-previa={ampliada}>
+        {!ampliada &&
+          (etapa === "dados" && dadosLoja
+            ? dadosLoja.campos(() => abrir("conteudo", true))
+            : editor)}
+        <aside className="pagina-resultado" aria-label={t("site.previa")}>
+          <div className="site-linha justify-between">
+            <strong className="inline-flex items-center gap-2">
+              <Eye size={16} aria-hidden />
+              {t("site.previa")}
+            </strong>
+            {ampliada && (
+              <button type="button" className="action-button" onClick={() => abrir(etapa)}>
+                <ArrowLeft size={16} aria-hidden />
+                {t("site.voltarEdicao")}
+              </button>
+            )}
+          </div>
+          {dadosLoja?.link}
+          {preview}
+        </aside>
+      </div>
+    </div>
   );
 }

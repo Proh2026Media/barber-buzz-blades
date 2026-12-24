@@ -77,7 +77,8 @@ type ShopsPanelProps = {
   highlightId?: string | null;
   onNewShop: () => void;
   onSetModule: (shopId: string, module: ShopModule, enabled: boolean) => Promise<void>;
-  onCustomize: (shop: Tables<"barbershops">) => void;
+  onCustomize: (shop: Tables<"barbershops">, editor?: "identity" | "landing") => void;
+  onEdit: (shopId: string, section: import("../shop/ShopShell").ShopSection) => void;
   onToggleStatus: (shop: Tables<"barbershops">) => Promise<void>;
   onAddPerson: (shopId: string) => void;
   onPermissions: (shopId: string) => void;
@@ -111,6 +112,7 @@ export function ShopsPanel({
   onNewShop,
   onSetModule,
   onCustomize,
+  onEdit,
   onToggleStatus,
   onAddPerson,
   onPermissions,
@@ -119,7 +121,7 @@ export function ShopsPanel({
   onShopUpdated,
 }: ShopsPanelProps) {
   const { t, intlLocale } = useI18n();
-  const wide = useViewportAtLeast(1024);
+  const desktop = useViewportAtLeast(1024);
   const [measurePanel, widthRem] = useContainerWidth<HTMLDivElement>();
   const workspaceRef = useRef<HTMLDivElement>(null);
   const selectedForFocus = useRef<string | null>(null);
@@ -144,7 +146,8 @@ export function ShopsPanel({
   // Desde 1024, tabela quando há largura útil; ao selecionar, índice compacto e ficha ampla.
   // No tablet em pé e no celular, a ficha permanece em janela.
   const device = useDevice();
-  const table = wide && widthRem >= 48;
+  const wide = desktop && widthRem >= 56;
+  const table = wide && !selectedId;
   const preserveTaskFocus = (event: Event) => {
     if (detailTaskOpen || focusSelectedShop()) event.preventDefault();
   };
@@ -218,7 +221,8 @@ export function ShopsPanel({
       demoMode={demoMode}
       headingId={headingId}
       onSetModule={(module, enabled) => onSetModule(selected.id, module, enabled)}
-      onCustomize={() => onCustomize(selected)}
+      onCustomize={(editor) => onCustomize(selected, editor)}
+      onEdit={(section) => onEdit(selected.id, section)}
       onToggleStatus={() => onToggleStatus(selected)}
       onAddPerson={() => onAddPerson(selected.id)}
       onPermissions={() => onPermissions(selected.id)}
@@ -288,7 +292,13 @@ export function ShopsPanel({
   function customizeButton(shop: Tables<"barbershops">) {
     const label = t("plat.brand.title", { name: shop.name });
     return (
-      <button type="button" className="app-icon-button shrink-0" aria-label={label} title={label} onClick={() => onCustomize(shop)}>
+      <button
+        type="button"
+        className="app-icon-button shrink-0"
+        aria-label={label}
+        title={label}
+        onClick={() => onCustomize(shop)}
+      >
         <Palette aria-hidden className="size-4" />
       </button>
     );
@@ -321,7 +331,7 @@ export function ShopsPanel({
       sortValue: (row) =>
         t(row.shop.status === "active" ? "plat.shops.active" : "plat.shops.suspended"),
       header: t("plat.shops.colStatus"),
-      width: "7rem",
+      width: "8rem",
       cell: (row) => {
         const status = SHOP_STATUS[row.shop.status];
         return (
@@ -340,7 +350,7 @@ export function ShopsPanel({
       key: "customers",
       sortValue: (row) => row.customers,
       header: t("plat.dash.customers"),
-      width: "5.5rem",
+      width: "7rem",
       align: "end",
       cell: (row) => (
         <span className="tabular-nums">{row.customers.toLocaleString(intlLocale)}</span>
@@ -350,7 +360,7 @@ export function ShopsPanel({
       key: "admins",
       sortValue: (row) => row.admins,
       header: t("plat.dash.admins"),
-      width: "9rem",
+      width: "10.5rem",
       cell: (row) =>
         // Sem administrador: número em alerta (o nome completo vai para o leitor de tela; a
         // ficha e o filtro "Sem administrador" mostram o aviso por extenso).
@@ -374,10 +384,16 @@ export function ShopsPanel({
       key: "created",
       sortValue: (row) => Date.parse(row.shop.created_at),
       header: t("plat.shops.colCreated"),
-      width: "6.5rem",
+      width: "8rem",
       cell: (row) => <span className="tabular-nums">{dateOf(row.shop.created_at)}</span>,
     },
-    { key: "identity", header: t("shop.settings.brand"), width: "5rem", align: "center", cell: ({ shop }) => customizeButton(shop) },
+    {
+      key: "identity",
+      header: t("plat.shops.customize"),
+      width: "7rem",
+      align: "center",
+      cell: ({ shop }) => customizeButton(shop),
+    },
   ];
 
   return (
@@ -484,7 +500,7 @@ export function ShopsPanel({
                       >
                         <ShopLogo lojaId={shop.id} name={shop.name} logo={logos[shop.id]} />
                         <span className="plat-shop-summary min-w-0 flex-1 space-y-1">
-                          <span className="block break-words text-sm font-bold leading-snug">
+                          <span className="block [overflow-wrap:anywhere] text-sm font-bold leading-snug">
                             {shop.name}
                           </span>
                           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
@@ -532,7 +548,7 @@ export function ShopsPanel({
                           aria-hidden
                         />
                       </button>
-                      {customizeButton(shop)}
+                      {!wide && customizeButton(shop)}
                     </li>
                   );
                 })}

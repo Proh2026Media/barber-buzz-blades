@@ -10,6 +10,8 @@ import { SurveyCatalog } from "@/features/insights/SurveyCatalog";
 import { BusinessInsights } from "@/features/insights/BusinessInsights";
 import { useScrollIndicators } from "@/lib/use-scroll-indicators";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -32,7 +34,7 @@ import {
   UserX,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AttentionList, CountBadge, Notice, type AttentionItem } from "@/components/visual";
 import { ShopAppearanceDialog, type ShopAppearanceTarget } from "./ShopAppearanceDialog";
 import { BrandFontFace } from "@/features/shop/BrandFontFace";
@@ -47,6 +49,7 @@ import { AccountManagersPanel } from "./AccountManagersPanel";
 import { PlatformDashboard } from "./PlatformDashboard";
 import { PlatformAccountMenu } from "./PlatformAccountMenu";
 import { ShopsPanel } from "./ShopsPanel";
+import type { ShopSection } from "../shop/ShopShell";
 import { NewShopDialog } from "./NewShopDialog";
 import { InviteMemberDialog } from "./InviteMemberDialog";
 import type { ShopModule } from "./ShopDetail";
@@ -116,6 +119,8 @@ function writeTabToUrl(tab: PlatformTab) {
   }
 }
 
+const EdicaoDaLoja = lazy(async () => ({ default: (await import("../shop/ShopShell")).ShopShell }));
+
 export function PlatformShell({ profile, headerActions, demoMode = false }: PlatformShellProps) {
   useScrollIndicators();
   const { t } = useI18n();
@@ -149,6 +154,11 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
   const [sportsModules, setSportsModules] = useState<Record<string, boolean>>({});
   const [loyaltyModules, setLoyaltyModules] = useState<Record<string, boolean>>({});
   const [shopLogos, setShopLogos] = useState<Record<string, ShopLogoInfo>>({});
+  const [edicao, editar] = useState<{ id: string; section: ShopSection } | null>(null);
+  const lojaEmEdicao =
+    !demoMode && edicao && selectedShopId === edicao.id && platformTab === "shops"
+      ? shops.find((shop) => shop.id === edicao.id)
+      : undefined;
   const [appearance, setAppearance] = useState<ShopAppearanceTarget | null>(null);
   const [newShopOpen, setNewShopOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -277,8 +287,11 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
     window.history.replaceState(window.history.state, "", url);
   }, [demoMode]);
 
-  function openBranding(shop: Tables<"barbershops">) {
-    setAppearance({ shop, editor: "identity" });
+  function openBranding(
+    shop: Tables<"barbershops">,
+    editor: ShopAppearanceTarget["editor"] = "identity",
+  ) {
+    setAppearance({ shop, editor });
   }
 
   async function openLoginTour() {
@@ -410,7 +423,7 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
     // Barbearia suspensa não entra: é decisão do administrador, não pendência. Ela aparece
     // no cartão "Suspensas" (que abre a lista filtrada) e no selo cinza de pausa.
     return items;
-  }, [loading, demoMode, waStatus, shops, counts, t]);
+  }, [loading, shops, counts, t]);
 
   const demoShop = shops.find((shop) => shop.id === demoShopId) ?? null;
   // Na demonstração, a visão Plataforma representa a mesma barbearia fictícia
@@ -616,13 +629,19 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
               onFilterChange={setShopFilter}
               selectedId={selectedShopId}
               detailTaskOpen={
-                newShopOpen || inviteOpen || !!appearance || !!testAsShopId || loginTourOpen
+                newShopOpen ||
+                inviteOpen ||
+                !!appearance ||
+                !!testAsShopId ||
+                !!lojaEmEdicao ||
+                loginTourOpen
               }
               onSelect={setSelectedShopId}
               highlightId={highlightId}
               onNewShop={openNewShop}
               onSetModule={setModule}
-              onCustomize={(shop) => void openBranding(shop)}
+              onCustomize={openBranding}
+              onEdit={(id, section) => editar({ id, section })}
               onToggleStatus={toggleStatus}
               onAddPerson={(shopId) => openInvite(shopId)}
               onPermissions={(shopId) => {
@@ -741,8 +760,8 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
                 />
               )}
             </span>
-            <span className="max-w-full truncate text-xs font-semibold max-[379px]:text-[0.6875rem] max-[379px]:tracking-tight">
-              {label}
+            <span className="max-w-full text-xs font-semibold leading-tight max-[379px]:text-[0.6875rem] max-[379px]:tracking-tight [overflow-wrap:anywhere]">
+              {id === "shops" ? t("plat.lojasCurto") : label}
             </span>
           </button>
         ))}
@@ -822,6 +841,39 @@ export function PlatformShell({ profile, headerActions, demoMode = false }: Plat
         </DialogContent>
       </Dialog>
 
+      {lojaEmEdicao && edicao && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (open) return;
+            editar(null);
+            setTeamRevision((n) => n + 1);
+            void loadShops("refresh").catch(() => setLoadError(t("plat.shell.loadError")));
+          }}
+        >
+          <DialogContent
+            size="page"
+            className="plat-edicao bg-card"
+            aria-describedby={undefined}
+            onInteractOutside={(event) => event.preventDefault()}
+          >
+            <DialogTitle className="flex items-center gap-2 pe-10 text-lg font-bold [overflow-wrap:anywhere]">
+              <Store className="size-5 shrink-0" aria-hidden />
+              {lojaEmEdicao.name}
+            </DialogTitle>
+            <DialogBody>
+              <Suspense fallback={<p role="status">{t("shop.brand.loading")}</p>}>
+                <EdicaoDaLoja
+                  key={lojaEmEdicao.id}
+                  profile={profile}
+                  managedShop={lojaEmEdicao}
+                  secaoNoAdmin={edicao.section}
+                />
+              </Suspense>
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      )}
       {appearance && (
         <ShopAppearanceDialog
           key={appearance.shop.id}

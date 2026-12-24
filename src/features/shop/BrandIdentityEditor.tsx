@@ -716,7 +716,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                 <p className="nome-da-barbearia brand-header-title text-sm font-extrabold leading-tight">
                   {previewName}
                 </p>
-                <p className="truncate text-[11px] font-medium text-primary">
+                <p className="text-[11px] font-medium text-card-foreground [overflow-wrap:anywhere]">
                   {draft.tagline.trim() || t("brand.preview.taglinePlaceholder")}
                 </p>
               </div>
@@ -795,16 +795,16 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
               <span className="nome-da-barbearia brand-header-title block text-sm font-extrabold leading-tight">
                 {previewName}
               </span>
-              <span className="block truncate text-[11px] font-medium text-primary">
+              <span className="block text-[11px] font-medium text-card-foreground [overflow-wrap:anywhere]">
                 {draft.tagline.trim() || t("brand.preview.taglinePlaceholder")}
               </span>
             </span>
           </div>
-          {/* Trilho de etapas: rola para o lado no celular; ponto âmbar = etapa alterada. */}
+          {/* As etapas ocupam quantas linhas precisarem. O ponto âmbar indica mudanças. */}
           <div
             role="tablist"
             aria-label={t("brand.step.aria")}
-            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+            className="-mx-1 flex flex-wrap gap-1.5 px-1 pb-1"
           >
             {BRAND_STEPS.map((id) => {
               const selected = step === id;
@@ -839,7 +839,7 @@ export function BrandIdentityEditor<S extends ShopAppearanceSettings>({
                     setStep(nextId);
                     document.getElementById(`${nameId}-tab-${nextId}`)?.focus();
                   }}
-                  className={`relative flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`relative flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-xl border px-3 py-1 text-sm font-semibold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     selected
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-foreground hover:border-primary/40"

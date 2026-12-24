@@ -173,7 +173,9 @@ import { PasswordChangeGate } from "@/features/auth/PasswordChangeGate";
 import { ShopWelcomeDialog } from "./ShopWelcomeDialog";
 import { WhatsappConfirmBanner } from "@/features/customer/WhatsappConfirmBanner";
 
+export type ShopSection = "agenda" | "servicos" | "equipe" | "horarios" | "configuracoes";
 type ShopShellProps = {
+  secaoNoAdmin?: ShopSection;
   profile: SessionProfile;
   headerActions?: ReactNode;
   managedShop?: Tables<"barbershops"> | null;
@@ -282,7 +284,9 @@ function rememberRequestedShop(actorId: string) {
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function ShopShell({ profile, headerActions, managedShop }: ShopShellProps) {
+export function ShopShell({ profile, headerActions, managedShop, secaoNoAdmin }: ShopShellProps) {
+  // A plataforma já validou o papel e mantém seus próprios cabeçalho, tema e verificações de entrada.
+  const interno = Boolean(managedShop && secaoNoAdmin);
   const device = useDevice();
   useScrollIndicators();
   const { t } = useI18n();
@@ -482,8 +486,8 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   /** Fuso da barbearia: a agenda é do dia da loja, não do aparelho de quem abre o painel. */
   const shopTimeZone = validTimeZone(shop?.timezone);
 
-  const [tab, setTab] = useState<"agenda" | "servicos" | "equipe" | "horarios" | "configuracoes">(
-    () => (readSectionFromUrl() ? "configuracoes" : "agenda"),
+  const [tab, setTab] = useState<ShopSection>(
+    () => (interno && secaoNoAdmin) || (readSectionFromUrl() ? "configuracoes" : "agenda"),
   );
   const [clientsQuery, setClientsQuery] = useState("");
   const [agendaRefresh, setAgendaRefresh] = useState(0);
@@ -509,9 +513,12 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   const [settings, setSettings] = useState<Tables<"barbershop_settings"> | null>(null);
   const [lojaConsultada, setLojaConsultada] = useState<string | null>(null);
   const [erroDaMarca, setErroDaMarca] = useState<string | null>(null);
-  useShopFavicon(settings?.logo_url);
-  const [settingsSection, setSettingsSection] = useSettingsSection(tab === "configuracoes");
-  const [bookingItem, setBookingItem] = useSettingsItem(settingsSection, "agendamento");
+  useShopFavicon(interno ? null : settings?.logo_url);
+  const [settingsSection, setSettingsSection] = useSettingsSection(
+    tab === "configuracoes",
+    interno,
+  );
+  const [bookingItem, setBookingItem] = useSettingsItem(settingsSection, "agendamento", interno);
   const [brandOpen, setBrandOpen] = useState(false);
   const [landingOpen, setLandingOpen] = useState(false);
   const [brandStep, setBrandStep] = useState<BrandStep>("logo");
@@ -640,8 +647,9 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   // plataforma já fazia assim). Atalhos que rolam até uma âncora rodam depois e continuam valendo.
   const mainRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    voltarAoTopo(mainRef.current);
-  }, [tab]);
+    if (!interno) voltarAoTopo(mainRef.current);
+    else mainRef.current?.closest(".dialog-scroll-area")?.scrollTo({ top: 0 });
+  }, [tab, interno]);
   // Sugestões de preço esperando o parceiro decidir (0 esconde o atalho; null = não carregou).
   const [suggestionCount, setSuggestionCount] = useState<number | null>(0);
   // Equipe → "Bloquear horário": a aba Horários abre a janela de bloqueio com o profissional.
@@ -2084,191 +2092,215 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
   });
   const activeNavIndex = shopNavItems.findIndex((item) => item.id === tab);
 
-  const brandStyle = settings
-    ? brandVariables(
-        settings.primary_color,
-        settings.accent_color,
-        settings.font_family,
-        settings.custom_font_url,
-        settings.header_font_weight,
-        settings.header_font_style,
-        settings.corner_style,
-      )
-    : null;
+  const brandStyle =
+    !interno && settings
+      ? brandVariables(
+          settings.primary_color,
+          settings.accent_color,
+          settings.font_family,
+          settings.custom_font_url,
+          settings.header_font_weight,
+          settings.header_font_style,
+          settings.corner_style,
+        )
+      : null;
 
   if (entryStep === "host" || (shop && lojaConsultada !== shop.id)) return <Abertura />;
   if (shop && erroDaMarca) return <Abertura erro={erroDaMarca} tentar={() => void loadCatalog()} />;
 
+  const Frame = interno ? "div" : WorkspaceFrame;
+  const Conteudo = interno ? "section" : "main";
   return (
-    <WorkspaceFrame
-      className={`arena-workspace shop-workspace min-h-screen bg-background text-foreground ${brandFontScopeClass(settings?.font_scope)} ${brandCornerClass(settings?.corner_style)} ${settings?.floating_chrome ? "brand-chrome-floating" : ""}`}
+    <Frame
+      className={
+        interno
+          ? "plat-edicao-conteudo"
+          : `arena-workspace shop-workspace min-h-screen bg-background text-foreground ${brandFontScopeClass(settings?.font_scope)} ${brandCornerClass(settings?.corner_style)} ${settings?.floating_chrome ? "brand-chrome-floating" : ""}`
+      }
       data-tema-loja={brandStyle?.["--brand-esquema"]}
       style={brandStyle ? (brandStyle as CSSProperties) : undefined}
     >
-      <BrandRootVariables vars={brandStyle} />
-      <FontesDaPagina
-        familia={settings?.font_family}
-        peso={settings?.header_font_weight}
-        estilo={settings?.header_font_style}
-        url={settings?.custom_font_url}
-        faces={settings?.custom_font_faces}
-      />
-      <PasswordChangeGate userId={viewerId} disabled={Boolean(demo)} />
-      {!demo && actor && shop && (
-        <ShopWelcomeDialog
-          pending={
-            (actor as { welcome_seen_at?: string | null }).welcome_seen_at === null &&
-            entryTerms?.userId === viewerId &&
-            entryTerms.withDpa === powers.ownerLike &&
-            !entryTerms.pending
-          }
-          userId={viewerId}
-          memberId={actor.id}
-          memberUpdatedAt={actor.updated_at}
-          shopId={shop.id}
-          shopName={shop.name}
-          role={actor.role}
-          percent={actor.ownership_percent}
-          capabilities={accessCapabilities}
-        />
-      )}
-      <TermsUpdateGate
-        userId={viewerId}
-        disabled={Boolean(demo)}
-        withDpa={!managedShop && powers.ownerLike}
-        onPendingChange={setEntryTerms}
-      />
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-xl px-4 py-3">
-        {/* No celular o cabeçalho fica numa faixa fixa de 70rem; a partir de 768 px (coluna
+      {!interno && (
+        <>
+          <BrandRootVariables vars={brandStyle} />
+          <FontesDaPagina
+            familia={settings?.font_family}
+            peso={settings?.header_font_weight}
+            estilo={settings?.header_font_style}
+            url={settings?.custom_font_url}
+            faces={settings?.custom_font_faces}
+          />
+          <PasswordChangeGate userId={viewerId} disabled={Boolean(demo)} />
+          {!demo && actor && shop && (
+            <ShopWelcomeDialog
+              pending={
+                (actor as { welcome_seen_at?: string | null }).welcome_seen_at === null &&
+                entryTerms?.userId === viewerId &&
+                entryTerms.withDpa === powers.ownerLike &&
+                !entryTerms.pending
+              }
+              userId={viewerId}
+              memberId={actor.id}
+              memberUpdatedAt={actor.updated_at}
+              shopId={shop.id}
+              shopName={shop.name}
+              role={actor.role}
+              percent={actor.ownership_percent}
+              capabilities={accessCapabilities}
+            />
+          )}
+          <TermsUpdateGate
+            userId={viewerId}
+            disabled={Boolean(demo)}
+            withDpa={!managedShop && powers.ownerLike}
+            onPendingChange={setEntryTerms}
+          />
+          <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-xl px-4 py-3">
+            {/* No celular o cabeçalho fica numa faixa fixa de 70rem; a partir de 768 px (coluna
             estreita no tablet, completa no computador) o styles.css tira o limite e o nome fica
             sobre a coluna, com as ações à direita. Nos dois casos ele não muda de posição ao
             trocar de aba nem aperta o nome da loja e o selo do papel. */}
-        <div className="workspace-header-grid mx-auto flex w-full max-w-[70rem] items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            {/* Onde estou e com que papel: nome da loja (troca de loja) + selo do papel. */}
-            {pendingEntry ? (
-              <h1 className="sr-only">
-                {t(entryStep === "choose" ? "shop.choose.title" : "shop.entry.opening")}
-              </h1>
-            ) : acting.kind === "none" ? (
-              // Sem loja: o topo não fala de loja nenhuma. O admin vê o selo da plataforma.
-              <>
-                <h1 className="sr-only">
-                  {t(
-                    acting.reason === "platform-admin"
-                      ? "shop.noShop.adminTitle"
-                      : "shop.noShop.title",
-                  )}
-                </h1>
-                {acting.reason === "platform-admin" && (
-                  <StatusBadge
-                    tone={PLATFORM_META.tone}
-                    icon={PLATFORM_META.icon}
-                    label={t(PLATFORM_META.label)}
-                    className="max-w-full"
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                <div className="flex min-w-0 items-center gap-2">
-                  {shop &&
-                    (settings?.logo_url ? (
-                      <span className="quadro-logo-loja size-8">
-                        <img src={enderecoPublicoDaLogo(settings.logo_url)} alt="" />
-                      </span>
-                    ) : (
-                      <SeloBarbearia
-                        lojaId={shop.id}
-                        tema={settings}
-                        nome={settings?.display_name || shop.name}
-                        className="shrink-0"
-                        tamanho={32}
+            <div className="workspace-header-grid mx-auto flex w-full max-w-[70rem] items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                {/* Onde estou e com que papel: nome da loja (troca de loja) + selo do papel. */}
+                {pendingEntry ? (
+                  <h1 className="sr-only">
+                    {t(entryStep === "choose" ? "shop.choose.title" : "shop.entry.opening")}
+                  </h1>
+                ) : acting.kind === "none" ? (
+                  // Sem loja: o topo não fala de loja nenhuma. O admin vê o selo da plataforma.
+                  <>
+                    <h1 className="sr-only">
+                      {t(
+                        acting.reason === "platform-admin"
+                          ? "shop.noShop.adminTitle"
+                          : "shop.noShop.title",
+                      )}
+                    </h1>
+                    {acting.reason === "platform-admin" && (
+                      <StatusBadge
+                        tone={PLATFORM_META.tone}
+                        icon={PLATFORM_META.icon}
+                        label={t(PLATFORM_META.label)}
+                        className="max-w-full"
                       />
-                    ))}
-                  <ShopSwitcher
-                    name={nomeDaMarca(
-                      settings?.display_name || shop?.name || t("shop.header.shopFallback"),
-                      settings?.brand_name_case,
                     )}
-                    shops={shopChoices}
-                    currentId={actor?.id ?? ""}
-                    onSwitch={switchShop}
-                  />
-                </div>
-                {/* Selo do papel tocável ("Dono · 50%" + modo da sociedade): abre "Seu acesso".
-                    shop_admin antigo: dono legítimo da loja que abriu (antes da equipe existir). */}
-                {managedShop ? (
-                  isPlatformApexHost() && (
-                    <a
-                      className="inline-flex min-h-11 items-center gap-1 rounded-[var(--button-radius)] px-2 text-sm"
-                      href="/platform?aba=barbearias"
-                    >
-                      <ArrowLeft className="size-4" aria-hidden /> {t(PLATFORM_META.label)}
-                    </a>
-                  )
+                  </>
                 ) : (
-                  <RoleAccessButton
-                    role={actor?.role ?? "owner"}
+                  <>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {shop &&
+                        (settings?.logo_url ? (
+                          <span className="quadro-logo-loja size-8">
+                            <img src={enderecoPublicoDaLogo(settings.logo_url)} alt="" />
+                          </span>
+                        ) : (
+                          <SeloBarbearia
+                            lojaId={shop.id}
+                            tema={settings}
+                            nome={settings?.display_name || shop.name}
+                            className="shrink-0"
+                            tamanho={32}
+                          />
+                        ))}
+                      <ShopSwitcher
+                        name={nomeDaMarca(
+                          settings?.display_name || shop?.name || t("shop.header.shopFallback"),
+                          settings?.brand_name_case,
+                        )}
+                        shops={shopChoices}
+                        currentId={actor?.id ?? ""}
+                        onSwitch={switchShop}
+                      />
+                    </div>
+                    {/* Selo do papel tocável ("Dono · 50%" + modo da sociedade): abre "Seu acesso".
+                    shop_admin antigo: dono legítimo da loja que abriu (antes da equipe existir). */}
+                    {managedShop ? (
+                      isPlatformApexHost() && (
+                        <a
+                          className="inline-flex min-h-11 items-center gap-1 rounded-[var(--button-radius)] px-2 text-sm"
+                          href="/platform?aba=barbearias"
+                        >
+                          <ArrowLeft className="size-4" aria-hidden /> {t(PLATFORM_META.label)}
+                        </a>
+                      )
+                    ) : (
+                      <RoleAccessButton
+                        role={actor?.role ?? "owner"}
+                        percent={actor?.ownership_percent}
+                        mode={governanceMode}
+                        capabilities={actor ? accessCapabilities : null}
+                        approvers={approvers}
+                        onOpenTeam={
+                          settingsSections.includes("equipe")
+                            ? // Dono/sócio: decisões da sociedade; demais papéis: "Seu acesso" e a saída.
+                              () =>
+                                openTeamSection(
+                                  isOwnerRole(actor?.role) ? "team-decisions" : "team-mine",
+                                )
+                            : undefined
+                        }
+                        className="mt-0.5"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="workspace-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <ThemeToggle />
+
+                {headerActions}
+                {/* Na demonstração a visão Plataforma e a saída ficam no frasco e no menu da conta. */}
+                {!demo && (
+                  <ShopAccountMenu
+                    name={profile.profile?.full_name || profile.user.email || t("eq.account.open")}
+                    email={profile.user.email}
+                    // Mesmo papel do selo do topo (o shop_admin antigo aparece como Dono).
+                    role={actor?.role ?? (acting.kind === "legacy-admin" ? "owner" : undefined)}
                     percent={actor?.ownership_percent}
-                    mode={governanceMode}
-                    capabilities={actor ? accessCapabilities : null}
-                    approvers={approvers}
-                    onOpenTeam={
-                      settingsSections.includes("equipe")
-                        ? // Dono/sócio: decisões da sociedade; demais papéis: "Seu acesso" e a saída.
-                          () =>
-                            openTeamSection(
-                              isOwnerRole(actor?.role) ? "team-decisions" : "team-mine",
-                            )
-                        : undefined
-                    }
-                    className="mt-0.5"
+                    shopName={shop?.name}
+                    shops={shopChoices}
+                    currentShopId={actor?.id ?? ""}
+                    onSwitchShop={switchShop}
+                    areas={myAreas}
+                    currentBarbershopId={shop?.id ?? null}
+                    onSignOut={() => void signOut()}
                   />
                 )}
-              </>
-            )}
-          </div>
-
-          <div className="workspace-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <ThemeToggle />
-
-            {headerActions}
-            {/* Na demonstração a visão Plataforma e a saída ficam no frasco e no menu da conta. */}
-            {!demo && (
-              <ShopAccountMenu
-                name={profile.profile?.full_name || profile.user.email || t("eq.account.open")}
-                email={profile.user.email}
-                // Mesmo papel do selo do topo (o shop_admin antigo aparece como Dono).
-                role={actor?.role ?? (acting.kind === "legacy-admin" ? "owner" : undefined)}
-                percent={actor?.ownership_percent}
-                shopName={shop?.name}
-                shops={shopChoices}
-                currentShopId={actor?.id ?? ""}
-                onSwitchShop={switchShop}
-                areas={myAreas}
-                currentBarbershopId={shop?.id ?? null}
-                onSignOut={() => void signOut()}
-              />
-            )}
-          </div>
-        </div>
-      </header>
+              </div>
+            </div>
+          </header>
+        </>
+      )}
+      {interno && (
+        <nav className="plat-edicao-secoes" aria-label={t("shop.nav.aria")}>
+          {shopNavItems.map(({ id, icon: Icon, label }) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {/* Largura de leitura por aba no computador (styles.css, --app-read-width): a Agenda tem a
           própria classe (duas colunas); Serviços, Equipe, Horários e Ajustes usam a larga. */}
-      <main
+      <Conteudo
         ref={mainRef}
-        className={`mx-auto max-w-3xl space-y-6 p-4 pb-8 ${
-          tab === "agenda"
-            ? "shop-agenda-wide"
-            : tab === "servicos" ||
-                tab === "equipe" ||
-                tab === "horarios" ||
-                tab === "configuracoes"
-              ? "shop-wide"
-              : ""
-        }`}
+        className={
+          interno
+            ? "min-w-0 space-y-6 pb-4"
+            : `mx-auto max-w-3xl space-y-6 p-4 pb-8 ${
+                tab === "agenda"
+                  ? "shop-agenda-wide"
+                  : tab === "servicos" ||
+                      tab === "equipe" ||
+                      tab === "horarios" ||
+                      tab === "configuracoes"
+                    ? "shop-wide"
+                    : ""
+              }`
+        }
       >
         <PwaInstallBanner />
         {!demo && actor && shop && capabilities?.individualAccess && (
@@ -2773,6 +2805,7 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
 
                 <SettingsHub
                   manterClubeNoPainel={Boolean(managedShop)}
+                  itemLocal={interno ? { valor: bookingItem, mudar: setBookingItem } : undefined}
                   sections={settingsSections}
                   section={settingsSection}
                   onSectionChange={setSettingsSection}
@@ -3202,9 +3235,9 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
             )}
           </div>
         </ApprovalNoteContext.Provider>
-      </main>
+      </Conteudo>
 
-      {shop && !opening && (
+      {!interno && shop && !opening && (
         <nav
           className="app-mobile-nav app-mobile-nav-floating fixed left-4 right-4 z-40 mx-auto grid max-w-3xl overflow-hidden"
           style={{ gridTemplateColumns: `repeat(${shopNavItems.length}, minmax(0, 1fr))` }}
@@ -3330,6 +3363,6 @@ export function ShopShell({ profile, headerActions, managedShop }: ShopShellProp
           )
         }
       </GuardedEditorDialog>
-    </WorkspaceFrame>
+    </Frame>
   );
 }

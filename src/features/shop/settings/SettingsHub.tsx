@@ -209,6 +209,7 @@ function HubRow({
 
 export function SettingsHub({
   manterClubeNoPainel = false,
+  itemLocal,
   sections,
   section,
   onSectionChange,
@@ -220,6 +221,7 @@ export function SettingsHub({
   onBack,
 }: {
   manterClubeNoPainel?: boolean;
+  itemLocal?: { valor: string | null; mudar: (valor: string | null) => void };
   sections: SettingsSection[];
   section: SettingsSection | null;
   onSectionChange: (next: SettingsSection | null) => void;
@@ -260,11 +262,13 @@ export function SettingsHub({
   const firstShown = sections.find((id) => id !== "agendamento") ?? null;
   const shown = current ?? (wide ? firstShown : null);
   const railOn = rail && current === "agendamento";
-  const bookingItem = railOn ? readItemFromUrl() : null;
+  // No admin o trilho pertence à ficha aberta. A URL e o histórico da plataforma são preservados.
+  const bookingItem = railOn ? (itemLocal ? itemLocal.valor : readItemFromUrl()) : null;
+  const abrirItem = itemLocal?.mudar ?? openSettingsItem;
   useLayoutEffect(() => {
     // Com o trilho à vista e nenhum ajuste aberto, abre o primeiro (sem entrada no histórico).
-    if (railOn && !readItemFromUrl()) openSettingsItem(BOOKING_CARD_IDS.slots, "replace");
-  }, [railOn]);
+    if (railOn && !bookingItem) abrirItem(BOOKING_CARD_IDS.slots);
+  }, [railOn, bookingItem, abrirItem]);
   const [guideHidden, setGuideHidden] = useState(false);
   const setupSettings = overview?.settings ?? null;
   const setup = useShopSetupProgress(
@@ -325,7 +329,7 @@ export function SettingsHub({
               settings={overview.settings}
               timeZone={overview.timeZone}
               active={bookingItem}
-              onOpen={(item) => openSettingsItem(item, "replace")}
+              onOpen={(item) => abrirItem(item)}
             />
           ) : null}
           <div className="ajustes-conteudo">{body}</div>
@@ -358,7 +362,7 @@ export function SettingsHub({
       return (
         <>
           <PersonAvatar profissional name={own.name} src={own.avatarUrl} seed={own.id} size="xs" />
-          <span className="min-w-0 max-w-full truncate text-xs font-semibold text-muted-foreground">
+          <span className="min-w-0 max-w-full text-xs font-semibold text-muted-foreground [overflow-wrap:anywhere]">
             {own.link ? readableLink(own.link) : own.name}
           </span>
         </>
@@ -396,7 +400,7 @@ export function SettingsHub({
       return (
         <>
           <StatusBadge tone={state.tone} icon={state.icon} label={t(state.label)} size="sm" />
-          <span className="min-w-0 max-w-full truncate text-xs font-semibold text-muted-foreground">
+          <span className="min-w-0 max-w-full text-xs font-semibold text-muted-foreground [overflow-wrap:anywhere]">
             {readableLink(overview.publicUrl)}
           </span>
         </>

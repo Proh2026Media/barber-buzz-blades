@@ -143,8 +143,7 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
   const demo = useDemo();
   const formRef = useRef<HTMLFormElement>(null);
   const saved = useMemo(() => parseLandingConfig(settings.landing), [settings.landing]);
-  const [editorDaLoja, definirEditor] = useState<string | null>(null);
-  const areaSite = useRef<HTMLDivElement>(null);
+  const [siteAlterado, marcarSite] = useState(false);
   const [draft, setDraft] = useState<LandingConfig>(saved);
   const [base, setBase] = useState<LandingData | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -345,13 +344,14 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
   const persistRef = useRef(persist);
   persistRef.current = persist;
   useEffect(() => {
-    guard?.setDirty(dirty);
-  }, [guard, dirty]);
+    guard?.setDirty(dirty || siteAlterado);
+  }, [guard, dirty, siteAlterado]);
   useEffect(() => {
     if (!guard) return;
-    guard.registerSave(() => persistRef.current());
+    // Sair da janela nunca deve publicar um modelo ou aprovar um rascunho.
+    guard.registerSave(siteAlterado ? null : () => persistRef.current());
     return () => guard.registerSave(null);
-  }, [guard]);
+  }, [guard, siteAlterado]);
 
   const counter = (value: string, max: number) =>
     nearLimit(value, max) ? `${value.length}/${max}` : undefined;
@@ -443,7 +443,379 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
 
   const views = ["editar", "previa"] as const;
 
-  return (
+  const campos = (abrirEquipe?: () => void) => (
+    <form
+      ref={formRef}
+      id={`${tabsId}-panel-editar`}
+      role={abrirEquipe ? undefined : "tabpanel"}
+      aria-labelledby={abrirEquipe ? undefined : `${tabsId}-tab-editar`}
+      onSubmit={save}
+      noValidate
+      className={`min-w-0 space-y-4 ${abrirEquipe || view === "editar" ? "" : "hidden tablet:block"}`}
+    >
+      {/* Como a página aparece: escolha com o desenho do resultado. */}
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+        <SectionHeader
+          icon={LayoutTemplate}
+          title={t(abrirEquipe ? "site.visibilidade" : "landingEditor.modeTitle")}
+        />
+        <CompactChoiceTiles
+          legend={t("landingEditor.modeTitle")}
+          columns={2}
+          value={draft.enabled ? "full" : "brand"}
+          onChange={(value) => update("enabled", value === "full")}
+          options={[
+            {
+              value: "full",
+              label: t("landingEditor.modeFull"),
+              description: t("landingEditor.enabledHint"),
+              media: (
+                <PageSketch
+                  tema={settings}
+                  lojaId={shopId}
+                  nome={settings.display_name || shopSlug}
+                  full
+                  blocks={blocks}
+                  photo={photo}
+                  logoUrl={settings.logo_url}
+                  logoBackground={settings.logo_background_color}
+                />
+              ),
+            },
+            {
+              value: "brand",
+              label: t("landingEditor.modeBrand"),
+              media: (
+                <PageSketch
+                  tema={settings}
+                  lojaId={shopId}
+                  nome={settings.display_name || shopSlug}
+                  full={false}
+                  photo={photo}
+                  logoUrl={settings.logo_url}
+                  logoBackground={settings.logo_background_color}
+                  primary={settings.primary_color ?? undefined}
+                />
+              ),
+            },
+          ]}
+        />
+        {/* Foto da capa: vale nos dois modos; mostra a atual e leva até a tela de entrada. */}
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-background/60 p-2">
+          <img
+            src={photo}
+            alt=""
+            className="h-14 w-20 shrink-0 rounded-xl object-cover"
+            loading="lazy"
+          />
+          <span className="min-w-[6rem] flex-1 text-sm font-semibold">
+            {t("landingEditor.coverPhoto")}
+          </span>
+          {onChangePhoto && (
+            <button
+              type="button"
+              onClick={onChangePhoto}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold transition hover:border-primary/40"
+            >
+              <ImagePlus className="size-4" aria-hidden />
+              {t("brand.login.changePhoto")}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Só a marca: blocos, textos e contato recolhidos numa linha com o caminho de volta. */}
+      {!showFullOnly && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-background/60 p-3">
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+          >
+            <EyeOff className="size-4" />
+          </span>
+          <p className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+            {t("landingEditor.brandOnly.hidden")}
+          </p>
+          <button
+            type="button"
+            onClick={() => update("enabled", true)}
+            className="action-button action-edit w-full sm:w-auto"
+          >
+            <LayoutTemplate aria-hidden />
+            {t("landingEditor.brandOnly.useFull")}
+          </button>
+        </div>
+      )}
+
+      {/* O que aparece: mapa dos blocos na ordem real da página. */}
+      <fieldset
+        disabled={!draft.enabled}
+        hidden={!showFullOnly}
+        className="min-w-0 space-y-1 rounded-2xl border border-border bg-card p-4"
+      >
+        <legend className="sr-only">{t("landingEditor.blocksTitle")}</legend>
+        <SectionHeader as="p" icon={Eye} title={t("landingEditor.blocksTitle")} className="pb-2" />
+        {!draft.enabled && <Hint icon={Info}>{t("landingEditor.onlyFull")}</Hint>}
+        {TOGGLES.map((toggle) => {
+          // Os horários de hoje aparecem dentro do cartão de cada profissional.
+          if (toggle.key === "show_staff" && draft.show_staff && saved.show_staff && abrirEquipe)
+            return (
+              <button
+                type="button"
+                key={toggle.key}
+                className="action-button action-edit w-full"
+                onClick={abrirEquipe}
+              >
+                <Users size={18} aria-hidden />
+                {t("site.onde")}
+              </button>
+            );
+          const nested = toggle.key === "show_today";
+          const disabled = !draft.enabled || (nested && !draft.show_staff);
+          const on = draft[toggle.key] && !(nested && !draft.show_staff);
+          const Icon = toggle.icon;
+          const switchId = `landing-${toggle.key}`;
+          return (
+            <div
+              key={toggle.key}
+              className={`flex items-start gap-3 py-2 ${
+                nested ? "ms-5 border-s-2 border-border ps-3" : ""
+              } ${disabled || !on ? "opacity-70" : ""}`}
+            >
+              <span
+                aria-hidden
+                className={`grid size-9 shrink-0 place-items-center rounded-xl ${
+                  on && draft.enabled
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                <Icon className="size-4" />
+              </span>
+              <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
+                <span className="block text-sm font-semibold">{t(toggle.label)}</span>
+                {/* Nos horários de hoje, o exemplo em pílulas substitui a explicação. */}
+                {!(nested && on && draft.enabled) && (
+                  <span className="block text-sm text-muted-foreground">
+                    {nested && !draft.show_staff
+                      ? t("landingEditor.showTodayNeedsStaff")
+                      : t(toggle.hint)}
+                  </span>
+                )}
+                {nested && on && draft.enabled && (
+                  <TimeChips
+                    times={["10:00", "11:30", "15:00"]}
+                    label={t("landingBlocks.todayExample")}
+                    className="mt-1.5"
+                  />
+                )}
+              </label>
+              <Switch
+                id={switchId}
+                checked={on}
+                disabled={disabled}
+                onCheckedChange={(value) => update(toggle.key, value)}
+              />
+            </div>
+          );
+        })}
+      </fieldset>
+
+      <fieldset
+        hidden={!showFullOnly}
+        className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4"
+      >
+        <legend className="sr-only">{t("landingEditor.textsOnly")}</legend>
+        <SectionHeader as="p" icon={PencilLine} title={t("landingEditor.textsOnly")} />
+        <Field
+          label={t("landingEditor.headline")}
+          optional
+          hint={counter(draft.headline, LANDING_LIMITS.headline)}
+        >
+          {(props) => (
+            <input
+              {...props}
+              value={draft.headline}
+              maxLength={LANDING_LIMITS.headline}
+              placeholder={settings.tagline || t("shopLanding.defaultHeadline")}
+              onChange={(e) => update("headline", e.target.value)}
+              className={fieldClass}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("landingEditor.aboutLabel")}
+          optional
+          hint={counter(draft.about, LANDING_LIMITS.about)}
+        >
+          {(props) => (
+            <textarea
+              {...props}
+              value={draft.about}
+              maxLength={LANDING_LIMITS.about}
+              rows={4}
+              placeholder={t("landingEditor.aboutPlaceholder")}
+              onChange={(e) => update("about", e.target.value)}
+              className={`${fieldClass} resize-y`}
+            />
+          )}
+        </Field>
+      </fieldset>
+
+      <fieldset
+        hidden={!showFullOnly}
+        className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4"
+      >
+        <legend className="sr-only">{t("landingEditor.contactTitle")}</legend>
+        <SectionHeader as="p" icon={Phone} title={t("landingEditor.contactTitle")} />
+        {showCepHelper && (
+          <CepAddressHelper
+            address={draft.address}
+            maxLength={LANDING_LIMITS.address}
+            onAddressChange={(value) => update("address", value)}
+            onWritten={(text) => {
+              setCepAddress(text);
+              setAddressTouched(false);
+            }}
+          />
+        )}
+        {addressFromCep ? (
+          <div className="space-y-1">
+            {/* Recolhido: o texto que vai para a página fica à vista, com o selo do CEP. */}
+            {filledByCep && (
+              <div className="space-y-1.5 rounded-xl border border-border bg-background/60 p-3">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  {t("landingEditor.streetAddress")}
+                  {cepBadge}
+                </p>
+                <p className="break-words text-sm">{draft.address}</p>
+              </div>
+            )}
+            <MoreDetails summary={t("landingEditor.address.editText")} icon={PencilLine}>
+              {addressField}
+            </MoreDetails>
+          </div>
+        ) : (
+          addressField
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={t("landingEditor.whatsappLabel")}
+            error={problem === "whatsapp" ? t(PROBLEM_KEY.whatsapp) : undefined}
+          >
+            {(props) => (
+              <input
+                {...props}
+                type="tel"
+                inputMode="tel"
+                value={draft.whatsapp}
+                maxLength={20}
+                placeholder={whatsappPlaceholder}
+                onChange={(e) => update("whatsapp", e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+          <Field
+            label={t("landingEditor.instagramLabel")}
+            error={problem === "instagram" ? t(PROBLEM_KEY.instagram) : undefined}
+          >
+            {(props) => (
+              <input
+                {...props}
+                value={draft.instagram}
+                maxLength={31}
+                placeholder={t("landingEditor.instagramPlaceholder")}
+                autoCapitalize="none"
+                onChange={(e) => update("instagram", e.target.value)}
+                className={fieldClass}
+              />
+            )}
+          </Field>
+        </div>
+        <p className="text-sm text-muted-foreground">{t("landingEditor.staffContacts")}</p>
+      </fieldset>
+
+      {/* O link fica sobre a prévia; no celular, também no fim da aba Editar. */}
+      {!abrirEquipe && linkStrip("rounded-2xl border border-border bg-card p-4 tablet:hidden")}
+
+      {/* Com mudanças pendentes, o erro aparece só na barra de salvar (com "Tentar de novo"). */}
+      {error && !dirty && <Notice tone="danger" title={error} />}
+      <UnsavedBar
+        dirty={dirty}
+        saving={busy}
+        state={result}
+        stateText={
+          result === "saved"
+            ? t(requestChanges ? "plat.appearance.submitted" : "landingEditor.savedLive")
+            : result === "error"
+              ? (error ?? undefined)
+              : undefined
+        }
+        onSave={() => void persist()}
+        onDiscard={() => {
+          setDraft(saved);
+          setError(null);
+          setResult(null);
+        }}
+        saveLabel={
+          problem
+            ? t("landingEditor.fixToSave")
+            : t(requestChanges ? "plat.appearance.submit" : "landingEditor.save")
+        }
+      />
+    </form>
+  );
+  const previaAgenda =
+    viewportPreview && previewData ? (
+      <DevicePreview>
+        <ShopLandingView
+          data={previewData}
+          previewFontFaces={settings.custom_font_faces}
+          preview
+          viewportPreview
+        />
+      </DevicePreview>
+    ) : (
+      <div
+        ref={previewBoxRef}
+        className="relative max-h-[70dvh] overflow-y-auto rounded-2xl border border-border shadow-sm tablet:max-h-[calc(100dvh-14rem)]"
+      >
+        {previewData ? (
+          <ShopLandingView
+            data={previewData}
+            previewFontFaces={settings.custom_font_faces}
+            preview
+          />
+        ) : previewFailed ? (
+          <EmptyState
+            variant="plain"
+            status="danger"
+            title={t("fix.ajustes-marca.landingPreviewError")}
+            action={
+              <button
+                type="button"
+                className="action-button"
+                onClick={() => setPreviewAttempt((current) => current + 1)}
+              >
+                <RefreshCw aria-hidden />
+                {t("visual.retry")}
+              </button>
+            }
+          />
+        ) : (
+          <LoadingState
+            variant="cards"
+            count={2}
+            label={t("landingEditor.previewLoading")}
+            className="p-4"
+          />
+        )}
+      </div>
+    );
+
+  // Em demonstrações e em lojas sem o editor de modelos continua disponível a ficha básica.
+  const basico = (
     <div className="space-y-4">
       <div
         // Celular: as abas ficam presas no topo da janela, então "Prévia" está sempre a um toque
@@ -499,349 +871,11 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
         ))}
       </div>
 
-      <div ref={areaSite} hidden={view !== "editar"} className="empty:hidden">
-        <AreaSite key={shopId} loja={shopId} aoConfigurar={definirEditor} />
-      </div>
       {/* Tablet: formulário (pelo menos 22rem, para "Foto da capa" e os modelos não quebrarem)
           e prévia lado a lado; computador: formulário em 26rem e a prévia com o resto da janela
           quase cheia. Celular: abas Editar | Prévia. */}
       <div className="grid gap-4 tablet:grid-cols-[minmax(22rem,3fr)_minmax(0,2fr)] tablet:gap-6 lg:grid-cols-[26rem_minmax(0,1fr)]">
-        <form
-          ref={formRef}
-          id={`${tabsId}-panel-editar`}
-          role="tabpanel"
-          aria-labelledby={`${tabsId}-tab-editar`}
-          onSubmit={save}
-          noValidate
-          className={`min-w-0 space-y-4 ${view === "editar" ? "" : "hidden tablet:block"}`}
-        >
-          {/* Como a página aparece: escolha com o desenho do resultado. */}
-          <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-            <SectionHeader icon={LayoutTemplate} title={t("landingEditor.modeTitle")} />
-            <CompactChoiceTiles
-              legend={t("landingEditor.modeTitle")}
-              columns={2}
-              value={draft.enabled ? "full" : "brand"}
-              onChange={(value) => update("enabled", value === "full")}
-              options={[
-                {
-                  value: "full",
-                  label: t("landingEditor.modeFull"),
-                  description: t("landingEditor.enabledHint"),
-                  media: (
-                    <PageSketch
-                      tema={settings}
-                      lojaId={shopId}
-                      nome={settings.display_name || shopSlug}
-                      full
-                      blocks={blocks}
-                      photo={photo}
-                      logoUrl={settings.logo_url}
-                      logoBackground={settings.logo_background_color}
-                    />
-                  ),
-                },
-                {
-                  value: "brand",
-                  label: t("landingEditor.modeBrand"),
-                  media: (
-                    <PageSketch
-                      tema={settings}
-                      lojaId={shopId}
-                      nome={settings.display_name || shopSlug}
-                      full={false}
-                      photo={photo}
-                      logoUrl={settings.logo_url}
-                      logoBackground={settings.logo_background_color}
-                      primary={settings.primary_color ?? undefined}
-                    />
-                  ),
-                },
-              ]}
-            />
-            {/* Foto da capa: vale nos dois modos; mostra a atual e leva até a tela de entrada. */}
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-background/60 p-2">
-              <img
-                src={photo}
-                alt=""
-                className="h-14 w-20 shrink-0 rounded-xl object-cover"
-                loading="lazy"
-              />
-              <span className="min-w-0 flex-1 text-sm font-semibold">
-                {t("landingEditor.coverPhoto")}
-              </span>
-              {onChangePhoto && (
-                <button
-                  type="button"
-                  onClick={onChangePhoto}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold transition hover:border-primary/40"
-                >
-                  <ImagePlus className="size-4" aria-hidden />
-                  {t("brand.login.changePhoto")}
-                </button>
-              )}
-            </div>
-          </section>
-
-          {/* Só a marca: blocos, textos e contato recolhidos numa linha com o caminho de volta. */}
-          {!showFullOnly && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-background/60 p-3">
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
-              >
-                <EyeOff className="size-4" />
-              </span>
-              <p className="min-w-0 flex-1 basis-40 text-sm font-semibold">
-                {t("landingEditor.brandOnly.hidden")}
-              </p>
-              <button
-                type="button"
-                onClick={() => update("enabled", true)}
-                className="action-button action-edit w-full sm:w-auto"
-              >
-                <LayoutTemplate aria-hidden />
-                {t("landingEditor.brandOnly.useFull")}
-              </button>
-            </div>
-          )}
-
-          {/* O que aparece: mapa dos blocos na ordem real da página. */}
-          <fieldset
-            disabled={!draft.enabled}
-            hidden={!showFullOnly}
-            className="min-w-0 space-y-1 rounded-2xl border border-border bg-card p-4"
-          >
-            <legend className="sr-only">{t("landingEditor.blocksTitle")}</legend>
-            <SectionHeader
-              as="p"
-              icon={Eye}
-              title={t("landingEditor.blocksTitle")}
-              className="pb-2"
-            />
-            {!draft.enabled && <Hint icon={Info}>{t("landingEditor.onlyFull")}</Hint>}
-            {TOGGLES.map((toggle) => {
-              // Os horários de hoje aparecem dentro do cartão de cada profissional.
-              if (
-                toggle.key === "show_staff" &&
-                draft.show_staff &&
-                saved.show_staff &&
-                shopId === editorDaLoja
-              )
-                return (
-                  <button
-                    type="button"
-                    key={toggle.key}
-                    className="action-button action-edit w-full"
-                    onClick={() => {
-                      const el =
-                        areaSite.current?.querySelector<HTMLElement>("[data-visibilidade]");
-                      const secao = el?.closest("details");
-                      if (!el || !secao) return;
-                      secao.open = true;
-                      el.focus({ preventScroll: true });
-                      el.scrollIntoView({ block: "center" });
-                    }}
-                  >
-                    <Users size={18} aria-hidden />
-                    {t("site.onde")}
-                  </button>
-                );
-              const nested = toggle.key === "show_today";
-              const disabled = !draft.enabled || (nested && !draft.show_staff);
-              const on = draft[toggle.key] && !(nested && !draft.show_staff);
-              const Icon = toggle.icon;
-              const switchId = `landing-${toggle.key}`;
-              return (
-                <div
-                  key={toggle.key}
-                  className={`flex items-start gap-3 py-2 ${
-                    nested ? "ms-5 border-s-2 border-border ps-3" : ""
-                  } ${disabled || !on ? "opacity-70" : ""}`}
-                >
-                  <span
-                    aria-hidden
-                    className={`grid size-9 shrink-0 place-items-center rounded-xl ${
-                      on && draft.enabled
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
-                    <span className="block text-sm font-semibold">{t(toggle.label)}</span>
-                    {/* Nos horários de hoje, o exemplo em pílulas substitui a explicação. */}
-                    {!(nested && on && draft.enabled) && (
-                      <span className="block text-sm text-muted-foreground">
-                        {nested && !draft.show_staff
-                          ? t("landingEditor.showTodayNeedsStaff")
-                          : t(toggle.hint)}
-                      </span>
-                    )}
-                    {nested && on && draft.enabled && (
-                      <TimeChips
-                        times={["10:00", "11:30", "15:00"]}
-                        label={t("landingBlocks.todayExample")}
-                        className="mt-1.5"
-                      />
-                    )}
-                  </label>
-                  <Switch
-                    id={switchId}
-                    checked={on}
-                    disabled={disabled}
-                    onCheckedChange={(value) => update(toggle.key, value)}
-                  />
-                </div>
-              );
-            })}
-          </fieldset>
-
-          <fieldset
-            hidden={!showFullOnly}
-            className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4"
-          >
-            <legend className="sr-only">{t("landingEditor.textsOnly")}</legend>
-            <SectionHeader as="p" icon={PencilLine} title={t("landingEditor.textsOnly")} />
-            <Field
-              label={t("landingEditor.headline")}
-              optional
-              hint={counter(draft.headline, LANDING_LIMITS.headline)}
-            >
-              {(props) => (
-                <input
-                  {...props}
-                  value={draft.headline}
-                  maxLength={LANDING_LIMITS.headline}
-                  placeholder={settings.tagline || t("shopLanding.defaultHeadline")}
-                  onChange={(e) => update("headline", e.target.value)}
-                  className={fieldClass}
-                />
-              )}
-            </Field>
-            <Field
-              label={t("landingEditor.aboutLabel")}
-              optional
-              hint={counter(draft.about, LANDING_LIMITS.about)}
-            >
-              {(props) => (
-                <textarea
-                  {...props}
-                  value={draft.about}
-                  maxLength={LANDING_LIMITS.about}
-                  rows={4}
-                  placeholder={t("landingEditor.aboutPlaceholder")}
-                  onChange={(e) => update("about", e.target.value)}
-                  className={`${fieldClass} resize-y`}
-                />
-              )}
-            </Field>
-          </fieldset>
-
-          <fieldset
-            hidden={!showFullOnly}
-            className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4"
-          >
-            <legend className="sr-only">{t("landingEditor.contactTitle")}</legend>
-            <SectionHeader as="p" icon={Phone} title={t("landingEditor.contactTitle")} />
-            {showCepHelper && (
-              <CepAddressHelper
-                address={draft.address}
-                maxLength={LANDING_LIMITS.address}
-                onAddressChange={(value) => update("address", value)}
-                onWritten={(text) => {
-                  setCepAddress(text);
-                  setAddressTouched(false);
-                }}
-              />
-            )}
-            {addressFromCep ? (
-              <div className="space-y-1">
-                {/* Recolhido: o texto que vai para a página fica à vista, com o selo do CEP. */}
-                {filledByCep && (
-                  <div className="space-y-1.5 rounded-xl border border-border bg-background/60 p-3">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                      {t("landingEditor.streetAddress")}
-                      {cepBadge}
-                    </p>
-                    <p className="break-words text-sm">{draft.address}</p>
-                  </div>
-                )}
-                <MoreDetails summary={t("landingEditor.address.editText")} icon={PencilLine}>
-                  {addressField}
-                </MoreDetails>
-              </div>
-            ) : (
-              addressField
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("landingEditor.whatsappLabel")}
-                error={problem === "whatsapp" ? t(PROBLEM_KEY.whatsapp) : undefined}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    type="tel"
-                    inputMode="tel"
-                    value={draft.whatsapp}
-                    maxLength={20}
-                    placeholder={whatsappPlaceholder}
-                    onChange={(e) => update("whatsapp", e.target.value)}
-                    className={fieldClass}
-                  />
-                )}
-              </Field>
-              <Field
-                label={t("landingEditor.instagramLabel")}
-                error={problem === "instagram" ? t(PROBLEM_KEY.instagram) : undefined}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    value={draft.instagram}
-                    maxLength={31}
-                    placeholder={t("landingEditor.instagramPlaceholder")}
-                    autoCapitalize="none"
-                    onChange={(e) => update("instagram", e.target.value)}
-                    className={fieldClass}
-                  />
-                )}
-              </Field>
-            </div>
-            <p className="text-sm text-muted-foreground">{t("landingEditor.staffContacts")}</p>
-          </fieldset>
-
-          {/* O link fica sobre a prévia; no celular, também no fim da aba Editar. */}
-          {linkStrip("rounded-2xl border border-border bg-card p-4 tablet:hidden")}
-
-          {/* Com mudanças pendentes, o erro aparece só na barra de salvar (com "Tentar de novo"). */}
-          {error && !dirty && <Notice tone="danger" title={error} />}
-          <UnsavedBar
-            dirty={dirty}
-            saving={busy}
-            state={result}
-            stateText={
-              result === "saved"
-                ? t(requestChanges ? "plat.appearance.submitted" : "landingEditor.savedLive")
-                : result === "error"
-                  ? (error ?? undefined)
-                  : undefined
-            }
-            onSave={() => void persist()}
-            onDiscard={() => {
-              setDraft(saved);
-              setError(null);
-              setResult(null);
-            }}
-            saveLabel={
-              problem
-                ? t("landingEditor.fixToSave")
-                : t(requestChanges ? "plat.appearance.submit" : "landingEditor.save")
-            }
-          />
-        </form>
+        {campos()}
 
         <section
           id={`${tabsId}-panel-previa`}
@@ -853,54 +887,26 @@ export function LandingEditor<S extends ShopAppearanceSettings>({
           <p className="text-xs font-semibold text-muted-foreground">
             {t(demo ? "landingEditor.previewHintDemo" : "landingEditor.previewHint")}
           </p>
-          {viewportPreview && previewData ? (
-            <DevicePreview>
-              <ShopLandingView
-                data={previewData}
-                previewFontFaces={settings.custom_font_faces}
-                preview
-                viewportPreview
-              />
-            </DevicePreview>
-          ) : (
-            <div
-              ref={previewBoxRef}
-              className="relative max-h-[70dvh] overflow-y-auto rounded-2xl border border-border shadow-sm tablet:max-h-[calc(100dvh-14rem)]"
-            >
-              {previewData ? (
-                <ShopLandingView
-                  data={previewData}
-                  previewFontFaces={settings.custom_font_faces}
-                  preview
-                />
-              ) : previewFailed ? (
-                <EmptyState
-                  variant="plain"
-                  status="danger"
-                  title={t("fix.ajustes-marca.landingPreviewError")}
-                  action={
-                    <button
-                      type="button"
-                      className="action-button"
-                      onClick={() => setPreviewAttempt((current) => current + 1)}
-                    >
-                      <RefreshCw aria-hidden />
-                      {t("visual.retry")}
-                    </button>
-                  }
-                />
-              ) : (
-                <LoadingState
-                  variant="cards"
-                  count={2}
-                  label={t("landingEditor.previewLoading")}
-                  className="p-4"
-                />
-              )}
-            </div>
-          )}
+          {previaAgenda}
         </section>
       </div>
     </div>
+  );
+  if (demo || requestChanges) return basico;
+  return (
+    <AreaSite
+      key={shopId}
+      loja={shopId}
+      antigo={basico}
+      dadosLoja={{
+        fontes: settings.custom_font_faces,
+        cadastro: draft,
+        alterado: dirty || busy,
+        campos,
+        previaAgenda,
+        link: linkStrip(""),
+        marcarSite,
+      }}
+    />
   );
 }

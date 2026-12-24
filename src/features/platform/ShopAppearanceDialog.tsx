@@ -114,28 +114,28 @@ export function ShopAppearanceDialog({
           guard.requestClose(() => onOpen({ shop, editor, step }));
         return (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <button
                 type="button"
                 aria-pressed={identity}
-                className={identity ? "action-button action-confirm" : "action-button"}
+                className={identity ? "action-button action-confirm" : "action-button action-edit"}
                 onClick={() => {
                   if (!identity) change("identity");
                 }}
               >
                 <Palette aria-hidden className="size-4" />
-                {t("shop.settings.brand")}
+                {t("eq.guide.step.brand")}
               </button>
               <button
                 type="button"
                 aria-pressed={!identity}
-                className={identity ? "action-button" : "action-button action-confirm"}
+                className={identity ? "action-button action-edit" : "action-button action-confirm"}
                 onClick={() => {
                   if (identity) change("landing");
                 }}
               >
                 <LayoutTemplate aria-hidden className="size-4" />
-                {t("landingEditor.title")}
+                {t("site.paginaCurto")}
               </button>
             </div>
             {failed ? (

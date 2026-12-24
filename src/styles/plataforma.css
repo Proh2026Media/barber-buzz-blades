@@ -119,26 +119,24 @@
 }
 
 /* ---------- Ficha da barbearia: blocos lado a lado quando há largura ---------- */
-/* A ficha mede a própria largura (ao lado da lista ou dentro da janela): com 34rem ou mais,
-   números, módulos e atalhos ficam à esquerda e as pessoas à direita; suspender/reativar no
-   fim, sempre à vista. */
+/* Equipe e dados de acesso precisam de uma linha inteira, inclusive na ficha lateral. */
 .plat-shop-aside {
   container: shop-detail / inline-size;
 }
 /* Ao lado da lista, a ficha fica fixa só quando cabe na altura (useStickyWhenFits em
    src/features/platform/ShopsPanel.tsx); se não cabe, rola com a página, sem rolagem interna. */
 @media (min-width: 768px) {
-  @container (min-width: 34rem) {
+  @container shop-detail (min-width: 38rem) {
     .plat-shop-detail {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas:
         "head head"
         "link link"
-        "stats people"
-        "customize people"
-        "modules people"
-        "shortcuts people"
+        "customize customize"
+        "stats modules"
+        "people people"
+        "shortcuts shortcuts"
         "operations operations"
         "status status";
       gap: 1rem 1.5rem;
@@ -568,14 +566,14 @@
   }
   .plat-shops-layout:not(:has(> .plat-shop-aside)) col[data-col="created"] {
     visibility: visible;
-    width: 6.5rem !important;
+    width: 8rem !important;
   }
 }
 
 /* Com uma loja aberta, o índice fica estreito e a ficha recebe a área de trabalho. */
 @media (min-width: 1024px) {
   .plat-shops-layout:has(> .plat-shop-aside) {
-    grid-template-columns: 18rem minmax(0, 1fr);
+    grid-template-columns: clamp(17rem, 28%, 23rem) minmax(0, 1fr);
   }
   .plat-shops-layout > * {
     min-width: 0;
@@ -1014,5 +1012,122 @@
   }
   .platform-workspace .workspace-header-actions {
     grid-column: 3;
+  }
+}
+
+/* A ficha também é a porta de entrada para a edição, sem sair do admin. */
+.plat-shop-detail > *,
+.plat-edicao > *,
+.plat-edicao-conteudo,
+.plat-shop-card > * {
+  min-width: 0;
+}
+.plat-shop-detail :is(h3, h4, p),
+.plat-shop-summary,
+.plat-edicao-conteudo {
+  overflow-wrap: anywhere;
+}
+.plat-shop-customize,
+.plat-edicao-secoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.plat-shop-customize > button,
+.plat-edicao-secoes > button {
+  flex: 1 1 8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: normal;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.plat-shop-customize > button:nth-child(-n + 2) {
+  flex-basis: calc(50% - 0.3rem);
+}
+.plat-shop-customize > button:not(.action-confirm),
+.plat-edicao-secoes > button {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.plat-shop-customize > button > svg,
+.plat-edicao-secoes > button > svg {
+  flex: none;
+}
+.plat-edicao-secoes > button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.plat-edicao-secoes {
+  margin-block: 0.25rem 1.25rem;
+}
+.plat-edicao-conteudo {
+  container: edicao-loja / inline-size;
+}
+@container edicao-loja (max-width: 32rem) {
+  .plat-edicao-secoes > button {
+    flex-basis: 5.5rem;
+    flex-direction: column;
+    padding: 0.45rem;
+    font-size: 0.8125rem;
+  }
+}
+@container shop-detail (max-width: 21rem) {
+  .plat-shop-customize > button {
+    flex-basis: calc(50% - 0.3rem);
+    flex-direction: column;
+    padding: 0.6rem 0.3rem;
+  }
+  .plat-shop-people-heading {
+    flex-wrap: wrap;
+  }
+  .plat-shop-people-heading > button {
+    flex: 1 0 100%;
+  }
+}
+@container shop-detail (max-width: 17rem) {
+  .plat-shop-customize > button:nth-child(-n + 2) {
+    flex-basis: 100%;
+    flex-direction: row;
+  }
+}
+@container platform-shops (max-width: 26rem) {
+  .plat-shops-title {
+    flex-wrap: wrap;
+  }
+  .plat-shops-title > button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .plat-shops-tools [role="radiogroup"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+  .plat-shops-tools [role="radiogroup"] button,
+  .plat-shops-tools [role="radiogroup"] button > span {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@container platform-shops (min-width:56rem) {
+  .plat-shops-layout:has(> .plat-shop-aside) .plat-shop-card {
+    align-items: start;
+  }
+  .plat-shops-layout:has(> .plat-shop-aside)
+    .plat-shop-summary
+    > span:last-child
+    > span:not(:first-child) {
+    display: none;
   }
 }

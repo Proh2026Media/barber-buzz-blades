@@ -12,6 +12,7 @@ import {
   brandFontStack,
   contrastingForeground,
   normalizeBrandColor,
+  readableBrandColor,
   normalizeBrandFont,
   normalizeCornerStyle,
 } from "@/lib/shop/branding";
@@ -47,7 +48,7 @@ export function BrandSummaryCard({
       {/* Mini cabeçalho do app do cliente, com a marca salva. */}
       <div
         aria-hidden
-        className="flex items-center gap-3 rounded-2xl border border-black/10 bg-[#f7f5f0] p-3 text-[#242421] shadow-sm"
+        className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/10 bg-[#f7f5f0] p-3 text-[#242421] shadow-sm"
       >
         <LogoChip
           tema={settings}
@@ -57,14 +58,17 @@ export function BrandSummaryCard({
           background={settings.logo_background_color}
           className="size-11 rounded-xl"
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-[1_1_8rem] [overflow-wrap:anywhere]">
           <span
-            className="block truncate text-base font-extrabold leading-tight"
+            className="block text-base font-extrabold leading-tight"
             style={{ fontFamily: brandFontStack(settings.font_family) }}
           >
             {name}
           </span>
-          <span className="block truncate text-xs font-semibold" style={{ color: accent }}>
+          <span
+            className="mt-1 block text-xs font-semibold"
+            style={{ color: readableBrandColor(accent, "#F7F5F0") }}
+          >
             {settings.tagline}
           </span>
         </span>

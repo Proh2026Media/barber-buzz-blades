@@ -85,8 +85,9 @@ function closedState() {
  * No painel quem rola é o <main> (a janela fica parada, por isso `window.scrollTo` não fazia nada).
  * Fora do painel, a própria página.
  */
-function scroller(): Element | null {
+function scroller(local: boolean): Element | null {
   if (typeof document === "undefined") return null;
+  if (local) return document.querySelector(".plat-edicao > .dialog-scroll-area");
   return document.querySelector(".arena-workspace > main") ?? document.scrollingElement;
 }
 
@@ -96,7 +97,7 @@ function scroller(): Element | null {
  * Na tela: `null` é a lista; `undefined`, nada dela (outra aba ou outra subtela). Devolve a função
  * que guarda a posição da lista: roda antes da troca, porque depois o navegador já cortou a rolagem.
  */
-function useScrollPerScreen(open: string | null, active: boolean) {
+function useScrollPerScreen(open: string | null, active: boolean, local: boolean) {
   const shown = useRef<string | null | undefined>(active ? open : undefined);
   const listTop = useRef(0);
   useLayoutEffect(() => {
@@ -104,14 +105,14 @@ function useScrollPerScreen(open: string | null, active: boolean) {
     const current = active ? open : undefined;
     shown.current = current;
     if (current === undefined || current === before) return;
-    const box = scroller();
+    const box = scroller(local);
     if (!box) return;
     if (current !== null) box.scrollTop = 0;
     else if (before !== undefined) box.scrollTop = listTop.current;
-  }, [open, active]);
+  }, [open, active, local]);
   return useCallback(() => {
-    if (shown.current === null) listTop.current = scroller()?.scrollTop ?? 0;
-  }, []);
+    if (shown.current === null) listTop.current = scroller(local)?.scrollTop ?? 0;
+  }, [local]);
 }
 
 function isSection(value: string | null): value is SettingsSection {
@@ -140,12 +141,18 @@ function writeSectionToUrl(section: SettingsSection | null, mode: "push" | "repl
 }
 
 /** Subtela aberta em Ajustes, guardada em `?secao=` para o botão Voltar do celular funcionar. */
-export function useSettingsSection(active: boolean) {
+export function useSettingsSection(active: boolean, local = false) {
   const router = useRouter();
-  const [section, setSectionState] = useState<SettingsSection | null>(() => readSectionFromUrl());
-  const rememberList = useScrollPerScreen(section, active);
+  const [section, setSectionState] = useState<SettingsSection | null>(() =>
+    local ? null : readSectionFromUrl(),
+  );
+  const rememberList = useScrollPerScreen(section, active, local);
 
   useEffect(() => {
+    if (local) {
+      if (!active) setSectionState(null);
+      return;
+    }
     if (!active) {
       // Ao sair da aba Ajustes, volta ao menu: estado e URL ficam em sincronia e, ao retornar, o
       // Voltar do celular continua levando à lista de ajustes. Seção aberta por um toque: volta as
@@ -162,12 +169,13 @@ export function useSettingsSection(active: boolean) {
     const onPop = () => setSectionState(readSectionFromUrl());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [active, router]);
+  }, [active, router, local]);
 
   const setSection = useCallback(
     (next: SettingsSection | null) => {
       rememberList();
       setSectionState(next);
+      if (local) return;
       if (next === null && pushedBy(SECTION_MARK) && readSectionFromUrl()) {
         // Com um ajuste aberto por cima (entrada própria), volta as duas entradas.
         goBack(pushedBy(ITEM_MARK) && readItemFromUrl() ? 2 : 1, router);
@@ -175,7 +183,7 @@ export function useSettingsSection(active: boolean) {
         writeSectionToUrl(next, next ? "push" : "replace");
       }
     },
-    [rememberList, router],
+    [rememberList, router, local],
   );
 
   return [section, setSection] as const;
@@ -224,13 +232,23 @@ function writeItemToUrl(item: string | null, mode: "push" | "replace") {
  * `?item=`: a subtela mostra a lista de ajustes e cada um abre sozinho, sem uma página longa com
  * todos os cartões abertos. O Voltar do celular fecha o ajuste e volta à lista.
  */
-export function useSettingsItem(section: SettingsSection | null, owner: SettingsSection) {
+export function useSettingsItem(
+  section: SettingsSection | null,
+  owner: SettingsSection,
+  local = false,
+) {
   const router = useRouter();
   const active = section === owner;
-  const [item, setItemState] = useState<string | null>(() => (active ? readItemFromUrl() : null));
-  const rememberList = useScrollPerScreen(item, active);
+  const [item, setItemState] = useState<string | null>(() =>
+    active && !local ? readItemFromUrl() : null,
+  );
+  const rememberList = useScrollPerScreen(item, active, local);
 
   useEffect(() => {
+    if (local) {
+      if (!active) setItemState(null);
+      return;
+    }
     if (!active) {
       setItemState(null);
       // Com uma volta a caminho (a seção fechou), o endereço muda sozinho.
@@ -245,19 +263,20 @@ export function useSettingsItem(section: SettingsSection | null, owner: Settings
       window.removeEventListener("popstate", onPop);
       itemListeners.delete(onPop);
     };
-  }, [active]);
+  }, [active, local]);
 
   const setItem = useCallback(
     (next: string | null) => {
       rememberList();
       setItemState(next);
+      if (local) return;
       if (next === null && pushedBy(ITEM_MARK) && readItemFromUrl()) {
         goBack(1, router);
       } else if (!backPending) {
         writeItemToUrl(next, next ? "push" : "replace");
       }
     },
-    [rememberList, router],
+    [rememberList, router, local],
   );
 
   return [item, setItem] as const;

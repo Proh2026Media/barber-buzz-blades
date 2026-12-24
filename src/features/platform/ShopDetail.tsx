@@ -1,6 +1,10 @@
 import { useId, useState } from "react";
 import {
   CalendarCheck,
+  Clock3,
+  PanelsTopLeft,
+  Scissors,
+  Settings2,
   CalendarX,
   CheckCircle2,
   FlaskConical,
@@ -55,7 +59,8 @@ type ShopDetailProps = {
   headingId?: string;
   /** Grava o módulo; rejeita se não salvou (a linha mostra o erro e o "Tentar de novo"). */
   onSetModule: (module: ShopModule, enabled: boolean) => Promise<void>;
-  onCustomize: () => void;
+  onCustomize: (editor: "identity" | "landing") => void;
+  onEdit: (section: import("../shop/ShopShell").ShopSection) => void;
   /** Suspende ou reativa; rejeita se não salvou (o erro aparece dentro da janela). */
   onToggleStatus: () => Promise<void>;
   onAddPerson: () => void;
@@ -84,6 +89,7 @@ export function ShopDetail({
   headingId,
   onSetModule,
   onCustomize,
+  onEdit,
   onToggleStatus,
   onAddPerson,
   onPermissions,
@@ -203,6 +209,41 @@ export function ShopDetail({
         className="plat-shop-link"
       />
 
+      <section className="plat-shop-customize" aria-label={t("plat.shop.manage")}>
+        <button
+          type="button"
+          onClick={() => onCustomize("landing")}
+          className="action-button action-confirm"
+        >
+          <PanelsTopLeft className="size-4" aria-hidden />
+          {t("site.editarPagina")}
+        </button>
+        <button type="button" onClick={() => onCustomize("identity")} className={SECONDARY}>
+          <Palette className="size-4" aria-hidden />
+          {t("shop.settings.brand")}
+        </button>
+        {!demoMode &&
+          (
+            [
+              ["servicos", Scissors, t("shop.nav.services")],
+              ["horarios", Clock3, t("shop.nav.hours")],
+              ["equipe", Users, t("shop.nav.team")],
+              ["configuracoes", Settings2, t("shop.nav.settings")],
+              ["agenda", CalendarCheck, t("shop.nav.agenda")],
+            ] as const
+          ).map(([section, Icon, label]) => (
+            <button
+              type="button"
+              key={section}
+              onClick={() => onEdit(section)}
+              className={SECONDARY}
+            >
+              <Icon className="size-4" aria-hidden />
+              {label}
+            </button>
+          ))}
+      </section>
+
       <div className="plat-shop-stats grid grid-cols-2 gap-2">
         <StatTile icon={Users} label={t("plat.dash.customers")} value={counts.customers} />
         <StatTile
@@ -212,23 +253,6 @@ export function ShopDetail({
           value={admins}
           hint={admins === 0 ? t("plat.shops.noAdmin") : undefined}
         />
-      </div>
-
-      <div className="plat-shop-customize grid gap-2">
-        {!demoMode && (
-          <a href={`/shop?gestao=${shop.id}`} className="action-button action-confirm w-full">
-            <LayoutGrid className="size-4" aria-hidden />
-            {t("plat.shop.manage")}
-          </a>
-        )}
-      <button
-        type="button"
-        onClick={onCustomize}
-        className={SECONDARY}
-      >
-        <Palette className="size-4" aria-hidden />
-        {t("plat.shops.customize")}
-      </button>
       </div>
 
       <section className="plat-shop-modules space-y-2">

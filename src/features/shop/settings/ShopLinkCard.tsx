@@ -57,8 +57,11 @@ export function ShopLinkCard({
     <section className={`app-action-card space-y-4 p-4 sm:p-5 ${className ?? ""}`}>
       <SectionHeader icon={Link2} title={t("shopLink.title")} />
       {/* Desenho da página + como ela aparece + o que dá para fazer, lado a lado. */}
-      <div className="flex items-start gap-3">
-        <PageSketch tema={{primary_color: primary, accent_color: accent}} lojaId={lojaId} nome={nome}
+      <div className="flex flex-wrap items-start gap-3">
+        <PageSketch
+          tema={{ primary_color: primary, accent_color: accent }}
+          lojaId={lojaId}
+          nome={nome}
           full={landingEnabled}
           blocks={blocks}
           photo={photo}
@@ -67,13 +70,13 @@ export function ShopLinkCard({
           primary={primary}
           className="w-24 shrink-0 sm:w-28"
         />
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <div className="flex min-w-0 flex-[1_1_10.5rem] flex-col items-start gap-2 [overflow-wrap:anywhere]">
           <PageStatusBadge enabled={landingEnabled} />
           {onEditPage && (
             <button
               type="button"
               onClick={onEditPage}
-              className="action-button action-edit w-full sm:w-auto"
+              className="action-button action-confirm w-full sm:w-auto"
             >
               <PencilLine aria-hidden />
               {t("shopLink.editPage")}

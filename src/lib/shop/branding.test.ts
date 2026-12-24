@@ -616,3 +616,21 @@ test("Ajustes mantém uma raiz de tema e a paleta da plataforma só vale fora da
   );
   assert.match(painel, /data-tema-loja=\{brandStyle\?\.\["--brand-esquema"\]\}/);
 });
+
+test("Ajustes e painel mantêm a paleta do tema quando as colunas mudam", () => {
+  const css = readFileSync(new URL("../../styles/leiaute.css", import.meta.url), "utf8");
+  const blocos =
+    css.match(/[^{}]*(?:\.ajustes-lista|\.ajustes-detalhe|\.plat-dash-metrics)[^{}]*\{[^{}]*\}/g) ??
+    [];
+  assert.ok(
+    blocos.some(
+      (bloco) => bloco.includes("var(--card-foreground)") && bloco.includes("var(--card)"),
+    ),
+  );
+  for (const bloco of blocos) {
+    assert.doesNotMatch(
+      bloco,
+      /(?:--(?:card|background|foreground|primary)(?:-foreground)?|background-color|color)\s*:\s*(?:#|rgb\()/i,
+    );
+  }
+});
