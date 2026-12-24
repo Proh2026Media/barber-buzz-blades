@@ -188,16 +188,32 @@
   font-size: 1rem;
 }
 .va .agenda-publica #proximo {
-  display: grid;
-  gap: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   width: 100%;
-  justify-items: center;
-  padding: 10px 23px;
   text-align: center;
   min-height: 66px;
+  padding: 10px 14px;
+  border-radius: var(--control-radius);
+}
+.va .agenda-publica #proximo.alternativa {
+  background: var(--painel);
+  color: var(--letra);
+}
+.va .agenda-publica #proximo > svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.va .agenda-publica #proximo .inteiro {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
 }
 .va .agenda-publica #proximo strong {
-  font: 735 1.17rem/1.23 var(--font-heading, sans-serif);
+  font: 700 1.17rem/1.23 var(--font-heading, sans-serif);
   letter-spacing: -0.018em;
 }
 .va .agenda-publica #proximo span {
@@ -781,45 +797,6 @@
     --recuo-miniatura: 12px;
   }
 }
-.va .agenda-publica #proximo .inteiro {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  align-self: center;
-  grid-area: 1/1;
-}
-.va .agenda-publica #proximo {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
-}
-.va .agenda-publica #proximo strong {
-  font-weight: 700;
-}
-.va .agenda-publica .dupla {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  width: 100%;
-  container: dupla/inline-size;
-}
-.va .agenda-publica .dupla > * {
-  --botao: 66px;
-  --amplo: min(58cqi, 19rem);
-  --margem: 14px;
-  --tempo: 0.36s;
-  --curva: cubic-bezier(0.3, 0, 0.15, 1);
-}
-.va .agenda-publica .dupla > :first-child {
-  min-width: 0;
-  flex: 1 1 0;
-}
-.va .agenda-publica .dupla #proximo {
-  padding: 10px 0;
-  overflow: hidden;
-  gap: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-}
 /* No comprovante, a ficha é um contêiner de largura própria dentro do grid.
    Sem largura explícita, a coluna se reduzia ao tamanho da foto. */
 .va .resultado-vitrine {
@@ -975,21 +952,27 @@
 .va .agenda-publica .painel {
   margin-top: 0;
 }
-.va .agenda-publica .dupla:empty {
-  display: none;
-}
 .va .agenda-publica .cab:empty {
   display: none;
 }
 .va .agenda-publica .dupla {
   display: flex;
-  align-items: stretch;
+  justify-content: space-between;
+  align-items: center;
   gap: 10px;
   width: 100%;
 }
+.va .agenda-publica .dupla h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: start;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
 .va .agenda-publica .dupla .modo {
-  width: 66px;
-  min-height: 66px;
+  width: 48px;
+  min-height: 48px;
   flex: none;
   background: var(--letra);
   color: var(--papel);

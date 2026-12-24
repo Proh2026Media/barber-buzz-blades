@@ -1099,9 +1099,9 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
 .galeria-visita > img {
   display: block;
   width: 100%;
-  aspect-ratio: 1.8;
-  object-fit: cover;
-  object-position: center 14%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
   border-radius: var(--panel-radius);
 }
 .galeria-destino {
@@ -1141,9 +1141,6 @@ html:not(.dark) .site-publico[data-visual="galeria"] {
 @container comercial (min-width:740px) {
   .galeria-visita:has(> img) {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  }
-  .galeria-visita > img {
-    aspect-ratio: 1.45;
   }
   .site-publico .galeria-rota {
     width: fit-content;

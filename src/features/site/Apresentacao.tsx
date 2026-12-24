@@ -32,6 +32,7 @@ import "./site.css";
 import "./comercial.css";
 import "./continua.css";
 import "../marketing/janelas-vitrine.css";
+import { ConfirmarServico } from "./ConfirmarServico";
 import { MenuPagina } from "./MenuPagina";
 import { Modelos } from "./Modelos";
 
@@ -64,6 +65,7 @@ export function Apresentacao({
 }) {
   const { t, intlLocale } = useI18n();
   const id = useId();
+  const [consulta, consultar] = useState<Destino>();
   const extra = pagina.extras;
   const integrado = pagina.formato === "integrado" && pagina.agenda;
   const equipe = pagina.equipe.filter((p) => !fixo || p.slug === fixo);
@@ -146,6 +148,16 @@ export function Apresentacao({
         </>
       ),
     };
+    if (destino.service && !previa) {
+      return (
+        <button
+          type="button"
+          {...props}
+          aria-haspopup="dialog"
+          onClick={() => consultar(destino)}
+        />
+      );
+    }
     return previa || integrado ? (
       <button type="button" {...props} disabled={previa} onClick={() => escolher?.(destino)} />
     ) : (
@@ -650,6 +662,16 @@ export function Apresentacao({
   return (
     <>
       {apresentacao}
+      {consulta && (
+        <ConfirmarServico
+          destino={consulta}
+          servicos={menuPublico(pagina, fixo ?? consulta.barber)}
+          integrado={integrado}
+          fixo={fixo}
+          fechar={() => consultar(undefined)}
+          confirmar={escolher}
+        />
+      )}
       {agenda}
       {integrado && visita && (
         <div

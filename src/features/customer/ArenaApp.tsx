@@ -19,6 +19,7 @@ import { orientar } from "./booking/foco";
 import { vagasDoAtalho } from "./booking/atalho";
 import { Expediente } from "@/features/marketing/Expediente";
 import { PainelEquipe } from "@/features/marketing/EquipeVitrine";
+import { ProximoHorario } from "@/features/marketing/ProximoHorario";
 import { horarioPreferido } from "@/features/marketing/horario-preferido";
 import "@/features/marketing/vitrine-agenda.css";
 import "@/features/marketing/painel-publico.css";
@@ -2360,20 +2361,21 @@ function ArenaApp({
   }, [shopId, tab, demo, rescheduleId, combinado, pickedSlotLost, gridState, selectedSlot]);
   // Antes de escolher o serviço, o atalho é apenas uma intenção. Só a grade da
   // combinação atual pode liberar a confirmação, inclusive nos links diretos.
-  const vagasHoje = vagasDoAtalho({
+  const vagasAtalho = vagasDoAtalho({
     data: vitrineAtual,
     agora: horaDaLoja,
     habilitados: staffChoices.map(({ m }) => m.booking_slug),
     profissional:
       equipeConfirmada && !anyAvailable ? (selectedStaff?.booking_slug ?? null) : undefined,
     servicoEscolhido: servicoConfirmado,
-    gradeHoje:
-      combinado && selectedDay === firstBookingDay && gridState === "ready"
+    hoje: selectedDay === firstBookingDay,
+    gradeDoDia:
+      combinado && gridState === "ready"
         ? availableSlots.map((d) => formatSlotLabelIn(d, shopTimeZone, "pt-BR"))
         : [],
   });
   const horaAtalho =
-    selectedDay === firstBookingDay && selectedSlotAt
+    (combinado || selectedDay === firstBookingDay) && selectedSlotAt
       ? formatSlotLabelIn(new Date(selectedSlotAt), shopTimeZone, "pt-BR")
       : undefined;
   const selecionarHorario = (iso: string) => {
@@ -3922,11 +3924,6 @@ function ArenaApp({
                             exibirLista={staffView === "list"}
                             alterarLista={(lista) => changeStaffView(lista ? "list" : "grid")}
                             servico={servicoConfirmado ? selectedServiceId : undefined}
-                            vagas={vagasHoje}
-                            habitual={habitual}
-                            horaAtalho={horaAtalho}
-                            proximo={escolherAtalho}
-                            verDias={() => orientar("va-dia")}
                             marcar={(id) => {
                               if (profissionalFixo) return;
                               if (!id || (equipeConfirmada && selectedStaff?.id === id)) {
@@ -4030,7 +4027,28 @@ function ArenaApp({
                               }
                               pickService(services.findIndex((s) => s.id === id));
                             }}
-                          />
+                          >
+                            <ProximoHorario
+                              vagas={vagasAtalho}
+                              estado={
+                                !servicoConfirmado
+                                  ? "geral"
+                                  : !equipeConfirmada
+                                    ? "profissional"
+                                    : gridState === "error"
+                                      ? "erro"
+                                      : gridState === "loading"
+                                        ? "carregando"
+                                        : "grade"
+                              }
+                              dia={selectedDay}
+                              hoje={firstBookingDay}
+                              habitual={habitual}
+                              horaAtalho={horaAtalho}
+                              proximo={escolherAtalho}
+                              atualizar={refreshTimes}
+                            />
+                          </ServicosAgenda>
                           <DatasAgenda
                             datas={bookingDayKeys}
                             dia={selectedDay}

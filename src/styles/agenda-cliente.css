@@ -165,9 +165,6 @@
   .va-cliente .agenda-publica [data-visual="lista"] .galeria {
     grid-template-columns: minmax(0, 1fr);
   }
-  .va-cliente .agenda-publica .dupla #proximo {
-    padding-inline: 10px;
-  }
 }
 @media (max-width: 767px) {
   .customer-workspace.arena-workspace[data-conteudo-sob-menu] > header::before {

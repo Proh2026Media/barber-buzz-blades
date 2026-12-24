@@ -1,5 +1,7 @@
 # Pendências — lista única e priorizada
 
+**24/12/2026 · Confirmação da vitrine e disponibilidade.** Safari e atalho local no simulador chegaram à revisão e mostraram a alternativa de data no dia sem vagas. Falta a conferência opcional no iPhone físico com o atalho do domínio da Externa.
+
 **24/12/2026 · Ancoragem no celular.** Fluxo de profissional até revisão verificado em navegador com toque simulado. A conferência em iPhone físico fica como validação complementar.
 
 **24/12/2026 · Site integrado e horários.** A seleção do profissional usa Nossa equipe, com a agenda direta preservada. Localização no fim do conteúdo, mapa alinhado à agenda e horário aberto na largura da coluna. A validação usa dados de ensaio, sem criar reservas.

@@ -34,6 +34,7 @@ export function ServicosAgenda({
   escolher,
   controle,
   aviso,
+  children,
   grade,
   descricao,
 }: {
@@ -44,6 +45,7 @@ export function ServicosAgenda({
   escolher: (id?: string) => void;
   controle?: ReactNode;
   aviso?: ReactNode;
+  children?: ReactNode;
   grade?: boolean;
   descricao?: boolean;
 }) {
@@ -86,6 +88,7 @@ export function ServicosAgenda({
           })}
         </div>
       </section>
+      {children}
     </div>
   );
 }

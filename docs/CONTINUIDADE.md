@@ -1,5 +1,13 @@
 # Transição para a próxima IA — Barba & Cabelo
 
+## Entrega — Escolha de serviço na vitrine e próximo horário (24/12/2026, Codex)
+
+Nos quatro modelos, o banner e os cartões da vitrine abrem uma janela com imagem, valor, duração e alternativas. Só a confirmação altera a agenda. A escolha dentro da própria agenda continua direta. A foto da localização mantém a proporção do arquivo e o canto da loja.
+
+O atalho vem abaixo de Serviços nas agendas pública e do cliente. Com o serviço selecionado, aguarda a escolha do profissional e usa apenas a disponibilidade da combinação na data exibida. Distingue dia sem vagas, falha e carregamento. No celular, uma consulta vazia mantém à vista o calendário e a opção de outra data, mesmo que o aviso de espera e o resultado tenham a mesma altura.
+
+Verificação no Safari e no atalho de prévia em modo instalado no simulador iPhone 18 Pro Max com iOS 27.2. Foram usados os dados públicos da Externa e horários simulados. Os dois caminhos chegaram à revisão sem reservar. Conferência responsiva dos quatro modelos em 320, 768 e 1366 px. Sem alteração no banco.
+
 ## Entrega — Ancoragem do agendamento no celular (24/12/2026, Codex)
 
 A vitrine e a agenda do cliente usam a altura visível e os limites do cabeçalho e do rodapé. A seleção do profissional acompanha os serviços se houver espaço. A escolha de data tem posição independente do número de horários. A orientação acompanha a chegada das vagas e termina com outra escolha ou gesto manual. Ensaios locais com os quatro modelos, a agenda direta e as duas formas de rolagem, sem criar reserva.

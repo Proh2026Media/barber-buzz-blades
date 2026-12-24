@@ -7,7 +7,8 @@ import type { EscolhaDaAgenda } from "../site/modelo";
 import { Medicao } from "../site/medicao";
 import { DatasAgenda, FichaAgenda, ServicosAgenda } from "./booking/AgendaVisual";
 import { orientar } from "./booking/foco";
-import { EquipeVitrine } from "@/features/marketing/EquipeVitrine";
+import { PainelEquipe } from "@/features/marketing/EquipeVitrine";
+import { ProximaVagaVitrine } from "@/features/marketing/ProximoHorario";
 import type { LandingData } from "@/features/marketing/shop-landing";
 import { useCatalogoAgendaPublica, type Catalogo } from "./booking/catalogo-publico";
 import { enderecoPublicoDaLogo } from "@/lib/shop/logo-publica";
@@ -884,11 +885,9 @@ function AgendaDaLoja({
     };
     return (
       <div className="painel" inert={entrando} aria-busy={entrando}>
-        <EquipeVitrine
-          data={vitrine}
+        <PainelEquipe
           voltarEquipe={equipeNoSite && !direto ? () => orientar("va-equipe") : undefined}
           equipe={equipe}
-          atual={atual}
           fixo={direto}
           selecionado={escolhido?.slug}
           sugerido={turnoAtual ? profissional : undefined}
@@ -915,18 +914,6 @@ function AgendaDaLoja({
             escolherProfissional({ slug, turno: slug === profissional ? turnoAtual : undefined });
             orientar(manter ? "va-dia" : "va-servicos");
           }}
-          verDias={() => orientar("va-dia")}
-          proximo={(h) => {
-            if (!h) {
-              definirHora(undefined);
-              return;
-            }
-            if (!datas.includes(vitrine.today.date)) return;
-            medir(marca.id, "hora");
-            definirDia(vitrine.today.date);
-            definirHora(h);
-            orientar(equipeDefinida ? "va-servicos" : "va-equipe");
-          }}
         />
         <ServicosAgenda
           servicos={servicos.map((item) => ({ ...item, ...termos(item.id) }))}
@@ -942,7 +929,47 @@ function AgendaDaLoja({
             }
             orientar(!equipeDefinida ? "va-equipe" : "va-dia");
           }}
-        />
+        >
+          <ProximaVagaVitrine
+            data={vitrine}
+            atual={atual}
+            habilitados={equipe.map((m) => m.profissional)}
+            profissional={direto ?? escolhido?.slug}
+            dia={dia}
+            estado={
+              !idServico
+                ? "geral"
+                : !equipeDefinida
+                  ? "profissional"
+                  : grade.isError || grade.isPaused
+                    ? "erro"
+                    : !gradeConferida
+                      ? "carregando"
+                      : "grade"
+            }
+            grade={gradeConferida ? grade.data : []}
+            horaAtalho={pronto || dia === vitrine.today.date ? hora : undefined}
+            atualizar={() => void grade.refetch()}
+            proximo={(h) => {
+              if (!h) {
+                definirHora(undefined);
+                return;
+              }
+              if (pronto) {
+                if (!gradeConferida || !grade.data.includes(h)) return;
+                medir(marca.id, "hora");
+                definirHora(h);
+                orientar("va-resumo");
+                return;
+              }
+              if (!datas.includes(vitrine.today.date)) return;
+              medir(marca.id, "hora");
+              definirDia(vitrine.today.date);
+              definirHora(h);
+              orientar(equipeDefinida ? "va-servicos" : "va-equipe");
+            }}
+          />
+        </ServicosAgenda>
         <DatasAgenda
           datas={datas}
           dia={dia}
@@ -959,6 +986,8 @@ function AgendaDaLoja({
             <p role="status" aria-busy="true">
               {t("booking.loadingTimes")}
             </p>
+          ) : !grade.data.length ? (
+            <p role="status">{hora ? t("booking.slotGoneAny", { time: hora }) : t("bk.noSlots")}</p>
           ) : (
             <>
               {hora && !horario && <p role="status">{t("booking.slotGoneAny", { time: hora })}</p>}

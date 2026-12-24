@@ -31,16 +31,29 @@ function enquadrarNoCelular(bloco: HTMLElement, controle: AbortController, reduz
   const cabecalho = principal?.parentElement?.querySelector(":scope > header");
   const menu = principal?.parentElement?.querySelector(":scope > .app-mobile-nav");
   const resumo =
-    bloco.id === "va-servicos" ? bloco.closest(".painel")?.querySelector(".escolha-equipe") : null;
+    bloco.id === "va-servicos"
+      ? bloco.closest(".painel")?.querySelector(".escolha-equipe")
+      : bloco.id === "va-dia" || bloco.id === "va-horas"
+        ? bloco.closest(".painel")?.querySelector("#proximo")
+        : null;
   // As vagas fazem parte do mesmo cartão da data e chegam depois da consulta.
   // Escolher o serviço deve enquadrar somente o calendário, seja qual for o total de vagas.
   const horarios = bloco.id === "va-dia" ? bloco.querySelector("#va-horas") : null;
   const esperandoVagas = () =>
     bloco.id === "va-horas" && !!bloco.querySelector('[aria-busy="true"]');
+  // Dê à consulta rápida uma chance de terminar antes de iniciar a rolagem.
+  // Assim a tela não desce para "Buscando" e volta para o calendário sem vagas.
+  const espera = esperandoVagas() ? performance.now() + 420 : 0;
   let destino: number | undefined;
 
   function alinhar() {
     if (signal.aborted || !bloco.isConnected) return;
+    const restante = espera - performance.now();
+    if (restante > 0 && esperandoVagas()) {
+      clearTimeout(ajuste);
+      ajuste = window.setTimeout(alinhar, Math.ceil(restante));
+      return;
+    }
     const raiz = getComputedStyle(document.documentElement);
     const topo = tela?.offsetTop ?? 0;
     const base = topo + (tela?.height ?? window.innerHeight);
@@ -63,8 +76,13 @@ function enquadrarNoCelular(bloco: HTMLElement, controle: AbortController, reduz
     const altura = esperandoVagas()
       ? Math.max(caixa.height, (fim - inicio) * 0.6)
       : (horarios?.getBoundingClientRect().top ?? caixa.bottom) - caixa.top;
-    const escolha = resumo?.getBoundingClientRect();
-    const antes = escolha?.height ? caixa.top - escolha.top : 0;
+    // Sem vagas, deixe à vista as datas e a alternativa de escolher outro dia.
+    // Com vagas, a lista de horários permanece no centro da tela.
+    const escolha =
+      bloco.id !== "va-horas" || resumo?.hasAttribute("data-sem-vagas")
+        ? resumo?.getBoundingClientRect()
+        : undefined;
+    const antes = escolha?.height && escolha.bottom <= caixa.top ? caixa.top - escolha.top : 0;
     const atual = painel?.scrollTop ?? window.scrollY;
     const alvo = Math.max(0, atual + caixa.top - topoDaEtapa(inicio, fim, altura, antes));
     if (destino !== undefined && Math.abs(destino - alvo) < 3) return;
@@ -83,6 +101,9 @@ function enquadrarNoCelular(bloco: HTMLElement, controle: AbortController, reduz
   observar.observe(bloco);
   if (painel) observar.observe(painel);
   if (resumo) observar.observe(resumo);
+  // No iOS, a mensagem de espera e o resultado vazio podem ter a mesma altura.
+  const consulta = bloco.id === "va-horas" && resumo ? new MutationObserver(medir) : null;
+  if (resumo) consulta?.observe(resumo, { attributeFilter: ["aria-busy", "data-sem-vagas"] });
   tela?.addEventListener("resize", medir, { signal });
   window.addEventListener("resize", medir, { signal });
   const parar = () => controle.abort();
@@ -95,6 +116,7 @@ function enquadrarNoCelular(bloco: HTMLElement, controle: AbortController, reduz
     "abort",
     () => {
       observar.disconnect();
+      consulta?.disconnect();
       clearTimeout(ajuste);
       clearTimeout(prazo);
     },

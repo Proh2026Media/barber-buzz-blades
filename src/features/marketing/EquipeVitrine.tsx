@@ -1,14 +1,7 @@
-import { useDemo } from "@/features/demo/context";
 import { useState, useLayoutEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Check, UserRound, ArrowUp, CalendarDays, UsersRound } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuthSession } from "@/lib/auth/use-auth-session";
+import { ChevronRight, Check, UserRound, ArrowUp, UsersRound } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { StaffPhoto } from "@/components/ui/staff-photo";
-import { formatClock, type LandingData } from "./shop-landing";
-import { useHoraNaLoja } from "./useHoraNaLoja";
-import { horarioPreferido } from "./horario-preferido";
 
 type Membro = { profissional: string; pessoa: string; foto: string | null; bio: string | null };
 type OpcoesEquipe = {
@@ -20,66 +13,7 @@ type OpcoesEquipe = {
   marcar: (slug: string) => void;
   voltarEquipe?: () => void;
   horaAtalho?: string;
-  verDias: () => void;
-  proximo: (hora?: string) => void;
 };
-
-export function EquipeVitrine({
-  data,
-  atual,
-  ...opcoes
-}: OpcoesEquipe & { data: LandingData; atual: boolean }) {
-  const { equipe, fixo, selecionado, servico } = opcoes;
-  const agora = useHoraNaLoja(data.shop.timezone);
-  const { session } = useAuthSession();
-  const demo = useDemo();
-  const usuario = demo ? undefined : session?.user.id;
-  const { shop, today, landing } = data;
-  const permite = atual && landing.show_today && landing.enabled && !!today.date;
-  const ritmo = useQuery({
-    queryKey: ["agenda-ritmo", shop.id, usuario, today.date],
-    enabled: !!usuario && permite,
-    retry: false,
-    queryFn: async ({ signal }) => {
-      if (demo || !usuario) return null;
-      const resposta = await supabase
-        .from("appointments")
-        .select("starts_at")
-        .eq("barbershop_id", shop.id)
-        .eq("customer_id", usuario)
-        .eq("status", "completed")
-        .order("starts_at", { ascending: false })
-        .limit(50)
-        .abortSignal(signal);
-      if (resposta.error) return null;
-      return horarioPreferido(
-        resposta.data.map((v) => v.starts_at),
-        today.date,
-        shop.timezone,
-      );
-    },
-  });
-  const vagas =
-    permite && !servico
-      ? [
-          ...new Set(
-            data.staff
-              .filter(
-                (m) =>
-                  m.offers_services &&
-                  m.booking_slug &&
-                  (!selecionado || selecionado === m.booking_slug) &&
-                  (!fixo || fixo === m.booking_slug) &&
-                  equipe.some((e) => e.profissional === m.booking_slug),
-              )
-              .flatMap((m) => m.free_today)
-              .filter((h) => h > agora),
-          ),
-        ].sort()
-      : [];
-
-  return <PainelEquipe {...opcoes} vagas={vagas} habitual={ritmo.data} />;
-}
 
 export function PainelEquipe({
   equipe,
@@ -90,35 +24,22 @@ export function PainelEquipe({
   marcar,
   voltarEquipe,
   horaAtalho,
-  verDias,
-  proximo,
-  vagas,
-  habitual,
   favorito,
   exibirLista,
   alterarLista,
   complemento,
 }: OpcoesEquipe & {
-  vagas: string[];
-  habitual?: number | null;
   favorito?: string | null;
   exibirLista?: boolean;
   alterarLista?: (lista: boolean) => void;
   complemento?: React.ReactNode;
 }) {
-  const { t, intlLocale } = useI18n();
+  const { t } = useI18n();
   const [listaLocal, mudar] = useState(false);
   const lista = exibirLista ?? listaLocal;
   const [busca, buscar] = useState("");
   const grade = useRef<HTMLDivElement>(null);
   const antes = useRef<Map<Element, DOMRect> | null>(null);
-  const distancia = (h: string) =>
-    Math.abs(Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)) - (habitual ?? 0));
-  const preferido =
-    habitual != null
-      ? vagas.filter((h) => distancia(h) <= 30).sort((a, b) => distancia(a) - distancia(b))[0]
-      : undefined;
-  const vaga = preferido ?? vagas[0];
   const normalizar = (s: string) =>
     s
       .toLowerCase()
@@ -185,62 +106,41 @@ export function PainelEquipe({
           <ArrowUp aria-hidden />
         </button>
       )}
-      {!voltarEquipe && (
-        <h2 className="titulo-agenda-integrada brand-content-title hidden">
-          {fixo ? <CalendarDays aria-hidden /> : <UsersRound aria-hidden />}
-          {t(fixo ? "site.agendar" : "access.choose")}
-        </h2>
-      )}
-      <div className="dupla">
-        {!vaga && (
-          <button type="button" id="proximo" className="principal" onClick={verDias}>
-            <strong>{t(servico ? "booking.step.when" : "shopLanding.otherDays")}</strong>
-          </button>
-        )}
-        {vaga && (
-          <button
-            type="button"
-            id="proximo"
-            className="principal"
-            aria-pressed={horaAtalho === vaga}
-            onClick={() => proximo(horaAtalho === vaga ? undefined : vaga)}
-          >
-            <span className="inteiro">
-              <strong>{t(preferido ? "agenda.habitual" : "shopLanding.nextFree")}</strong>
-              <span>
-                {t("shopLanding.today")} · {formatClock(vaga, intlLocale)}
-              </span>
-            </span>
-          </button>
-        )}
-        {!fixo && !voltarEquipe && equipe.length > 1 && (
-          <button
-            type="button"
-            className="modo"
-            onClick={alternar}
-            aria-label={t(lista ? "brand.catalog.grid" : "brand.catalog.list")}
-          >
-            <svg
-              aria-hidden
-              className="va-icone"
-              width="23"
-              height="23"
-              data-lista={lista}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
+      {!voltarEquipe && !fixo && (
+        <div className="dupla">
+          <h2 className="brand-content-title">
+            <UsersRound aria-hidden />
+            {t("access.choose")}
+          </h2>
+          {equipe.length > 1 && (
+            <button
+              type="button"
+              className="modo"
+              onClick={alternar}
+              aria-label={t(lista ? "brand.catalog.grid" : "brand.catalog.list")}
             >
-              <rect />
-              <rect />
-              <rect />
-              <rect />
-              <path d="M3 12h.02M8 12H21" />
-            </svg>
-          </button>
-        )}
-      </div>
+              <svg
+                aria-hidden
+                className="va-icone"
+                width="23"
+                height="23"
+                data-lista={lista}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+              >
+                <rect />
+                <rect />
+                <rect />
+                <rect />
+                <path d="M3 12h.02M8 12H21" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
       {!fixo && !voltarEquipe && (
         <section
           className={

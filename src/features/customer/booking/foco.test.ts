@@ -30,3 +30,11 @@ test("ao recolher as barras o último item não fica atrás da margem inferior",
     assert.ok(topo + 418 <= fim);
   }
 });
+
+test("enquadra o atalho com a data e conserva o calendário quando o dia está sem vagas", () => {
+  const calendario = topoDaEtapa(70, 910, 324, 80);
+  assert.equal(calendario - 80 - 70, 910 - (calendario + 324));
+  const semVagas = topoDaEtapa(70, 910, 94, 404);
+  assert.ok(semVagas - 404 >= 70 && semVagas + 94 <= 910);
+  assert.equal(topoDaEtapa(70, 510, 94, 404) + 94, 510);
+});
